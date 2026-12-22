@@ -267,7 +267,7 @@ function moreTab() {
 const TABS = { text: ['문구', textTab], color: ['색깔', colorTab], layout: ['레이아웃', layoutTab], more: ['더보기', moreTab] };
 function paint() {
   const scroll = box.querySelector('#e-body')?.scrollTop ?? 0;
-  const look = el('select', { id: 'e-view' }, ...[['', '볼 화면 고르기'], ['home', '첫 화면'], ['lobby', '대기실'], ['table', '게임판'], ['result', '결과 창'], ['rules', '규칙'], ['profile', '프로필']].map(([v, n]) => el('option', { value: v, textContent: n })));
+  const look = el('select', { id: 'e-view' }, ...[['', '볼 화면 고르기'], ['home', '첫 화면'], ['lobby', '대기실'], ['table', '게임판'], ['result', '결과 창'], ['rules', '규칙'], ['cabo', '카보'], ['profile', '프로필']].map(([v, n]) => el('option', { value: v, textContent: n })));
   look.setAttribute('aria-label', '볼 화면');
   look.onchange = () => { if (look.value) app.preview(look.value); look.value = ''; };
   const back = btn('되돌리기', () => { const p = undo.pop(); lastEdit = { key: '', at: 0 }; if (p) { setTheme(p); store(); paint(); } });

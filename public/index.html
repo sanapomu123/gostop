@@ -38,12 +38,14 @@
       <button type="button" class="plain" data-solo="2" data-t="home.solo2">맞고 (2인)</button>
       <button type="button" class="plain" data-solo="3" data-t="home.solo3">고스톱 (3인)</button>
     </div>
+    <button type="button" class="second" data-open="mini" data-t="home.mini">미니게임</button>
   </form>
   <div class="row links"><button type="button" class="link" data-open="rules" data-t="home.rules">규칙 보기</button><button type="button" class="link" data-profile data-t="home.profile">프로필·전적</button><button type="button" class="link" data-open="view" data-t="view.open">투명도</button><button type="button" class="link" data-edit data-t="home.edit">꾸미기</button></div>
 </main>
 
 <main id="lobby" class="screen" hidden>
   <h1 data-t="lobby.title">대기실</h1>
+  <p class="lead" id="lobby-game" data-t="lobby.cabo" hidden>미니게임 · 카보</p>
   <div class="sheet">
     <div class="invite">
       <span data-t="lobby.code">방 코드</span><strong id="room-code"></strong>
@@ -52,7 +54,7 @@
     <input id="link" readonly aria-label="초대 링크">
     <ul id="seats"></ul>
     <div class="row host-only"><button type="button" class="plain" id="add-bot" data-t="lobby.addbot">봇 추가</button><button type="button" class="plain" id="remove-bot" data-t="lobby.removebot">봇 빼기</button></div>
-    <label class="unit" for="unit"><span data-t="lobby.unit">점당</span> <select id="unit"><option value="10">10냥</option><option value="100">100냥</option><option value="500">500냥</option><option value="1000">1,000냥</option></select></label>
+    <label class="unit" id="unit-row" for="unit"><span data-t="lobby.unit">점당</span> <select id="unit"><option value="10">10냥</option><option value="100">100냥</option><option value="500">500냥</option><option value="1000">1,000냥</option></select></label>
     <p id="watchers" hidden></p>
     <button type="button" id="start" class="main"></button>
     <button type="button" id="sit" class="second" data-t="lobby.sit" hidden>자리에 앉기</button>
@@ -80,12 +82,52 @@
   <section id="mine"></section>
   <section id="hand" aria-label="내 손패"></section>
 </main>
+
+<main id="cabo" hidden>
+  <section id="c-opps"></section>
+  <section id="c-middle" aria-label="카드 더미">
+    <div><button type="button" class="cc" id="c-deck" aria-label="더미"></button><span id="c-deck-n"></span></div>
+    <div><div id="c-drawn"></div><span data-t="cabo.drawn">뽑은 카드</span></div>
+    <div><div id="c-pile"></div><span data-t="cabo.pile">버린 카드</span></div>
+  </section>
+  <p id="c-help" role="status"></p>
+  <section id="c-mine"></section>
+  <section id="c-actions"></section>
+</main>
 </div>
 
 <dialog id="ask"></dialog>
 <dialog id="view"><h2 data-t="view.title">화면 투명도</h2><p data-t="view.help">내 화면에만 적용되고, 다음에 들어와도 그대로예요.</p><label for="view-range"><span data-t="view.label">투명도</span> <output id="view-now" for="view-range"></output></label><input id="view-range" type="range" min="0" max="90" step="5"><div class="row"><button type="button" class="plain" id="view-reset" data-t="view.reset">원래대로</button><button type="button" class="second" data-close data-t="view.close">닫기</button></div></dialog>
 <dialog id="pass"><h2 data-t="pass.title">우리끼리만 쳐요</h2><p data-t="pass.help">초대한 친구에게 받은 입장 비밀번호를 적어 주세요. 한 번만 적으면 기억해요.</p><form id="pass-form"><label for="pass-pw" data-t="pass.pw">입장 비밀번호</label><input id="pass-pw" type="password" autocomplete="off" required><div class="row"><button type="button" class="plain" data-close data-t="pass.cancel">취소</button><button class="second" data-t="pass.ok">입장</button></div></form></dialog>
 <dialog id="admin"><h2 data-t="admin.title">관리자 로그인</h2><form id="admin-form"><label for="admin-pw" data-t="admin.pw">비밀번호</label><input id="admin-pw" type="password" autocomplete="current-password"><div class="row"><button type="button" class="plain" data-close data-t="admin.cancel">취소</button><button class="second" data-t="admin.ok">로그인</button></div></form></dialog>
+<dialog id="mini"><h2 data-t="mini.title">미니게임</h2>
+  <h3 data-t="mini.cabo">카보</h3><p data-t="mini.cabo.help">뒤집힌 내 카드를 기억하고 바꿔서 숫자의 합을 가장 낮게 만드는 게임이에요. 2~4명이 하고, 냥은 걸지 않아요.</p>
+  <button type="button" class="main needs-server" id="cabo-create" data-t="mini.create">친구와 할 방 만들기</button>
+  <p class="mini-solo" data-t="mini.solo">혼자 연습하기</p>
+  <div class="row"><button type="button" class="plain" data-cabo="2" data-t="mini.solo2">2인</button><button type="button" class="plain" data-cabo="3" data-t="mini.solo3">3인</button><button type="button" class="plain" data-cabo="4" data-t="mini.solo4">4인</button></div>
+  <div class="row links"><button type="button" class="link" data-open="cabo-rules" data-t="mini.rules">카보 규칙</button><button type="button" class="link" data-close data-t="mini.close">닫기</button></div></dialog>
+<dialog id="cabo-rules">
+  <h2 data-t="cabo.rule01">카보 규칙</h2>
+  <p data-t="cabo.rule02">숫자의 합이 가장 낮은 사람이 이겨요. 네 장이 뒤집힌 채 놓이고, 처음에 그중 두 장만 볼 수 있어요.</p>
+  <h3 data-t="cabo.rule03">내 차례에 할 일 (하나만)</h3>
+  <p data-t="cabo.rule04">더미에서 한 장 뽑기: 내 카드와 바꾸거나 버려요.</p>
+  <p data-t="cabo.rule05">버린 카드 가져오기: 반드시 내 카드와 바꾸고, 그 카드는 앞면으로 놓아요.</p>
+  <p data-t="cabo.rule06">카보 외치기: 내 합이 가장 낮다고 생각될 때. 나머지 사람은 한 번씩만 더 해요. 외친 사람의 카드는 맞바꿀 수 없어요.</p>
+  <h3 data-t="cabo.rule07">여러 장 바꾸기</h3>
+  <p data-t="cabo.rule08">같은 숫자는 여러 장을 한 장과 바꿀 수 있어요. 숫자가 다르면 모두에게 보여준 뒤 제자리로 돌리고, 가져온 카드까지 내 카드가 돼요.</p>
+  <h3 data-t="cabo.rule09">특별한 카드</h3>
+  <p data-t="cabo.rule10">더미에서 뽑아 바로 버렸을 때만 쓸 수 있어요.</p>
+  <table><tbody>
+    <tr><td data-t="cabo.rule11">7·8</td><td data-t="cabo.rule12">내 카드 한 장 보기</td></tr>
+    <tr><td data-t="cabo.rule13">9·10</td><td data-t="cabo.rule14">상대 카드 한 장 훔쳐보기</td></tr>
+    <tr><td data-t="cabo.rule15">11·12</td><td data-t="cabo.rule16">내 카드와 상대 카드를 보지 않고 맞바꾸기</td></tr>
+  </tbody></table>
+  <h3 data-t="cabo.rule17">점수</h3>
+  <p data-t="cabo.rule18">가장 낮은 사람은 0점, 나머지는 카드의 합만큼 받아요. 카보를 외쳤는데 가장 낮지 않으면 10점이 더해져요.</p>
+  <p data-t="cabo.rule19">12 두 장과 13 두 장만 모으면 나는 0점, 나머지는 모두 50점이에요.</p>
+  <p data-t="cabo.rule20">누군가 100점을 넘으면 끝나고, 합계가 가장 낮은 사람이 우승해요. 딱 100점이면 한 번은 50점으로 내려가요.</p>
+  <p data-t="cabo.rule21">카드는 52장이에요. 0과 13은 두 장씩, 1부터 12는 네 장씩 있어요. 더미가 떨어지면 버린 카드를 섞어 다시 써요.</p>
+  <button type="button" class="main" data-close data-t="mini.close">닫기</button></dialog>
 <dialog id="shop"><h2 data-t="shop.title">상점</h2><p class="have"><span data-t="home.have">보유</span> <b data-money></b></p>
   <h3 data-t="shop.draw">패 고르기</h3><p id="draw-help"></p>
   <div id="picks"></div><p id="draw-out" role="status"></p><button type="button" id="draw-again" class="main" data-t="shop.again" hidden>다시 고르기</button>

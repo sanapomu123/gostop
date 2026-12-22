@@ -27,6 +27,19 @@ export class Room {
     this.emptySince = Date.now();
   }
 
+  // ---------- 게임마다 다른 부분 (cabo-room.js 에서 바꾼다) ----------
+  get kind() { return 'gostop'; }
+  get max() { return 3; }
+  bot(g) { return botAction(g); }
+  view(f, seat) { return Game.view(f, seat); }
+  newGame(n, first) { return new Game(n, { first, mult: this.mult }); }
+  finish(g) {
+    const r = g.result;
+    this.pay(r);
+    this.mult = r.winner < 0 ? Math.min(this.mult * 2, 8) : 1;
+    if (r.winner >= 0) this.first = r.winner;
+  }
+
   get playing() { return !!this.game && this.game.phase !== 'over'; }
   get humans() { return this.players.filter((p) => !p.bot); }
   get online() { return this.humans.filter((p) => p.send); }
@@ -56,9 +69,9 @@ export class Room {
     } else {
       p = { name: this.uniqueName(clean(name, 10) || '손님'), token: newToken(), bot: false, send, acct, ...cleanProfile(msg) };
       const i = this.players.findIndex((x) => x.bot);
-      const canAdd = this.players.length < 3 && !this.game;
+      const canAdd = this.players.length < this.max && !this.game;
       if (canAdd) this.players.push(p);
-      else if (i >= 0 && !this.playing) this.players[i] = p; // 판과 판 사이에는 봇 자리를 이어받는다
+      else if (i >= 0 && !this.playing) this.players[i] = Object.assign(p, { match: this.players[i].match }); // 판과 판 사이에는 봇 자리를 이어받는다
       else return { error: this.playing ? 'playing' : 'full' };
     }
     if (!this.find(this.host)?.send) this.host = p.token;
@@ -97,7 +110,7 @@ export class Room {
     const i = this.players.findIndex((p) => !p.bot && p.token === token);
     if (i < 0) return;
     if (this.playing) {
-      this.players[i] = { ...this.makeBot(), acct: this.players[i].acct }; // 나가도 이 판의 정산은 나간 사람 몫이다
+      this.players[i] = { ...this.makeBot(), acct: this.players[i].acct, match: this.players[i].match }; // 나가도 이 판의 정산은 나간 사람 몫이다
     } else {
       this.players.splice(i, 1);
       this.toLobby();
@@ -113,7 +126,7 @@ export class Room {
   }
 
   makeBot() {
-    const name = BOT_NAMES.find((n) => !this.players.some((p) => p.name === n));
+    const name = BOT_NAMES.find((n) => !this.players.some((p) => p.name === n)) ?? BOT_NAMES[0];
     return { name, token: null, bot: true, send: null, acct: playMoney() };
   }
 
@@ -143,7 +156,7 @@ export class Room {
     if (!isHost || this.playing) return;
     switch (msg.t) {
       case 'addBot':
-        if (this.game || this.players.length >= 3) return;
+        if (this.game || this.players.length >= this.max) return;
         this.players.push(this.makeBot());
         break;
       case 'removeBot': {
@@ -177,18 +190,13 @@ export class Room {
     const n = this.players.length;
     if (!this.game) this.first = Math.floor(Math.random() * n);
     this.round++;
-    this.game = new Game(n, { first: this.first % n, mult: this.mult });
+    this.game = this.newGame(n, this.first % n);
     this.afterAct();
   }
 
   afterAct() {
     const g = this.game;
-    if (g.phase === 'over') {
-      const r = g.result;
-      this.pay(r);
-      this.mult = r.winner < 0 ? Math.min(this.mult * 2, 8) : 1;
-      if (r.winner >= 0) this.first = r.winner;
-    }
+    if (g.phase === 'over') this.finish(g);
     const frames = g.drain();
     this.schedule((frames.length - 1) * this.frameMs);
     this.sync(frames);
@@ -215,13 +223,13 @@ export class Room {
     if (!p.bot && this.local) return; // 혼자 연습은 시간 제한 없음
     if (!p.bot) this.deadline = Date.now() + wait;
     this.timer = setTimeout(() => {
-      if (this.playing && this.game.act(this.game.turn, botAction(this.game))) this.afterAct();
+      if (this.playing && this.game.act(this.game.turn, this.bot(this.game))) this.afterAct();
     }, wait);
   }
 
   info(p) {
     return {
-      code: this.code, unit: this.unit, round: this.round, local: this.local, need: this.need, watchers: this.watchers.map((w) => w.name),
+      code: this.code, game: this.kind, max: this.max, unit: this.unit, round: this.round, local: this.local, need: this.need, watchers: this.watchers.map((w) => w.name),
       host: this.players.findIndex((x) => x.token && x.token === this.host),
       you: this.players.indexOf(p),
       left: this.deadline ? this.deadline - Date.now() : 0,
@@ -233,9 +241,9 @@ export class Room {
   sync(frames) {
     const live = frames ?? (this.game ? [{ ev: null, state: this.game.capture() }] : []);
     this.players.forEach((p, i) => p.send?.({
-      t: 'state', room: this.info(p), frames: live.map((f) => Game.view(f, i)),
+      t: 'state', room: this.info(p), frames: live.map((f) => this.view(f, i)),
     }));
-    const seen = this.watchers.length ? live.map((f) => Game.view(f, -1)) : [];
+    const seen = this.watchers.length ? live.map((f) => this.view(f, -1)) : [];
     for (const w of this.watchers) w.send({ t: 'state', room: this.info(w), frames: seen });
   }
 

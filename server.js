@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { Room } from './public/shared/room.js';
+import { CaboRoom } from './public/shared/cabo-room.js';
 import { Accounts } from './public/shared/accounts.js';
 import { ODDS } from './public/shared/odds.js';
 import { cleanTheme } from './public/theme.js';
@@ -122,11 +123,11 @@ const server = http.createServer(async (req, res) => {
 });
 
 const rooms = new Map();
-function createRoom() {
+function createRoom(kind) {
   if (rooms.size >= MAX_ROOMS) return null;
   let code;
   do code = Array.from({ length: 4 }, () => LETTERS[randomInt(LETTERS.length)]).join(''); while (rooms.has(code));
-  const room = new Room(code, { onPaid: (list) => list.forEach(store.save) });
+  const room = new (kind === 'cabo' ? CaboRoom : Room)(code, { onPaid: (list) => list.forEach(store.save) });
   rooms.set(code, room);
   return room;
 }
@@ -158,7 +159,7 @@ wss.on('connection', (ws) => {
       const known = accounts.find(msg.key);
       const no = typeof msg.token === 'string' && known && old?.find(msg.token)?.acct === known ? '' : siteRefuse(msg.pass);
       if (no) { send({ t: 'error', code: no }); return; }
-      const r = msg.t === 'create' ? createRoom() : old;
+      const r = msg.t === 'create' ? createRoom(msg.game) : old;
       if (!r) { send({ t: 'error', code: msg.t === 'create' ? 'busy' : 'noroom' }); return; }
       const acct = known ?? accounts.open(msg.key);
       if (!acct) { send({ t: 'error', code: 'busy' }); if (!r.online.length) rooms.delete(r.code); return; }

@@ -1,5 +1,7 @@
 import { CARDS, GUKJIN, alarms } from './shared/engine.js';
 import { Room } from './shared/room.js';
+import { CaboRoom } from './shared/cabo-room.js';
+import { createCabo } from './cabo.js';
 import { cardFace, backSVG, cardName } from './cards.js';
 import { t, term, get, setTheme, collectText, applyTheme } from './theme.js';
 import { openEditor } from './editor.js';
@@ -93,9 +95,9 @@ $('pass-form').onsubmit = (e) => {
   waiting();
 };
 
-function solo(n, count = true) {
+function solo(n, count = true, Kind = Room) {
   soloId = count ? `solo${Date.now()}` : '';
-  const r = new Room('', { local: true, onPaid: keepBank });
+  const r = new Kind('', { local: true, onPaid: keepBank });
   const acct = count && bankAccount() ? bankAccount() : { money: START_MONEY, play: true };
   const { player } = r.join({ ...card(), name: myName() || t('game.guest') }, (m) => receive(structuredClone(m)), acct);
   link = { send: (o) => r.handle(player.token, o), close: () => r.close() };
@@ -107,6 +109,7 @@ function solo(n, count = true) {
 const BOTS = { '봇 순이': 'game.bot1', '봇 돌이': 'game.bot2', '봇 영감': 'game.bot3' };
 function nameBots() { for (const p of room.players) if (p.bot) { p.id ??= p.name; p.name = t(BOTS[p.id]); p.avatar = BOT_AVATARS[p.id]; } }
 
+const isCabo = () => room?.game === 'cabo';
 const watching = () => !!room && room.you < 0;
 function receive(m) {
   if (m.t === 'chat') { bubble(m.seat, m.text); return; }
@@ -121,7 +124,7 @@ function receive(m) {
   deadline = room.left ? Date.now() + room.left : 0;
   if (!m.frames.length) { epoch++; queue = []; running = false; view = null; showLobby(); return; }
   tally(m.frames.at(-1).state);
-  show('table');
+  show(isCabo() ? 'cabo' : 'table');
   queue.push(...m.frames);
   // 창이 가려져 밀렸으면 최신 상태로 건너뛴다
   if (document.hidden || queue.length > 40) queue = queue.slice(-1);
@@ -129,7 +132,7 @@ function receive(m) {
 }
 
 function tally({ phase, result: r, you }) {
-  if (phase !== 'over' || you < 0 || (room.local && !soloId)) return;
+  if (isCabo() || phase !== 'over' || you < 0 || (room.local && !soloId)) return;
   record(`${room.code || soloId}:${room.round}`, room.local, {
     outcome: r.winner < 0 ? 'draw' : r.winner === you ? 'win' : 'lose',
     money: r.money[you],
@@ -138,6 +141,7 @@ function tally({ phase, result: r, you }) {
 }
 
 const WAIT = { deal: 700, special: 600, bomb: 700, shake: 1300, go: 800, win: 1000, nagari: 1000, bonus: 600, take: 420, steal: 650 };
+const CABO_WAIT = { cabo: 1300, fail: 2400, reveal: 3000, trade: 1100, deal: 500 };
 async function run(e) {
   running = true;
   while (queue.length && e === epoch) {
@@ -145,14 +149,18 @@ async function run(e) {
     render(f);
     if (f.ev) {
       sound(f.ev.type);
-      await new Promise((r) => setTimeout(r, WAIT[f.ev.type] ?? 480));
+      await new Promise((r) => setTimeout(r, (isCabo() ? CABO_WAIT : WAIT)[f.ev.type] ?? (isCabo() ? 650 : 480)));
     }
   }
   if (e === epoch) running = false;
 }
 
 // ---------- 화면 전환 ----------
-function show(id) { for (const s of ['home', 'lobby', 'table']) $(s).hidden = s !== id; }
+function show(id) {
+  for (const s of ['home', 'lobby', 'table', 'cabo']) $(s).hidden = s !== id;
+  if ((id === 'table' || id === 'cabo') && $('menu').parentElement !== $(id)) $(id).prepend($('menu')); // 메뉴 줄은 함께 쓴다
+}
+const inGame = () => !$('table').hidden || !$('cabo').hidden;
 
 function goHome(msg) {
   const l = link;
@@ -185,19 +193,21 @@ function showLobby() {
   const host = !watching() && room.host === room.you;
   $('room-code').textContent = room.code;
   $('link').value = `${location.href.split('#')[0]}#${room.code}`;
-  $('seats').replaceChildren(...[0, 1, 2].map((i) => {
+  $('seats').replaceChildren(...Array.from({ length: room.max ?? 3 }, (_, i) => i).map((i) => {
     const p = room.players[i];
-    if (!p) return el('li', 'empty', t(i < 2 ? 'lobby.wait' : 'lobby.empty'));
+    if (!p) return el('li', 'empty', t(i < 2 ? 'lobby.wait' : isCabo() ? 'cabo.lobby.empty' : 'lobby.empty'));
     const li = el('li');
     li.append(face(i), el('b', '', i === room.you ? t('lobby.me', { name: p.name }) : p.name));
     if (i === room.host) li.append(el('span', '', t('lobby.host')));
     if (!p.on) li.append(el('span', '', t('game.off')));
-    li.append(el('span', '', have(p.total)));
+    if (!isCabo()) li.append(el('span', '', have(p.total)));
     if (host && !p.bot && i !== room.you) li.append(button('', t('lobby.kick'), () => link.send({ t: 'kick', seat: i })));
     return li;
   }));
   document.querySelector('.host-only').hidden = !host;
-  $('add-bot').disabled = room.players.length >= 3;
+  $('add-bot').disabled = room.players.length >= (room.max ?? 3);
+  $('unit-row').hidden = isCabo();
+  $('lobby-game').hidden = !isCabo();
   $('remove-bot').disabled = !room.players.some((p) => p.bot);
   $('unit').value = room.unit;
   $('unit').disabled = !host;
@@ -207,7 +217,7 @@ function showLobby() {
   $('sit').hidden = !watching();
   const n = room.players.length;
   $('start').disabled = !host || n < 2;
-  $('start').textContent = t(!host ? 'lobby.waithost' : n < 2 ? 'lobby.more' : n === 2 ? 'lobby.start2' : 'lobby.start3');
+  $('start').textContent = t(!host ? 'lobby.waithost' : n < 2 ? 'lobby.more' : isCabo() ? 'cabo.lobby.start' : n === 2 ? 'lobby.start2' : 'lobby.start3', { n });
 }
 
 // ---------- 게임판 ----------
@@ -286,7 +296,19 @@ function sureCards(s) {
 }
 
 let notice = { text: '', until: 0 };
+const cabo = createCabo({
+  room: () => room, act, face, panels: seatPanels, button, closeAll: () => { if (askKey) closeAll(); $('profile').close(); },
+  ask: (key, out) => ask(key, out), overButtons,
+});
 function render({ ev, state: s }) {
+  if (isCabo()) {
+    view = s;
+    const text = cabo.render({ ev, state: s });
+    if (text) notice = { text, until: Date.now() + 2500 };
+    if (askKey && s.phase !== 'over') closeAll();
+    status();
+    return;
+  }
   if (ev?.text && get('layout', 'notice') && !ev.text.startsWith('피 ')) {
     const who = room.players[ev.seat]?.name;
     notice = { text: who ? `${who} ${term(ev.text)}` : term(ev.text), until: Date.now() + 2500 };
@@ -361,7 +383,8 @@ function status() {
   const name = room.players[s.turn]?.name ?? '';
   const mine = s.turn === s.you;
   const parts = [];
-  if (s.phase === 'over') parts.push(t('game.over'));
+  if (isCabo()) parts.push(cabo.status());
+  else if (s.phase === 'over') parts.push(t('game.over'));
   else if (mine) { if (s.phase !== 'anim') parts.push(t({ gostop: 'game.gostop', gukjin: 'game.gukjin', choose: 'game.choose', play: 'game.myturn' }[s.phase])); }
   else parts.push(t(s.phase === 'gostop' || s.phase === 'gukjin' ? 'game.think' : 'game.turn', { name }));
   const left = Math.ceil((deadline - Date.now()) / 1000);
@@ -412,7 +435,7 @@ function ask(key, content, cancel) {
 /** 손패가 줄어도 처음 받은 장수만큼 자리를 남겨 바닥과 카드 크기가 변하지 않게 한다 */
 function holdHand() {
   const box = $('hand'), c = box.querySelector('.card,.flip-btn');
-  if (!view || !c) return;
+  if (!view || !c || $('table').hidden) return;
   const gap = parseFloat(getComputedStyle(box).columnGap) || 0;
   const perRow = Math.max(1, Math.floor((box.clientWidth + gap + 0.5) / (c.offsetWidth + gap)));
   const rows = Math.ceil((view.n === 2 ? 10 : 7) / perRow);
@@ -470,10 +493,17 @@ function prompt(s) {
   }
 }
 
+function overButtons(out, again = 'result.again') {
+  if (!watching() && room.host === room.you) {
+    out.push(button('main', t(again), () => link.send({ t: 'start' })));
+    if (!room.local) out.push(button('link', t('result.lobby'), () => link.send({ t: 'lobby' })));
+  } else out.push(el('p', '', t('result.wait')));
+  out.push(button('link', t(room.local ? 'result.home' : 'result.leave'), leave));
+}
+
 function showResult(s) {
   const r = s.result;
   const name = (i) => room.players[i]?.name ?? '';
-  const host = !watching() && room.host === room.you;
   const table = el('table');
   const add = (a, b) => { const tr = table.insertRow(); tr.append(el('td', '', a), el('td', 'num', b)); };
   const out = [];
@@ -492,12 +522,8 @@ function showResult(s) {
   const low = !watching() && room.players[room.you].total < DRAW_BELOW;
   if (HAS_SERVER && room.local) out.push(el('p', '', t('result.practice')));
   else if (low) out.push(button('plain wide', t('result.draw.go'), () => openHub('shop')));
-  if (host) {
-    out.push(button('main', t('result.again'), () => link.send({ t: 'start' })));
-    if (!room.local) out.push(button('link', t('result.lobby'), () => link.send({ t: 'lobby' })));
-  } else out.push(el('p', '', t('result.wait')));
-  out.push(button('link', t(room.local ? 'result.home' : 'result.leave'), leave));
-  ask(`over${room.round}${host}${room.players.map((p) => p.name + p.total)}`, out);
+  overButtons(out);
+  ask(`over${room.round}${room.host}${room.players.map((p) => p.name + p.total)}`, out);
 }
 
 function leave() { link?.send({ t: 'leave' }); if (room?.code) { tab.del(`t:${room.code}`); if (!watching()) saved.del(`t:${room.code}`); } goHome(); }
@@ -523,7 +549,7 @@ function warn(now, quiet) {
 
 function bubble(seat, text) {
   const box = seatPanels[seat];
-  if ($('table').hidden || !box?.isConnected) { toast(`${room?.players[seat]?.name}: ${text}`); return; }
+  if (!inGame() || !box?.isConnected) { toast(`${room?.players[seat]?.name}: ${text}`); return; }
   // 좌석은 장면마다 다시 그려지므로 body 에 띄운다
   document.querySelectorAll(`.bubble[data-s="${seat}"]`).forEach((x) => x.remove());
   const emoji = /^\p{Extended_Pictographic}[\p{Extended_Pictographic}\uFE0F]*$/u.test(text) && [...text].length <= 3;
@@ -598,6 +624,8 @@ function remember() {
 function joinRoom(code, watch = false) {
   online({ t: 'join', code, watch, ...card(), token: watch ? null : saved.get(`t:${code}`) });
 }
+$('cabo-create').onclick = () => { $('mini').close(); if (remember()) online({ t: 'create', game: 'cabo', ...card() }); };
+document.querySelectorAll('[data-cabo]').forEach((b) => { b.onclick = () => { $('mini').close(); solo(Number(b.dataset.cabo), true, CaboRoom); }; });
 $('create').onclick = () => { if (remember()) online({ t: 'create', ...card() }); };
 function enter(watch) {
   if (!HAS_SERVER || !remember()) return;
@@ -613,7 +641,7 @@ document.querySelectorAll('[data-solo]').forEach((b) => { b.onclick = () => solo
 document.querySelectorAll('[data-open]').forEach((b) => {
   b.onclick = () => {
     if (b.dataset.open === 'quit') $('quit-text').textContent = t(watching() ? 'quit.watch' : room?.local ? 'quit.solo' : 'quit.online');
-    openDialog($(b.dataset.open));
+    openDialog($(b.dataset.open === 'rules' && isCabo() ? 'cabo-rules' : b.dataset.open));
   };
 });
 document.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => b.closest('dialog').close(); });
@@ -672,6 +700,7 @@ function preview(what) {
     nameBots();
     showLobby();
   } else if (what === 'table') solo(3, false);
+  else if (what === 'cabo') solo(3, false, CaboRoom);
   else if (what === 'result') {
     solo(2, false);
     const e = epoch;
@@ -750,7 +779,7 @@ collectText();
 paintAdmin();
 const theme = draft() ?? await siteTheme();
 setTheme(theme);
-loadProfile({ saved, toast, openDialog, onChange: profileChanged, inGame: () => !$('table').hidden });
+loadProfile({ saved, toast, openDialog, onChange: profileChanged, inGame });
 paintMe();
 await loadHub({ saved, toast, openDialog, hasServer: HAS_SERVER, askPass, card: () => ({ ...card(), name: myName() }), adopt, enter: (code, watch) => { if (remember()) joinRoom(code, watch); } });
 refresh();

@@ -62,7 +62,7 @@ dialog .link{color:var(--ink)}
 #table>*{flex:none}#menu{order:var(--o-menu)}#opps{order:var(--o-opps)}#middle{order:var(--o-middle)}#mine{order:var(--o-mine)}#hand{order:var(--o-hand)}
 [data-deck=left] .board{flex-direction:row-reverse}[data-opps=col] #opps{grid-auto-flow:row}
 [data-border=false] .seat:not(.turn){border-color:transparent}
-#table>header{display:flex;align-items:center;gap:8px;min-height:44px}
+#menu{display:flex;align-items:center;gap:8px;min-height:44px}
 #status{flex:1;font-weight:700;line-height:1.25}
 .tools{display:flex;flex:none}
 .tools button{padding:6px 8px;font-size:calc(var(--fs)*0.875)}
@@ -104,6 +104,29 @@ dialog .link{color:var(--ink)}
 @container app (max-width:460px){#menu{flex-wrap:wrap;gap:0 8px}#status{flex:1 0 100%;order:2;min-height:calc(var(--fs)*1.4)}.tools{flex:1;justify-content:space-between}.tools button{padding:6px 4px}}
 
 @container app (max-width:640px) and (max-height:719px){.three #hand{max-width:none;--w:calc((100cqw - 26px - var(--gap)*6)/7)}}
+/* 카보 */
+#cabo{height:100%;max-width:min(var(--maxw),900px);margin:auto;padding:6px 10px 10px;display:flex;flex-direction:column;gap:8px}
+#c-opps{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;align-items:start}
+.cc{display:grid;align-content:center;justify-items:center;width:100%;aspect-ratio:5/7;min-height:0;padding:0;border-radius:12%/8.6%;overflow:hidden;container-type:inline-size;color:#fff;background:repeating-linear-gradient(45deg,#ffffff1c 0 4px,transparent 4px 9px),var(--back);border:2px solid #fffaf0;box-shadow:0 2px 4px #0006}
+.cc:disabled{opacity:1}.cc.up{background:#fffaf0;color:#2b2a22;border-color:#2b2a22}
+.cc b{font-family:var(--title),sans-serif;font-weight:400;font-size:58cqw;line-height:1}.cc small{font-size:max(9px,17cqw);line-height:1.1;text-align:center;white-space:nowrap}
+.cc.p-zero{background:#cfe8c4}.cc.p-peek{background:#cfe3f5}.cc.p-spy{background:#e6d6f3}.cc.p-trade{background:#fbe0b5}.cc.p-high{background:#f3b8b2}
+.cc.empty{background:none;border:2px dashed var(--stitch);box-shadow:none}
+.cc.can:not(#c-pile *){box-shadow:0 0 0 2px var(--yellow),0 2px 4px #0006}#c-deck:enabled,#c-pile .can{box-shadow:0 0 0 3px var(--yellow),0 3px 6px #0007}
+.cc.picked{translate:0 -8px;box-shadow:0 0 0 4px var(--red),0 6px 8px #0007}.cc.looked{box-shadow:0 0 0 4px var(--yellow)}
+.cc.open::after{content:"";position:absolute;right:6%;top:4%;width:14%;aspect-ratio:1;border-radius:50%;background:var(--red)}.cc{position:relative}
+.c-row{display:grid;grid-template-columns:repeat(var(--n),minmax(0,56px));gap:5px;justify-content:center;margin-top:6px}
+#c-mine .c-row{grid-template-columns:repeat(var(--n),minmax(0,min(92px,12.5cqh)));gap:8px;padding:6px 0 2px}
+#c-middle{flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:18px;font-size:calc(var(--fs)*.875);text-align:center}
+#c-middle>div{width:min(92px,20cqw,12.5cqh)}#c-middle span{display:block;margin-top:4px;white-space:nowrap}#c-middle span.cc{margin:0}
+#c-help{margin:0;text-align:center;min-height:3em;display:grid;place-items:center;text-wrap:balance}
+#c-actions{display:flex;gap:8px;min-height:54px;max-width:560px;width:100%;margin:0 auto}#c-actions button{flex:1;font-size:calc(var(--fs)*1);padding:6px 8px;min-height:50px;white-space:normal;line-height:1.2}
+@container app (max-width:640px){#cabo[data-n="4"] #c-opps .c-row,#cabo[data-n="3"] #c-opps .c-row{grid-template-columns:repeat(max(2,round(up,calc(var(--n)/2),1)),minmax(0,40px))}#cabo:not([data-n="2"]) #c-opps .who{gap:0 5px}#cabo[data-n="4"] #c-opps .face-btn{display:none}}
+#cabo>*{flex:none}#cabo>#c-middle{flex:1 0 auto}
+@container app (max-width:640px) and (max-height:719px){#cabo{gap:5px}#c-middle>div{width:min(64px,10cqh)}#c-mine .c-row{grid-template-columns:repeat(var(--n),minmax(0,min(72px,10.5cqh)))}#cabo:not([data-n="2"]) #c-opps .c-row{grid-template-columns:repeat(max(2,round(up,calc(var(--n)/2),1)),minmax(0,36px));gap:4px;margin-top:3px}#cabo[data-n="2"] #c-opps .c-row{grid-template-columns:repeat(var(--n),minmax(0,48px))}}
+.mini-solo{margin:14px 0 6px;font-weight:600}#mini .links{margin-top:8px}
+.watching #c-actions{display:none}
+
 body:not(.admin) [data-edit]{display:none}
 #admin-form,#pass-form{display:grid;gap:10px}
 

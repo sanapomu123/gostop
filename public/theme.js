@@ -63,7 +63,7 @@ export const LAYOUT = {
 
 export const GROUPS = {
   home: '첫 화면', lobby: '대기실', game: '게임판', ask: '선택 창', result: '결과 창',
-  chat: '한마디', profile: '프로필', draw: '그림판', avatar: '아바타 이름', shop: '상점', rank: '랭킹', friend: '친구', quit: '나가기 창', view: '화면 투명도', pass: '입장 비밀번호', admin: '관리자 로그인', term: '화투 용어', msg: '안내 메시지', rules: '규칙',
+  chat: '한마디', profile: '프로필', draw: '그림판', avatar: '아바타 이름', mini: '미니게임', cabo: '카보', shop: '상점', rank: '랭킹', friend: '친구', quit: '나가기 창', view: '화면 투명도', pass: '입장 비밀번호', admin: '관리자 로그인', term: '화투 용어', msg: '안내 메시지', rules: '규칙',
 };
 
 // 화면에 따라 바뀌는 문구. 고정 문구는 index.html 의 data-t 에서 읽어 더한다.
@@ -88,6 +88,17 @@ export const TEXT = {
   'result.total': '{money} (보유 {total})', 'result.practice': '연습 냥이라 내 보유 냥은 그대로예요.', 'result.short': '가진 만큼만 냈어요.', 'result.draw.go': '패 고르러 가기',
   'ask.gukjin': '국진을 무엇으로 쓸까요?', 'ask.gukjin.help': '이 판에서는 바꿀 수 없어요.', 'ask.gukjin.yeol': '열끗 {n}장째', 'ask.gukjin.pi': '쌍피 (피 {n}장)',
   'game.sure': '굳은자', 'game.alarm': '{kind} 비상!', 'game.gukjin': '국진을 고르세요', 'game.watching': '관전 중이에요. 손패는 보이지 않아요.', 'game.watchers': '관전 {n}명', 'lobby.watching': '관전 중', 'lobby.watchers': '관전: {names}',
+  'cabo.points': '{n}점', 'cabo.called': '카보!', 'cabo.deck': '더미 {n}', 'cabo.peek': '내 카드 보기', 'cabo.spy': '훔쳐보기', 'cabo.trade': '맞바꾸기',
+  'cabo.card': '{name} {n}번째 카드', 'cabo.cardv': '{name} {n}번째 카드, {v}', 'cabo.start': '카드를 외우는 중', 'cabo.lobby.start': '{n}명으로 시작', 'cabo.lobby.empty': '빈자리',
+  'cabo.ready': '외웠어요', 'cabo.ok': '확인했어요', 'cabo.draw': '더미에서 뽑기', 'cabo.take': '버린 {v} 가져오기', 'cabo.call': '카보!', 'cabo.swap': '고른 카드와 바꾸기 ({n})', 'cabo.back': '도로 놓기',
+  'cabo.discard': '버리기', 'cabo.discard.power': '버리고 {power}', 'cabo.skip': '건너뛰기', 'cabo.trade.go': '맞바꾸기',
+  'cabo.help.peek': '내 카드 두 장을 골라 확인하세요.', 'cabo.help.learn': '숫자를 외우세요. 다시 보여주지 않아요!', 'cabo.help.wait': '모두 외울 때까지 기다려요.',
+  'cabo.help.turn': '카드를 뽑거나, 버린 카드를 가져오거나, 내 합이 가장 낮다 싶으면 카보!', 'cabo.help.last': '누군가 카보를 외쳤어요. 이번이 마지막 차례예요!', 'cabo.help.drawn': '바꿀 내 카드를 고르거나 버리세요. 같은 숫자끼리는 여러 장도 돼요.', 'cabo.help.taken': '바꿀 내 카드를 고르세요. 가져온 카드는 앞면으로 놓여요.',
+  'cabo.help.look': '숫자를 외우고 확인을 누르세요.', 'cabo.help.peek.own': '확인할 내 카드를 누르세요.', 'cabo.help.spy': '몰래 볼 상대 카드를 누르세요.', 'cabo.help.trade': '내 카드 한 장과 상대 카드 한 장을 고르세요.',
+  'cabo.say.cabo': '{name} 카보!', 'cabo.say.fail': '{name} 교환 실패', 'cabo.say.trade': '{name}, {other}의 카드와 맞바꿈', 'cabo.say.spy': '{name}, {other}의 카드를 훔쳐봄', 'cabo.say.peek': '{name}, 자기 카드를 봄',
+  'cabo.say.take': '{name}, 버린 카드를 가져감', 'cabo.say.draw': '{name}, 카드를 뽑음', 'cabo.say.discard': '{name}, 버림', 'cabo.say.swap': '{name}, {n}장 바꿈', 'cabo.say.begin': '시작!', 'cabo.say.reveal': '카드 공개!',
+  'cabo.win': '이번 판은 {name} 승리', 'cabo.champ': '최종 우승 {name}!', 'cabo.moon': '{name} 12·12·13·13 완성! 나머지는 모두 50점이에요.', 'cabo.missed': '{name} 카보 실패로 10점이 더해졌어요.',
+  'cabo.col.name': '이름', 'cabo.col.cards': '카드', 'cabo.col.score': '이번 판', 'cabo.col.total': '합계', 'cabo.next': '다음 판', 'cabo.newgame': '0점부터 다시',
   'shop.miss': '꽝', 'shop.rich': '보유 냥이 {n}보다 적을 때 고를 수 있어요.', 'shop.can': '한 장을 골라 뒤집어 보세요. 보유 냥이 {n}이 될 때까지 다시 고를 수 있어요.', 'shop.card': '{n}번째 패', 'shop.won': '{n} 당첨!', 'shop.lost': '꽝이에요. 다시 골라 보세요.',
   'rank.mine': '내 순위 {n}위 / {all}명 · {money}', 'rank.noname': '이름을 정하면 랭킹에 올라가요.',
   'friend.noname': '이름 없음', 'friend.wants': '친구가 되고 싶어 해요', 'friend.yes': '수락', 'friend.no': '거절', 'friend.none': '아직 친구가 없어요. 친구 코드를 주고받아 보세요.',
@@ -114,7 +125,7 @@ export const TEXT = {
   'msg.kicked': '방장이 자리를 비웠어요. 다른 방에 들어가 주세요.', 'msg.replaced': '다른 창에서 이 자리로 들어왔어요.',
   'msg.name': '이름을 먼저 적어 주세요.', 'msg.code': '방 코드 네 글자를 적어 주세요.', 'msg.copied': '초대 링크를 복사했어요.', 'msg.copyfail': '아래 링크를 길게 눌러 복사해 주세요.',
   'msg.shake': '{name} 흔들기: {cards}',
-  'msg.full': '방이 꽉 찼어요. (최대 3명) ‘관전’을 누르면 볼 수 있어요.', 'msg.playing': '지금 게임 중이에요. ‘관전’을 누르면 볼 수 있어요.', 'msg.busy': '방이 너무 많아요. 잠시 뒤 다시 해 주세요.', 'msg.noroom': '그런 방이 없어요. 코드를 확인해 주세요.',
+  'msg.full': '방이 꽉 찼어요. ‘관전’을 누르면 볼 수 있어요.', 'msg.playing': '지금 게임 중이에요. ‘관전’을 누르면 볼 수 있어요.', 'msg.busy': '방이 너무 많아요. 잠시 뒤 다시 해 주세요.', 'msg.noroom': '그런 방이 없어요. 코드를 확인해 주세요.',
   'term.month': '{m}월 {kind}', 'term.sheets': '{kind} {n}장',
 };
 for (const w of ['광', '열끗', '띠', '피', '쌍피', '보너스 쌍피', '국진', '고도리', '홍단', '청단', '초단', '오광', '사광', '삼광', '비삼광',
