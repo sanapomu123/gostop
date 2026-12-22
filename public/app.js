@@ -252,10 +252,12 @@ function seatPanel(s, i) {
   who.append(el('b', '', p.name), el('span', 'pt', t('game.points', { n: s.scores[i].total })));
   if (get('layout', 'showpi')) who.append(el('span', '', t('game.pi', { n: s.scores[i].pi })));
   if (i !== s.you && get('layout', 'showcount')) who.append(el('span', '', t('game.count', { n: s.counts[i] })));
-  if (s.go[i]) who.append(el('i', '', t('game.go', { n: s.go[i] })));
-  if (s.shakes[i]) who.append(el('i', '', `×${2 ** s.shakes[i]}`));
-  if (s.ppeoks[i]) who.append(el('i', '', t('game.ppeok', { n: s.ppeoks[i] })));
-  if (!p.on) who.append(el('i', '', t('game.off')));
+  const tags = el('span', 'tags');
+  if (s.go[i]) tags.append(el('i', '', t('game.go', { n: s.go[i] })));
+  if (s.shakes[i]) tags.append(el('i', '', `×${2 ** s.shakes[i]}`));
+  if (s.ppeoks[i]) tags.append(el('i', '', t('game.ppeok', { n: s.ppeoks[i] })));
+  if (!p.on) tags.append(el('i', '', t('game.off')));
+  who.append(tags);
   if (get('layout', 'shownet')) who.append(el('span', 'net', have(p.total)));
   const caps = el('div', 'caps');
   for (const k in GROUP) {
@@ -326,6 +328,7 @@ function render({ ev, state: s }) {
   if (s.you < 0) hand.push(el('p', 'watch-note', t('game.watching')));
   $('hand').replaceChildren(...hand);
   $('hand').classList.toggle('on', myTurn);
+  holdHand();
   for (const [id, c] of nodes) c.tabIndex = myTurn && s.hand.includes(id) ? 0 : -1;
   if (focused?.isConnected && focused !== document.activeElement && focused.classList.contains('card')) focused.focus({ preventScroll: true });
 
@@ -403,6 +406,17 @@ function ask(key, content, cancel) {
   if (!d.open) openDialog(d);
   place();
 }
+
+/** 손패가 줄어도 처음 받은 장수만큼 자리를 남겨 바닥과 카드 크기가 변하지 않게 한다 */
+function holdHand() {
+  const box = $('hand'), c = box.querySelector('.card,.flip-btn');
+  if (!view || !c) return;
+  const gap = parseFloat(getComputedStyle(box).columnGap) || 0;
+  const perRow = Math.max(1, Math.floor((box.clientWidth + gap + 0.5) / (c.offsetWidth + gap)));
+  const rows = Math.ceil((view.n === 2 ? 10 : 7) / perRow);
+  box.style.minHeight = `${rows * c.offsetHeight + (rows - 1) * gap + parseFloat(getComputedStyle(box).paddingTop)}px`;
+}
+addEventListener('resize', holdHand);
 
 /** 선택 창은 바닥 위에 띄워 내 손패와 먹은 패를 가리지 않는다 */
 function place() {
