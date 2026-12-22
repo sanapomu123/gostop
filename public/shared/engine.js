@@ -160,14 +160,14 @@ export class Game {
   onFloor(m) { return this.floor.filter((id) => C(id).m === m); }
   turnsLeft(s) { return this.hands[s].length + this.passes[s]; }
 
-  /** 손에 같은 달이 세 장 이상일 때 가능한 특수 동작 */
+  /** 손과 바닥에 네 장이 다 모이면(3+1, 2+2) 폭탄, 손에만 세 장이면 흔들기 */
   options(s) {
     const out = {};
     for (let m = 1; m <= 12; m++) {
-      if (this.hands[s].filter((id) => C(id).m === m).length < 3) continue;
+      const h = this.hands[s].filter((id) => C(id).m === m).length;
       const f = this.onFloor(m).length;
-      if (f === 1) out[m] = 'bomb';
-      else if (f === 0 && !this.shaken[s].includes(m)) out[m] = 'shake';
+      if (h >= 2 && f >= 1 && h + f === 4) out[m] = 'bomb';
+      else if (h >= 3 && f === 0 && !this.shaken[s].includes(m)) out[m] = 'shake';
     }
     return out;
   }
@@ -240,10 +240,10 @@ export class Game {
     this.ctx = { seat, m, id, matches, steal: 0, bomb: mode === 'bomb' };
 
     if (mode === 'bomb') {
-      const three = hand.filter((x) => C(x).m === m);
+      const all = hand.filter((x) => C(x).m === m);
       this.hands[seat] = hand.filter((x) => C(x).m !== m);
-      this.floor.push(...three);
-      this.passes[seat] += three.length - 1;
+      this.floor.push(...all);
+      this.passes[seat] += all.length - 1;
       this.shakes[seat]++;
       this.snap({ type: 'bomb', seat, text: '폭탄' });
       return this.flip();

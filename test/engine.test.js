@@ -108,6 +108,26 @@ test('폭탄: 네 장, 피 한 장, 뒤집기 두 번, 배수', () => {
   assert.equal(g.shakes[0], 1);
 });
 
+test('두 장 폭탄: 손 두 장 + 바닥 두 장, 피 한 장, 뒤집기 한 번, 배수', () => {
+  const deal = () => setup({ hand: [id(1, 'pi'), id(1, 'pi', 1), id(5, 'pi')], floor: [id(1, 'gwang'), id(1, 'tti'), id(3, 'pi')], deck: [id(6, 'pi'), id(9, 'pi')], opp: [id(2, 'pi')] });
+  const g = deal();
+  const left = g.turnsLeft(0);
+  assert.equal(g.options(0)[1], 'bomb');
+  assert.ok(g.act(0, { type: 'play', card: id(1, 'pi'), mode: 'bomb' }));
+  assert.equal(g.caps[0].length, 5);
+  assert.equal(g.caps[1].length, 0);
+  assert.deepEqual([g.passes[0], g.shakes[0], g.turnsLeft(0)], [1, 1, left - 1]);
+  assert.equal(g.onFloor(1).length, 0);
+  // 폭탄을 안 쓰고 한 장만 내도 된다
+  const h = deal();
+  h.act(0, { type: 'play', card: id(1, 'pi') });
+  assert.deepEqual([h.phase, h.shakes[0], h.passes[0]], ['choose', 0, 0]);
+  // 한 장이라도 없으면 폭탄이 아니다
+  const k = setup({ hand: [id(1, 'pi'), id(1, 'pi', 1), id(5, 'pi')], floor: [id(1, 'gwang'), id(3, 'pi')], deck: [id(6, 'pi')] });
+  assert.equal(k.options(0)[1], undefined);
+  assert.equal(k.act(0, { type: 'play', card: id(1, 'pi'), mode: 'bomb' }), false);
+});
+
 test('피박·광박·고박이 곱해진다', () => {
   const g = setup({ hand: [], floor: [], deck: [], caps: [id(1, 'gwang'), id(3, 'gwang'), id(8, 'gwang'), ...pis(13)], opp: [id(12, 'pi')] });
   g.go = [1, 1];

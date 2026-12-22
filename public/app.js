@@ -411,9 +411,10 @@ function tapCard(id) {
   const opt = s.options[CARDS[id].m];
   if (!opt) { act({ type: 'play', card: id }); return; }
   const bomb = opt === 'bomb';
+  const two = s.hand.filter((x) => CARDS[x].m === CARDS[id].m).length === 2;
   ask(`opt${id}`, [
     el('h2', '', t(bomb ? 'ask.bomb' : 'ask.shake')),
-    el('p', '', t(bomb ? 'ask.bomb.help' : 'ask.shake.help')),
+    el('p', '', t(bomb ? (two ? 'ask.bomb2.help' : 'ask.bomb.help') : 'ask.shake.help')),
     row(button('plain', t('ask.one'), () => { closeAll(); act({ type: 'play', card: id }); }),
       button('main', t(bomb ? 'ask.bomb.yes' : 'ask.shake.yes'), () => { closeAll(); act({ type: 'play', card: id, mode: opt }); })),
     button('link', t('ask.cancel'), closeAll),
