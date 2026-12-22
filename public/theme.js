@@ -1,0 +1,182 @@
+// 꾸미기 설정: 문구·색깔·레이아웃의 기본값과 적용. 편집 화면은 editor.js.
+// 저장 형식: { text: {키: 문구}, color: {키: #rrggbb 또는 투명도까지 #rrggbbaa}, layout: {키: 값} } — 기본값과 다른 것만 담는다.
+
+export const COLORS = {
+  wool: ['바탕', '#4d5439'], onwool: ['바탕 위 글씨', '#f8f1de'], stitch: ['자리 점선', '#a9a67c'],
+  seat: ['자리 바탕', '#0000001a'], turn: ['차례인 자리 바탕', '#00000040'],
+  yellow: ['강조 (내 차례, 점수)', '#f2b82e'],
+  red: ['주요 버튼', '#c4212b'], onred: ['주요 버튼 글씨', '#ffffff'],
+  dark: ['검은 버튼·알림', '#1f1c1a'], ondark: ['검은 버튼·알림 글씨', '#ffffff'],
+  plain: ['보조 버튼', '#e6dabb'], onplain: ['보조 버튼 글씨', '#1f1c1a'],
+  sheet: ['첫 화면·대기실 상자', '#f8f1de'], paper: ['창 바탕', '#f8f1de'], ink: ['창 글씨', '#1f1c1a'], line: ['입력칸·구분선', '#cbbf9b'],
+  field: ['입력칸 바탕', '#ffffff'], back: ['카드 뒷면', '#de4846'],
+};
+
+export const PRESETS = {
+  '담요 초록': {},
+  '자주 방석': { wool: '#5e2233', stitch: '#c08a93', yellow: '#ffd166', red: '#d9412f', back: '#2f4b7c' },
+  '남색 밤': { wool: '#22304f', stitch: '#8593b5', yellow: '#ffc857', red: '#d1495b' },
+  '밝은 한지': { wool: '#e9dfc6', onwool: '#2a2521', stitch: '#a8946a', yellow: '#b3401f', sheet: '#fffaf0', paper: '#fffaf0', plain: '#eadfc4' },
+};
+
+export const FONTS = {
+  'Do Hyeon': '도현', 'Black Han Sans': '검은고딕', Jua: '주아', Gaegu: '개구',
+  'Nanum Myeongjo': '나눔명조', 'IBM Plex Sans KR': '플렉스 산스', 'Noto Sans KR': '노토 산스',
+};
+
+export const ZONES = { menu: '메뉴 줄', opps: '상대 자리', middle: '바닥', mine: '내 자리', hand: '내 손패' };
+
+// [이름, 기본값, 종류, 조건] — range: [최소, 최대, 단위] · select: {값: 이름} · check
+export const LAYOUT = {
+  order: ['게임판 순서 (위에서 아래로)', Object.keys(ZONES), 'order'],
+  hand: ['손패 크기', 100, 'range', [60, 160, '%']],
+  floor: ['바닥 카드 크기', 100, 'range', [50, 100, '%']],
+  caps: ['먹은 패 크기', 100, 'range', [60, 180, '%']],
+  gap: ['손패 간격', 6, 'range', [0, 20, 'px']],
+  cardr: ['카드 모서리 둥글기', 8, 'range', [0, 20, '%']],
+  deck: ['더미 위치', 'right', 'select', { left: '왼쪽', right: '오른쪽' }],
+  opps: ['상대 두 명 배치', 'row', 'select', { row: '나란히', col: '위아래로' }],
+  maxw: ['게임판 최대 너비', 1100, 'range', [500, 1800, 'px']],
+  homew: ['첫 화면·대기실 너비', 460, 'range', [320, 800, 'px']],
+  homey: ['첫 화면·대기실 위치', 'center', 'select', { start: '위', center: '가운데', end: '아래' }],
+  radius: ['버튼·창 둥글기', 8, 'range', [0, 28, 'px']],
+  fs: ['글자 크기', 16, 'range', [13, 22, 'px']],
+  title: ['제목 글꼴', 'Do Hyeon', 'select', FONTS],
+  body: ['본문 글꼴', 'IBM Plex Sans KR', 'select', FONTS],
+  pattern: ['바탕 무늬', 'wool', 'select', { wool: '담요 결', check: '체크', dots: '물방울', none: '없음' }],
+  image: ['바탕 사진', '', 'image'],
+  imagea: ['바탕 사진 진하기', 100, 'range', [0, 100, '%']],
+  carda: ['카드 진하기', 100, 'range', [20, 100, '%']],
+  avatar: ['게임판 아바타 크기', 32, 'range', [16, 72, 'px']],
+  fan: ['첫 화면 카드 그림', true, 'check'],
+  solo: ['첫 화면 혼자 연습하기', true, 'check'],
+  border: ['자리 테두리', true, 'check'],
+  hint: ['낼 수 있는 패 강조', true, 'check'],
+  notice: ['쪽·뻑 등을 메뉴 줄에 작게 표시', true, 'check'],
+  showavatar: ['게임판 아바타', true, 'check'],
+  showpi: ['피 장수', true, 'check'],
+  showcount: ['상대 손패 장수', true, 'check'],
+  shownet: ['누적 금액', true, 'check'],
+};
+
+export const GROUPS = {
+  home: '첫 화면', lobby: '대기실', game: '게임판', ask: '선택 창', result: '결과 창',
+  chat: '한마디', profile: '프로필', draw: '그림판', avatar: '아바타 이름', quit: '나가기 창', admin: '관리자 로그인', term: '화투 용어', msg: '안내 메시지', rules: '규칙',
+};
+
+// 화면에 따라 바뀌는 문구. 고정 문구는 index.html 의 data-t 에서 읽어 더한다.
+export const TEXT = {
+  'home.lead': '방을 만들고 링크를 보내면 바로 한 판. 둘이면 맞고, 셋이면 고스톱.',
+  'home.lead.solo': '컴퓨터와 치는 연습판이에요. 둘이면 맞고, 셋이면 고스톱.',
+  'home.lead.invite': '{code} 방에 초대받았어요. 이름을 적고 입장하세요.',
+  'lobby.me': '{name} (나)', 'lobby.host': '방장', 'lobby.kick': '내보내기',
+  'lobby.wait': '친구를 기다리는 중', 'lobby.empty': '빈자리 (셋이면 고스톱)',
+  'lobby.start2': '맞고 시작', 'lobby.start3': '고스톱 시작', 'lobby.more': '한 명 더 필요해요', 'lobby.waithost': '방장이 시작하길 기다려요',
+  'game.off': '연결 끊김', 'game.points': '{n}점', 'game.pi': '피 {n}', 'game.count': '손패 {n}', 'game.deck': '{n}장', 'game.money': '{n}냥',
+  'game.go': '{n}고', 'game.ppeok': '{n}뻑', 'game.pass': '뒤집기만 ({n})',
+  'game.myturn': '내 차례예요', 'game.turn': '{name} 차례', 'game.gostop': '고 할까요, 스톱 할까요?', 'game.choose': '가져올 패를 고르세요',
+  'game.think': '{name}: 고민 중', 'game.over': '판이 끝났어요', 'game.left': '({n}초)', 'game.mult': '이번 판 ×{n}',
+  'game.soundon': '소리 켬', 'game.soundoff': '소리 끔', 'game.guest': '나', 'game.bot1': '봇 순이', 'game.bot2': '봇 돌이', 'game.bot3': '봇 영감',
+  'ask.bomb': '폭탄을 던질까요?', 'ask.bomb.help': '세 장을 한꺼번에 내고 바닥 패까지 가져와요. 점수 ×2, 상대 피 한 장, 뒤집기만 하는 차례 두 번.', 'ask.bomb.yes': '폭탄',
+  'ask.shake': '흔들고 낼까요?', 'ask.shake.help': '같은 달 세 장을 모두에게 보여주면 이겼을 때 점수가 ×2가 돼요.', 'ask.shake.yes': '흔들기',
+  'ask.one': '한 장만 내기', 'ask.cancel': '취소',
+  'ask.which': '어느 패를 가져올까요?', 'ask.flipped': '뒤집은 패: {card}', 'ask.played': '낸 패: {card}',
+  'ask.score': '{n}점 났어요', 'ask.go': '{n}고!', 'ask.stop': '스톱',
+  'result.win': '이겼어요!', 'result.lose': '{name} 승리', 'result.draw': '나가리', 'result.draw.help': '아무도 나지 못했어요. 다음 판은 점수가 두 배예요.',
+  'result.total': '{money} (누적 {total})', 'result.all': '전부 부담', 'result.again': '한 판 더', 'result.lobby': '대기실로',
+  'result.home': '처음으로', 'result.leave': '방 나가기', 'result.wait': '방장이 다음 판을 시작하길 기다려요.',
+  'chat.emoji': '😁🤔🤭🤣😑😪😱😭🤬🤪',
+  'chat.q1': '안녕하세요!', 'chat.q2': '빨리 치세요~', 'chat.q3': '아싸!', 'chat.q4': '아이고…', 'chat.q5': '못 먹어도 고!', 'chat.q6': '한 판 더!', 'chat.q7': '잘 쳤어요',
+  'profile.name': '이름', 'profile.bio': '한마디', 'profile.bio.hint': '예: 고는 못 참지', 'profile.avatar': '아바타',
+  'profile.presets': '미리 그린 아바타', 'profile.mine': '내가 그린 아바타', 'profile.draw': '아바타 직접 그리기', 'profile.edit': '이 그림 고치기',
+  'profile.delete': '이 그림 지우기', 'profile.delete.sure': '한 번 더 누르면 지워요', 'profile.stats': '전적', 'profile.online': '친구와', 'profile.solo': '혼자 연습',
+  'profile.games': '승패', 'profile.record': '{w}승 {l}패 {d}무', 'profile.rate': '승률', 'profile.best': '최고 점수', 'profile.run': '최다 연승', 'profile.net': '누적 금액',
+  'profile.reset': '전적 지우기', 'profile.reset.sure': '한 번 더 누르면 지워요', 'profile.close': '닫기', 'profile.bot': '컴퓨터 상대예요.', 'profile.open': '프로필 열기', 'profile.see': '{name} 프로필 보기',
+  'draw.title': '아바타 그리기', 'draw.pen': '펜', 'draw.erase': '지우개', 'draw.fill': '채우기', 'draw.drop': '색 뽑기', 'draw.size': '굵기 {n}', 'draw.mirror': '좌우 대칭', 'draw.grid': '눈금',
+  'draw.undo': '되돌리기', 'draw.redo': '다시 하기', 'draw.clear': '모두 지우기', 'draw.color': '색', 'draw.base': '밑그림 가져오기', 'draw.save': '저장', 'draw.cancel': '취소', 'draw.cancel.sure': '저장 안 하고 닫기',
+  'draw.empty': '한 칸이라도 그려 주세요.', 'draw.max': '그림은 {n}장까지 보관해요. 안 쓰는 그림을 지워 주세요.',
+  'avatar.1': '호랑이', 'avatar.2': '고양이', 'avatar.3': '멧돼지', 'avatar.4': '두꺼비', 'avatar.5': '할머니', 'avatar.6': '선비', 'avatar.7': '도깨비', 'avatar.8': '팔광', 'avatar.9': '매화', 'avatar.10': '학',
+  'admin.hello': '관리자로 로그인했어요. ‘꾸미기’를 쓸 수 있어요.', 'admin.wrong': '비밀번호가 달라요.', 'admin.many': '너무 여러 번 틀렸어요. 1분 뒤 다시 해 주세요.',
+  'quit.solo': '이번 판은 저장되지 않아요.', 'quit.online': '남은 판은 봇이 이어서 쳐요.',
+  'msg.again': '다시 연결됐어요.', 'msg.noserver': '서버에 연결하지 못했어요.', 'msg.retry': '연결이 끊겨 다시 잇는 중이에요…',
+  'msg.kicked': '방장이 자리를 비웠어요. 다른 방에 들어가 주세요.', 'msg.replaced': '다른 창에서 이 자리로 들어왔어요.',
+  'msg.name': '이름을 먼저 적어 주세요.', 'msg.code': '방 코드 네 글자를 적어 주세요.', 'msg.copied': '초대 링크를 복사했어요.', 'msg.copyfail': '아래 링크를 길게 눌러 복사해 주세요.',
+  'msg.shake': '{name} 흔들기: {cards}',
+  'msg.full': '방이 꽉 찼어요. (최대 3명)', 'msg.playing': '지금 게임 중이에요. 대기실로 돌아오면 들어올 수 있어요.', 'msg.busy': '방이 너무 많아요. 잠시 뒤 다시 해 주세요.', 'msg.noroom': '그런 방이 없어요. 코드를 확인해 주세요.',
+  'term.month': '{m}월 {kind}', 'term.sheets': '{kind} {n}장',
+};
+for (const w of ['광', '열끗', '띠', '피', '쌍피', '보너스 쌍피', '국진', '고도리', '홍단', '청단', '초단', '오광', '사광', '삼광', '비삼광',
+  '쪽', '뻑', '자뻑', '뻑 먹기', '세 번 뻑', '따닥', '싹쓸이', '폭탄', '흔들기', '흔들기·폭탄', '보너스', '스톱', '총통', '나가리', '멍따', '피박', '광박', '고박', '독박']) TEXT[`term.${w}`] = w;
+
+export const current = { text: {}, color: {}, layout: {} };
+
+export const get = (part, key) => current[part][key] ?? (part === 'text' ? TEXT[key] : { color: COLORS, layout: LAYOUT }[part][key][1]);
+export const t = (key, v = {}) => (get('text', key) ?? key).replace(/\{(\w+)\}/g, (m, n) => (v[n] !== undefined ? v[n] : m));
+/** 엔진이 보내는 용어(쪽, 피 12장, 2고 …)를 꾸민 문구로 */
+export function term(s) {
+  let m;
+  if ((m = /^(\d+)고$/.exec(s))) return t('game.go', { n: m[1] });
+  if ((m = /^(열끗|띠|피) (\d+)장$/.exec(s))) return t('term.sheets', { kind: t(`term.${m[1]}`), n: m[2] });
+  return `term.${s}` in TEXT ? t(`term.${s}`) : s;
+}
+
+/** 믿을 수 없는 입력에서 아는 값만 남긴다. 서버도 저장 전에 쓴다. */
+export function cleanTheme(raw) {
+  const out = { text: {}, color: {}, layout: {} };
+  const own = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? Object.entries(o) : []);
+  for (const [k, v] of own(raw?.text)) if (/^[a-z]+\.[^<>"]{1,30}$/.test(k) && typeof v === 'string') out.text[k] = v.slice(0, 500);
+  for (const [k, v] of own(raw?.color)) if (Object.hasOwn(COLORS, k) && /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(v)) out.color[k] = v;
+  for (const [k, v] of own(raw?.layout)) {
+    if (!Object.hasOwn(LAYOUT, k)) continue;
+    const [, , type, opt] = LAYOUT[k];
+    const ok = type === 'range' ? Number.isFinite(v) && v >= opt[0] && v <= opt[1]
+      : type === 'select' ? typeof v === 'string' && Object.hasOwn(opt, v)
+        : type === 'check' ? typeof v === 'boolean'
+          : type === 'order' ? Array.isArray(v) && v.length === 5 && Object.keys(ZONES).every((z) => v.includes(z))
+            : typeof v === 'string' && v.length < 900000 && /^(data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+)?$/.test(v);
+    if (ok) out.layout[k] = v;
+  }
+  return out;
+}
+
+export function setTheme(raw) { Object.assign(current, cleanTheme(raw)); }
+
+const each = (attr, fn) => document.querySelectorAll(`[${attr}]`).forEach((e) => fn(e, e.getAttribute(attr)));
+/** index.html 에 적힌 문구를 기본값으로 읽어 둔다 (처음 한 번). */
+export function collectText() {
+  each('data-t', (e, k) => { TEXT[k] ??= e.textContent; });
+  each('data-t-ph', (e, k) => { TEXT[k] ??= e.placeholder; });
+}
+
+export function applyTheme() {
+  const css = document.documentElement.style;
+  const L = (k) => get('layout', k);
+  for (const k in COLORS) css.setProperty(`--${k}`, get('color', k));
+  css.setProperty('--hand-k', L('hand') / 100);
+  css.setProperty('--floor-k', L('floor') / 100);
+  css.setProperty('--caps-k', L('caps') / 100);
+  css.setProperty('--gap', `${L('gap')}px`);
+  css.setProperty('--imagea', L('imagea') / 100);
+  css.setProperty('--carda', L('carda') / 100);
+  css.setProperty('--avatar', `${L('avatar')}px`);
+  css.setProperty('--cardr', L('cardr') / 100);
+  css.setProperty('--maxw', `${L('maxw')}px`);
+  css.setProperty('--homew', `${L('homew')}px`);
+  css.setProperty('--homey', L('homey') === 'center' ? 'center' : `flex-${L('homey')}`);
+  css.setProperty('--radius', `${L('radius')}px`);
+  css.setProperty('--fs', `${L('fs')}px`);
+  css.setProperty('--title', `"${L('title')}"`);
+  css.setProperty('--body', `"${L('body')}"`);
+  css.setProperty('--image', L('image') ? `url("${L('image')}")` : 'none');
+  L('order').forEach((z, i) => css.setProperty(`--o-${z}`, i));
+  const d = document.body.dataset;
+  for (const k of ['pattern', 'deck', 'opps', 'fan', 'solo', 'border', 'hint']) d[k] = L(k);
+
+  const href = `https://fonts.googleapis.com/css2?${[...new Set([L('title'), L('body')])].map((f) => `family=${f.replaceAll(' ', '+')}${/IBM|Noto|Myeongjo|Gaegu/.test(f) ? ':wght@400;700' : ''}`).join('&')}&display=swap`;
+  const font = document.getElementById('fonts');
+  if (font.href !== href) font.href = href;
+
+  each('data-t', (e, k) => { e.textContent = t(k); });
+  each('data-t-ph', (e, k) => { e.placeholder = t(k); });
+  document.title = t('home.title');
+}

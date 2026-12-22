@@ -1,0 +1,612 @@
+import { CARDS } from './shared/engine.js';
+import { Room } from './shared/room.js';
+import { cardFace, backSVG, cardName } from './cards.js';
+import { t, term, get, setTheme, collectText, applyTheme } from './theme.js';
+import { openEditor } from './editor.js';
+import { me, loadProfile, save, card, record, avatarImg, showCard, openProfile } from './profile.js';
+import { BOT_AVATARS } from './avatars.js';
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+const button = (cls, text, fn) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = fn; return b; };
+const won = (n) => t('game.money', { n: `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toLocaleString('ko-KR')}` });
+const store = (s) => ({
+  get(k) { try { return s().getItem(k); } catch { return null; } },
+  set(k, v) { try { s().setItem(k, v); } catch { /* 저장 불가 환경 */ } },
+  del(k) { try { s().removeItem(k); } catch { /* 저장 불가 환경 */ } },
+});
+const saved = store(() => localStorage);
+const tab = store(() => sessionStorage);
+const still = matchMedia('(prefers-reduced-motion: reduce)');
+const HAS_SERVER = !('practice' in document.documentElement.dataset); // <html data-practice> 면 혼자 연습만
+
+let room = null; // 최근 방 정보
+let link = null; // { send, close }
+let view = null; // 지금 화면에 그려진 상태
+let queue = [];
+let running = false;
+let deadline = 0;
+let epoch = 0;
+
+// ---------- 연결 ----------
+function online(first) {
+  let ws, tries = 0, closed = false, joined = null;
+  const my = {
+    send: (o) => { if (ws?.readyState === 1) ws.send(JSON.stringify(o)); },
+    close() { closed = true; ws?.close(); },
+  };
+  const open = () => {
+    ws = new WebSocket(new URL('ws', location.href.split('#')[0]).href.replace(/^http/, 'ws'));
+    ws.onopen = () => {
+      my.send(joined ? { t: 'join', code: joined.code, token: joined.token, force: true, ...card() } : first);
+    };
+    ws.onmessage = (e) => {
+      const m = JSON.parse(e.data);
+      if (m.t === 'joined') {
+        if (tries) toast(t('msg.again'));
+        tries = 0;
+        joined = m;
+        tab.set(`t:${m.code}`, m.token);
+        saved.set(`t:${m.code}`, m.token);
+        history.replaceState(null, '', `#${m.code}`);
+        return;
+      }
+      if (m.t === 'error') { closed = true; ws.close(); if (link === my) goHome(t(`msg.${m.code}`)); return; }
+      if (link === my) receive(m);
+    };
+    ws.onclose = () => {
+      if (closed || link !== my) return;
+      if (!joined && tries >= 2) { goHome(t('msg.noserver')); return; }
+      toast(t('msg.retry'), true);
+      setTimeout(() => { if (!closed && link === my) open(); }, Math.min(8000, 500 * 2 ** tries++));
+    };
+  };
+  link = my;
+  open();
+}
+
+let soloId = ''; // 전적에 셀 연습판. 꾸미기 미리보기는 세지 않는다
+function solo(n, count = true) {
+  soloId = count ? `solo${Date.now()}` : '';
+  const r = new Room('', { local: true });
+  const { player } = r.join({ ...card(), name: myName() || t('game.guest') }, (m) => receive(structuredClone(m)));
+  link = { send: (o) => r.handle(player.token, o), close: () => r.close() };
+  for (let i = 1; i < n; i++) link.send({ t: 'addBot' });
+  link.send({ t: 'start' });
+}
+
+const BOTS = { '봇 순이': 'game.bot1', '봇 돌이': 'game.bot2', '봇 영감': 'game.bot3' };
+function nameBots() { for (const p of room.players) if (p.bot) { p.id ??= p.name; p.name = t(BOTS[p.id]); p.avatar = BOT_AVATARS[p.id]; } }
+
+function receive(m) {
+  if (m.t === 'chat') { bubble(m.seat, m.text); return; }
+  if (m.t === 'kicked') { goHome(t('msg.kicked')); return; }
+  if (m.t === 'replaced') { goHome(t('msg.replaced')); return; }
+  if (m.t !== 'state') return;
+  room = m.room;
+  nameBots();
+  deadline = room.left ? Date.now() + room.left : 0;
+  if (!m.frames.length) { epoch++; queue = []; running = false; view = null; showLobby(); return; }
+  tally(m.frames.at(-1).state);
+  show('table');
+  queue.push(...m.frames);
+  // 창이 가려져 밀렸으면 최신 상태로 건너뛴다
+  if (document.hidden || queue.length > 40) queue = queue.slice(-1);
+  if (!running) run(epoch);
+}
+
+function tally({ phase, result: r, you }) {
+  if (phase !== 'over' || (room.local && !soloId)) return;
+  record(`${room.code || soloId}:${room.round}`, room.local, {
+    outcome: r.winner < 0 ? 'draw' : r.winner === you ? 'win' : 'lose',
+    money: r.pay[you] * room.unit,
+    points: r.winner === you ? Math.max(...r.losers.map((l) => l.points)) : 0,
+  });
+}
+
+const WAIT = { deal: 700, special: 600, bomb: 700, shake: 1300, go: 800, win: 1000, nagari: 1000, bonus: 600, take: 420, steal: 650 };
+async function run(e) {
+  running = true;
+  while (queue.length && e === epoch) {
+    const f = queue.shift();
+    render(f);
+    if (f.ev) {
+      sound(f.ev.type);
+      await new Promise((r) => setTimeout(r, WAIT[f.ev.type] ?? 480));
+    }
+  }
+  if (e === epoch) running = false;
+}
+
+// ---------- 화면 전환 ----------
+function show(id) { for (const s of ['home', 'lobby', 'table']) $(s).hidden = s !== id; }
+
+function goHome(msg) {
+  const l = link;
+  link = null; room = null; view = null; queue = []; running = false; epoch++;
+  l?.close();
+  closeAll();
+  if (HAS_SERVER) history.replaceState(null, '', location.pathname + location.search);
+  show('home');
+  $('code').value = '';
+  if (msg) toast(msg);
+}
+
+// 꾸미는 중에는 창이 떠 있어도 편집기를 쓸 수 있어야 한다
+const openDialog = (d) => { if (document.body.classList.contains('editing')) d.show(); else d.showModal(); };
+function closeAll() { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); askKey = ''; }
+
+let toastTimer;
+function toast(text, stay) {
+  $('toast').textContent = text;
+  clearTimeout(toastTimer);
+  if (!stay) toastTimer = setTimeout(() => { $('toast').textContent = ''; }, 3000);
+}
+
+function showLobby() {
+  if (askKey) closeAll();
+  show('lobby');
+  const host = room.host === room.you;
+  $('room-code').textContent = room.code;
+  $('link').value = `${location.href.split('#')[0]}#${room.code}`;
+  $('seats').replaceChildren(...[0, 1, 2].map((i) => {
+    const p = room.players[i];
+    if (!p) return el('li', 'empty', t(i < 2 ? 'lobby.wait' : 'lobby.empty'));
+    const li = el('li');
+    li.append(face(i), el('b', '', i === room.you ? t('lobby.me', { name: p.name }) : p.name));
+    if (i === room.host) li.append(el('span', '', t('lobby.host')));
+    if (!p.on) li.append(el('span', '', t('game.off')));
+    if (p.total) li.append(el('span', '', won(p.total)));
+    if (host && !p.bot && i !== room.you) li.append(button('', t('lobby.kick'), () => link.send({ t: 'kick', seat: i })));
+    return li;
+  }));
+  document.querySelector('.host-only').hidden = !host;
+  $('add-bot').disabled = room.players.length >= 3;
+  $('remove-bot').disabled = !room.players.some((p) => p.bot);
+  $('unit').value = room.unit;
+  $('unit').disabled = !host;
+  const n = room.players.length;
+  $('start').disabled = !host || n < 2;
+  $('start').textContent = t(!host ? 'lobby.waithost' : n < 2 ? 'lobby.more' : n === 2 ? 'lobby.start2' : 'lobby.start3');
+}
+
+// ---------- 게임판 ----------
+const nodes = new Map();
+function cardNode(id) {
+  let c = nodes.get(id);
+  if (!c) {
+    c = el('button', 'card');
+    c.type = 'button';
+    c.innerHTML = cardFace(id);
+    c.setAttribute('aria-label', cardName(id));
+    c.title = cardName(id);
+    c.onclick = () => tapCard(id);
+    nodes.set(id, c);
+  }
+  return c;
+}
+
+let slots = Array(12).fill(0); // 바닥 자리 → 달
+function layoutSlots(floor) {
+  const months = [...new Set(floor.map((id) => CARDS[id].m))];
+  slots = slots.map((m) => (months.includes(m) ? m : 0));
+  for (const m of months) if (!slots.includes(m)) slots[slots.indexOf(0)] = m;
+}
+
+/** 누르면 프로필이 열리는 아바타 */
+function face(i) {
+  const p = room.players[i];
+  const b = button('face-btn', '', () => { if (i === room.you && !sample) openProfile(); else showCard(room.players[i]); });
+  b.append(avatarImg(p.avatar));
+  b.setAttribute('aria-label', t('profile.see', { name: p.name }));
+  return b;
+}
+
+const seatPanels = [];
+function seatPanel(s, i) {
+  const p = room.players[i] ?? { name: '', on: true, total: 0 };
+  const box = el('div', `seat${s.turn === i && s.phase !== 'over' ? ' turn' : ''}`);
+  const who = el('div', 'who');
+  if (get('layout', 'showavatar') && p.name) who.append(face(i));
+  who.append(el('b', '', p.name), el('span', 'pt', t('game.points', { n: s.scores[i].total })));
+  if (get('layout', 'showpi')) who.append(el('span', '', t('game.pi', { n: s.scores[i].pi })));
+  if (i !== s.you && get('layout', 'showcount')) who.append(el('span', '', t('game.count', { n: s.counts[i] })));
+  if (s.go[i]) who.append(el('i', '', t('game.go', { n: s.go[i] })));
+  if (s.shakes[i]) who.append(el('i', '', `×${2 ** s.shakes[i]}`));
+  if (s.ppeoks[i]) who.append(el('i', '', t('game.ppeok', { n: s.ppeoks[i] })));
+  if (!p.on) who.append(el('i', '', t('game.off')));
+  if (get('layout', 'shownet')) who.append(el('span', 'net', won(p.total)));
+  const caps = el('div', 'caps');
+  for (const k of ['gwang', 'yeol', 'tti', 'pi']) {
+    const ids = s.caps[i].filter((id) => CARDS[id].k === k);
+    if (!ids.length) continue;
+    const pile = el('div', `pile ${k}`);
+    pile.append(...ids.map(cardNode));
+    caps.append(pile);
+  }
+  box.append(who, caps);
+  seatPanels[i] = box;
+  return box;
+}
+
+let notice = { text: '', until: 0 };
+function render({ ev, state: s }) {
+  if (ev?.text && get('layout', 'notice') && !ev.text.startsWith('피 ')) {
+    const who = room.players[ev.seat]?.name;
+    notice = { text: who ? `${who} ${term(ev.text)}` : term(ev.text), until: Date.now() + 2500 };
+  }
+  const rects = new Map();
+  for (const [id, c] of nodes) if (c.isConnected) rects.set(id, c.getBoundingClientRect());
+  const deckRect = $('deck').firstElementChild.getBoundingClientRect();
+  const from = ev?.seat !== undefined && seatPanels[ev.seat]?.isConnected ? seatPanels[ev.seat].getBoundingClientRect() : null;
+  const focused = document.activeElement;
+  if (ev?.type === 'deal') { slots.fill(0); if (askKey) closeAll(); }
+  view = s;
+
+  $('table').classList.toggle('three', s.n === 3);
+  // 내 다음 차례부터 순서대로
+  $('opps').replaceChildren(...Array.from({ length: s.n - 1 }, (_, i) => seatPanel(s, (s.you + i + 1) % s.n)));
+  $('mine').replaceChildren(seatPanel(s, s.you));
+
+  layoutSlots(s.floor);
+  $('floor').replaceChildren(...slots.map((m) => {
+    const ids = m ? s.floor.filter((id) => CARDS[id].m === m) : [];
+    const d = el('div', `slot${ids.length > 2 ? ' ppeok' : ''}`);
+    d.append(...ids.map(cardNode));
+    return d;
+  }));
+  $('deck-n').textContent = t('game.deck', { n: s.deck });
+  $('deck').firstElementChild.style.visibility = s.deck ? '' : 'hidden';
+
+  const myTurn = s.phase === 'play' && s.turn === s.you;
+  const hand = [...s.hand].sort((a, b) => a - b).map((id) => {
+    const c = cardNode(id);
+    const { m } = CARDS[id];
+    c.classList.toggle('hit', !m || s.floor.some((f) => CARDS[f].m === m));
+    return c;
+  });
+  if (myTurn && s.passes[s.you]) hand.push(button('flip-btn', t('game.pass', { n: s.passes[s.you] }), () => act({ type: 'pass' })));
+  $('hand').replaceChildren(...hand);
+  $('hand').classList.toggle('on', myTurn);
+  for (const [id, c] of nodes) c.tabIndex = myTurn && s.hand.includes(id) ? 0 : -1;
+  if (focused?.isConnected && focused !== document.activeElement && focused.classList.contains('card')) focused.focus({ preventScroll: true });
+
+  // 움직인 카드는 이전 자리에서 미끄러져 온다
+  if (!still.matches && !document.hidden) {
+    for (const [id, c] of nodes) {
+      if (!c.isConnected) continue;
+      const b = c.getBoundingClientRect();
+      const a = rects.get(id) ?? (ev?.type === 'play' || ev?.type === 'bomb' ? from : deckRect);
+      if (!a?.width || !b.width) continue;
+      const dx = a.left + a.width / 2 - b.left - b.width / 2, dy = a.top + a.height / 2 - b.top - b.height / 2;
+      if (Math.abs(dx) + Math.abs(dy) < 2) continue;
+      const k = rects.has(id) ? a.width / b.width : 1;
+      c.animate([{ transform: `translate(${dx}px,${dy}px) scale(${k})`, zIndex: 20 }, { transform: 'none', zIndex: 20 }], { duration: 300, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    }
+  }
+
+  if (ev?.type === 'shake') {
+    toast(t('msg.shake', { name: room.players[ev.seat]?.name, cards: ev.cards.map(cardName).join(', ') }));
+  }
+  status();
+  prompt(s);
+}
+
+function status() {
+  if (!view || !room) return;
+  const s = view;
+  const name = room.players[s.turn]?.name ?? '';
+  const mine = s.turn === s.you;
+  const parts = [];
+  if (s.phase === 'over') parts.push(t('game.over'));
+  else if (mine) { if (s.phase !== 'anim') parts.push(t({ gostop: 'game.gostop', choose: 'game.choose', play: 'game.myturn' }[s.phase])); }
+  else parts.push(t(s.phase === 'gostop' ? 'game.think' : 'game.turn', { name }));
+  const left = Math.ceil((deadline - Date.now()) / 1000);
+  if (deadline && left > 0 && left <= 20 && s.phase !== 'over' && s.phase !== 'anim') parts[0] += ` ${t('game.left', { n: left })}`;
+  if (s.mult > 1) parts.push(t('game.mult', { n: s.mult }));
+  if (Date.now() < notice.until) parts.push(notice.text);
+  const line = parts.join(' · ');
+  if ($('status').textContent !== line) $('status').textContent = line;
+}
+setInterval(status, 500);
+
+// ---------- 입력 ----------
+function act(a) {
+  if (running && queue.length) return;
+  link?.send({ t: 'act', a });
+}
+
+function tapCard(id) {
+  const s = view;
+  if (!s || s.phase !== 'play' || s.turn !== s.you || !s.hand.includes(id)) return;
+  const opt = s.options[CARDS[id].m];
+  if (!opt) { act({ type: 'play', card: id }); return; }
+  const bomb = opt === 'bomb';
+  ask(`opt${id}`, [
+    el('h2', '', t(bomb ? 'ask.bomb' : 'ask.shake')),
+    el('p', '', t(bomb ? 'ask.bomb.help' : 'ask.shake.help')),
+    row(button('plain', t('ask.one'), () => { closeAll(); act({ type: 'play', card: id }); }),
+      button('main', t(bomb ? 'ask.bomb.yes' : 'ask.shake.yes'), () => { closeAll(); act({ type: 'play', card: id, mode: opt }); })),
+    button('link', t('ask.cancel'), closeAll),
+  ], true);
+}
+
+const row = (...c) => { const r = el('div', 'row'); r.append(...c); return r; };
+
+let askKey = '';
+function ask(key, content, cancel) {
+  if (askKey === key) return;
+  askKey = key;
+  const d = $('ask');
+  d.replaceChildren(...content);
+  d.classList.toggle('low', key.startsWith('gostop') || key.startsWith('choose'));
+  d.oncancel = (e) => { if (cancel) askKey = ''; else e.preventDefault(); };
+  if (!d.open) openDialog(d);
+}
+
+function prompt(s) {
+  if (s.phase === 'choose' && s.pending) {
+    const pick = el('div', 'pick');
+    pick.append(...s.pending.cards.map((id) => {
+      const b = button('card', '', () => { closeAll(); act({ type: 'choose', card: id }); });
+      b.innerHTML = cardFace(id);
+      b.setAttribute('aria-label', cardName(id));
+      return b;
+    }));
+    ask(`choose${s.pending.card}`, [el('h2', '', t('ask.which')), el('p', '', t(s.pending.from === 'flip' ? 'ask.flipped' : 'ask.played', { card: cardName(s.pending.card) })), pick]);
+  } else if (s.phase === 'gostop' && s.turn === s.you) {
+    const sc = s.scores[s.you];
+    ask(`gostop${s.go[s.you]}`, [
+      el('h2', '', t('ask.score', { n: sc.total + s.go[s.you] })),
+      el('p', '', [...sc.parts, ...(s.go[s.you] ? [[`${s.go[s.you]}고`, s.go[s.you]]] : [])].map(([n, p]) => `${term(n)} ${t('game.points', { n: p })}`).join(', ')),
+      row(button('second', t('ask.go', { n: s.go[s.you] + 1 }), () => { closeAll(); act({ type: 'go' }); }),
+        button('main', t('ask.stop'), () => { closeAll(); act({ type: 'stop' }); })),
+    ]);
+  } else if (s.phase === 'over') {
+    showResult(s);
+  } else if (askKey && s.phase !== 'anim' && !(askKey.startsWith('opt') && s.phase === 'play' && s.turn === s.you)) {
+    closeAll();
+  }
+}
+
+function showResult(s) {
+  const r = s.result;
+  const name = (i) => room.players[i]?.name ?? '';
+  const host = room.host === room.you;
+  const table = el('table');
+  const add = (a, b) => { const tr = table.insertRow(); tr.append(el('td', '', a), el('td', 'num', b)); };
+  const out = [];
+  if (r.winner < 0) {
+    out.push(el('h2', '', t('result.draw')), el('p', '', t('result.draw.help')));
+  } else {
+    out.push(el('h2', '', r.winner === s.you ? t('result.win') : t('result.lose', { name: name(r.winner) })));
+    out.push(el('p', 'big', won(r.pay[s.you] * room.unit)));
+    r.parts.forEach(([n, p]) => add(term(n), t('game.points', { n: p })));
+    r.mults.forEach(([n, k]) => add(n.includes('·') ? t(`term.${n}`) : term(n), `×${k}`));
+    r.losers.forEach((l) => l.baks.forEach((b) => add(`${name(l.seat)} ${term(b)}`, b === '독박' ? t('result.all') : '×2')));
+  }
+  room.players.forEach((p, i) => add(p.name, r.winner < 0 ? won(p.total) : t('result.total', { money: won(r.pay[i] * room.unit), total: won(p.total) })));
+  out.push(table);
+  if (host) {
+    out.push(button('main', t('result.again'), () => link.send({ t: 'start' })));
+    if (!room.local) out.push(button('link', t('result.lobby'), () => link.send({ t: 'lobby' })));
+  } else out.push(el('p', '', t('result.wait')));
+  out.push(button('link', t(room.local ? 'result.home' : 'result.leave'), leave));
+  ask(`over${room.round}${host}${room.players.map((p) => p.name)}`, out);
+}
+
+function leave() { link?.send({ t: 'leave' }); if (room?.code) { tab.del(`t:${room.code}`); saved.del(`t:${room.code}`); } goHome(); }
+
+function bubble(seat, text) {
+  const box = seatPanels[seat];
+  if ($('table').hidden || !box?.isConnected) { toast(`${room?.players[seat]?.name}: ${text}`); return; }
+  // 좌석은 장면마다 다시 그려지므로 body 에 띄운다
+  document.querySelectorAll(`.bubble[data-s="${seat}"]`).forEach((x) => x.remove());
+  const emoji = /^\p{Extended_Pictographic}[\p{Extended_Pictographic}\uFE0F]*$/u.test(text) && [...text].length <= 3;
+  const b = el('div', `bubble${emoji ? ' emoji' : ''}`, text);
+  b.dataset.s = seat;
+  const r = box.getBoundingClientRect();
+  b.style.left = `${r.left + 12}px`;
+  b.style.top = `${r.top + (seat === view.you ? (emoji ? -58 : -34) : 36)}px`;
+  document.body.append(b);
+  setTimeout(() => b.remove(), 3500);
+}
+
+// ---------- 소리 ----------
+let audio = null;
+let soundOn = saved.get('sound') !== 'off';
+function sound(type) {
+  if (!soundOn || !audio || document.hidden) return;
+  const t = audio.currentTime;
+  const tone = (f, at, len, wave = 'triangle', vol = 0.15) => {
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = wave; o.frequency.value = f;
+    g.gain.setValueAtTime(vol, t + at); g.gain.exponentialRampToValueAtTime(0.001, t + at + len);
+    o.connect(g).connect(audio.destination); o.start(t + at); o.stop(t + at + len);
+  };
+  const slap = (vol) => {
+    const n = audio.sampleRate * 0.06, buf = audio.createBuffer(1, n, audio.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 4;
+    const s = audio.createBufferSource(), g = audio.createGain();
+    s.buffer = buf; g.gain.value = vol; s.connect(g).connect(audio.destination); s.start();
+  };
+  if (type === 'play' || type === 'flip') slap(0.5);
+  else if (type === 'bomb') { slap(1); tone(70, 0, 0.4, 'sine', 0.5); }
+  else if (type === 'special' || type === 'bonus' || type === 'shake') { tone(660, 0, 0.15); tone(880, 0.1, 0.2); }
+  else if (type === 'go') { tone(520, 0, 0.15); tone(780, 0.12, 0.3); }
+  else if (type === 'win') [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.3));
+}
+const paintSound = () => { $('sound').textContent = t(soundOn ? 'game.soundon' : 'game.soundoff'); $('sound').setAttribute('aria-pressed', soundOn); };
+addEventListener('pointerdown', () => { audio ??= window.AudioContext ? new AudioContext() : null; audio?.resume(); });
+
+// ---------- 버튼 연결 ----------
+const myName = () => me.name;
+$('name').oninput = () => { me.name = $('name').value.trim(); };
+$('name').onchange = () => save();
+$('me').onclick = openProfile;
+document.querySelectorAll('[data-profile]').forEach((b) => { b.onclick = openProfile; });
+function remember() {
+  if (!myName()) { $('name').focus(); toast(t('msg.name')); return false; }
+  save();
+  return true;
+}
+function joinRoom(code) {
+  const mine = tab.get(`t:${code}`);
+  online({ t: 'join', code, ...card(), token: mine || saved.get(`t:${code}`), force: !!mine });
+}
+$('create').onclick = () => { if (remember()) online({ t: 'create', ...card() }); };
+$('enter').onsubmit = (e) => {
+  e.preventDefault();
+  if (!HAS_SERVER || !remember()) return;
+  const code = $('code').value.trim().toUpperCase();
+  if (code.length !== 4) { toast(t('msg.code')); $('code').focus(); return; }
+  joinRoom(code);
+};
+document.querySelectorAll('[data-solo]').forEach((b) => { b.onclick = () => solo(Number(b.dataset.solo)); });
+document.querySelectorAll('[data-open]').forEach((b) => {
+  b.onclick = () => {
+    if (b.dataset.open === 'quit') $('quit-text').textContent = t(room?.local ? 'quit.solo' : 'quit.online');
+    openDialog($(b.dataset.open));
+  };
+});
+document.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => b.closest('dialog').close(); });
+document.querySelectorAll('[data-leave]').forEach((b) => { b.onclick = leave; });
+$('add-bot').onclick = () => link.send({ t: 'addBot' });
+$('remove-bot').onclick = () => link.send({ t: 'removeBot' });
+$('unit').onchange = () => link.send({ t: 'unit', unit: Number($('unit').value) });
+$('start').onclick = () => link.send({ t: 'start' });
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('link').value); toast(t('msg.copied')); }
+  catch { $('link').focus(); $('link').select(); toast(t('msg.copyfail')); }
+};
+$('sound').onclick = () => { soundOn = !soundOn; saved.set('sound', soundOn ? 'on' : 'off'); paintSound(); };
+$('chat-btn').onclick = () => openDialog($('chat'));
+const say = (text) => { link?.send({ t: 'chat', text }); $('chat').close(); };
+const letters = (s) => (Intl.Segmenter ? [...new Intl.Segmenter('ko').segment(s)].map((x) => x.segment) : [...s]).filter((x) => x.trim());
+const paintEmoji = () => $('emoji').replaceChildren(...letters(t('chat.emoji')).map((x) => button('', x, () => say(x))));
+const paintQuick = () => $('quick').replaceChildren(...[1, 2, 3, 4, 5, 6, 7].map((i) => t(`chat.q${i}`)).filter(Boolean).map((x) => button('plain', x, () => say(x))));
+$('chat-form').onsubmit = (e) => { e.preventDefault(); const x = $('chat-text').value.trim(); if (x) { $('chat-text').value = ''; say(x); } };
+
+// ---------- 꾸미기 ----------
+let shown = ''; // 마지막으로 방에 알린 프로필
+function profileChanged(tell) {
+  if (document.activeElement !== $('name')) $('name').value = me.name;
+  $('me').replaceChildren(avatarImg(me.avatar));
+  $('me').setAttribute('aria-label', t('profile.open'));
+  const now = JSON.stringify(card());
+  if (tell && link && !sample && now !== shown) link.send({ t: 'profile', ...card(), name: me.name || t('game.guest') });
+  shown = now;
+}
+
+let lead = HAS_SERVER ? ['home.lead'] : ['home.lead.solo'];
+const paintLead = () => { $('lead').textContent = t(...lead); };
+let sample = false; // 꾸미기용 가짜 대기실
+
+/** 설정이 바뀌면 지금 화면을 새 설정으로 다시 그린다. */
+function refresh() {
+  applyTheme();
+  paintLead(); paintSound(); paintQuick(); paintEmoji(); profileChanged(false);
+  for (const [id, c] of nodes) { c.title = cardName(id); c.setAttribute('aria-label', c.title); }
+  if (!room) return;
+  nameBots();
+  if (!$('lobby').hidden) showLobby();
+  else if (view && !running) { askKey = ''; render({ ev: null, state: view }); }
+}
+
+/** 편집기에서 고른 화면을 보여준다. 친구와 치는 중에는 바꾸지 않는다. */
+function preview(what) {
+  if (link && !room?.local) { toast('친구와 치는 중에는 지금 화면만 볼 수 있어요.'); return; }
+  goHome();
+  sample = false;
+  if (what === 'lobby') {
+    sample = true;
+    room = { code: 'ABCD', host: 0, you: 0, unit: 100, players: [{ ...card(), name: myName() || t('game.guest'), on: true, total: 0 }, { name: '봇 순이', bot: true, on: true, total: 0 }] };
+    link = { send() {}, close() {} };
+    nameBots();
+    showLobby();
+  } else if (what === 'table') solo(3, false);
+  else if (what === 'result') {
+    solo(2, false);
+    const e = epoch;
+    const wait = setInterval(() => {
+      if (e !== epoch) { clearInterval(wait); return; }
+      if (running || !view) return;
+      clearInterval(wait);
+      render({ ev: null, state: { ...view, phase: 'over', result: { winner: 0, parts: [['삼광', 3], ['피 13장', 4], ['1고', 1]], mults: [['흔들기', 2]], losers: [{ seat: 1, baks: ['피박'] }], pay: [32, -32] } } });
+    }, 100);
+  } else if (what === 'rules') openDialog($('rules'));
+  else if (what === 'profile') openProfile();
+}
+// 서버가 있으면 주소 끝에 #admin 을 붙여 로그인한 탭에서만 꾸미기가 보인다.
+// 진짜 보호는 서버가 한다: 모두에게 적용할 때마다 비밀번호를 확인한다.
+let adminPw = HAS_SERVER ? tab.get('admin') : '';
+const isAdmin = () => adminPw !== null;
+const paintAdmin = () => document.body.classList.toggle('admin', isAdmin());
+function draft() {
+  if (!isAdmin()) return null;
+  try { return JSON.parse(saved.get('theme')); } catch { return null; }
+}
+const siteTheme = () => fetch('theme.json').then((x) => (x.ok ? x.json() : {})).catch(() => ({}));
+function askAdmin() {
+  if (location.hash !== '#admin' || !HAS_SERVER) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  if (!isAdmin()) openDialog($('admin'));
+}
+$('admin-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const pw = $('admin-pw').value;
+  let status = 0;
+  try { status = (await fetch('admin', { method: 'POST', headers: { 'x-password': encodeURIComponent(pw) } })).status; } catch { /* 아래에서 안내 */ }
+  if (status !== 204) { toast(t({ 403: 'admin.wrong', 429: 'admin.many' }[status] ?? 'msg.noserver')); return; }
+  adminPw = pw;
+  tab.set('admin', pw);
+  $('admin-pw').value = '';
+  $('admin').close();
+  paintAdmin();
+  const d = draft();
+  if (d) { setTheme(d); refresh(); }
+  toast(t('admin.hello'));
+};
+async function logout() {
+  adminPw = null;
+  tab.del('admin');
+  paintAdmin();
+  setTheme(await siteTheme());
+  refresh();
+}
+
+document.querySelectorAll('[data-edit]').forEach((b) => {
+  b.onclick = () => openEditor({ refresh, preview, toast, saved, hasServer: HAS_SERVER, password: () => adminPw, logout, onClose() { if (sample) { sample = false; goHome(); } } });
+});
+
+// ---------- 시작 ----------
+document.querySelectorAll('.card.back').forEach((c) => { c.innerHTML = backSVG; });
+$('fan').innerHTML = [0, 8, 28, 40, 44].map((id, i) => `<div class="card" style="--i:${i}">${cardFace(id)}</div>`).join('');
+collectText();
+paintAdmin();
+const theme = draft() ?? await siteTheme();
+setTheme(theme);
+loadProfile({ saved, toast, openDialog, onChange: profileChanged });
+refresh();
+if (!HAS_SERVER) {
+  document.body.classList.add('no-server');
+} else {
+  const fromLink = () => {
+    const code = location.hash.slice(1).toUpperCase();
+    if (!/^[A-Z]{4}$/.test(code) || link) return;
+    $('code').value = code;
+    if (tab.get(`t:${code}`)) { joinRoom(code); return; } // 새로고침: 바로 제자리로
+    lead = ['home.lead.invite', { code }]; paintLead();
+    $('create').hidden = true;
+    $('name').focus();
+  };
+  fromLink();
+  addEventListener('hashchange', fromLink);
+  askAdmin();
+  addEventListener('hashchange', askAdmin);
+}

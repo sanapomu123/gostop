@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>친구 고스톱</title>
+<meta name="claude:search" content="A Korean Go-Stop (고스톱, matgo, hwatu, hanafuda) card game. Play two- or three-handed rounds with illustrated hwatu cards on an olive army-blanket table, against friends in a private room or against computer players. Players draw their own 32×32 pixel avatar, keep a win record, and restyle every text, colour, opacity and layout in a built-in editor.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="링크 하나로 친구와 바로 치는 맞고·고스톱">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='1' width='20' height='30' rx='3' fill='%23a3141f'/%3E%3Ccircle cx='16' cy='13' r='7' fill='%23fffaf0'/%3E%3C/svg%3E">
+<link rel="stylesheet" id="fonts" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=IBM+Plex+Sans+KR:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="bg"></div>
+<div id="app">
+<main id="home" class="screen">
+  <div class="fan" id="fan" aria-hidden="true"></div>
+  <h1 data-t="home.title">친구 고스톱</h1>
+  <p class="lead" id="lead"></p>
+  <form id="enter" class="sheet">
+    <div class="me">
+      <button type="button" id="me" class="p-pick"></button>
+      <div><label for="name" data-t="home.name">내 이름</label>
+      <input id="name" maxlength="10" autocomplete="nickname" data-t-ph="home.name.hint" placeholder="친구들이 볼 이름"></div>
+    </div>
+    <div class="online">
+      <div class="row" id="join-row">
+        <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" data-t-ph="home.code" placeholder="방 코드" aria-label="방 코드 네 글자">
+        <button type="submit" class="second" data-t="home.join">입장</button>
+      </div>
+      <button type="button" id="create" class="main" data-t="home.create">방 만들기</button>
+    </div>
+    <div class="solo">
+      <span data-t="home.solo">혼자 연습하기</span>
+      <button type="button" class="plain" data-solo="2" data-t="home.solo2">맞고 (2인)</button>
+      <button type="button" class="plain" data-solo="3" data-t="home.solo3">고스톱 (3인)</button>
+    </div>
+  </form>
+  <div class="row links"><button type="button" class="link" data-open="rules" data-t="home.rules">규칙 보기</button><button type="button" class="link" data-profile data-t="home.profile">프로필·전적</button><button type="button" class="link" data-edit data-t="home.edit">꾸미기</button></div>
+</main>
+
+<main id="lobby" class="screen" hidden>
+  <h1 data-t="lobby.title">대기실</h1>
+  <div class="sheet">
+    <div class="invite">
+      <span data-t="lobby.code">방 코드</span><strong id="room-code"></strong>
+      <button type="button" id="copy" class="second" data-t="lobby.copy">초대 링크 복사</button>
+    </div>
+    <input id="link" readonly aria-label="초대 링크">
+    <ul id="seats"></ul>
+    <div class="row host-only"><button type="button" class="plain" id="add-bot" data-t="lobby.addbot">봇 추가</button><button type="button" class="plain" id="remove-bot" data-t="lobby.removebot">봇 빼기</button></div>
+    <label class="unit" for="unit"><span data-t="lobby.unit">점당</span> <select id="unit"><option value="10">10냥</option><option value="100">100냥</option><option value="500">500냥</option><option value="1000">1,000냥</option></select></label>
+    <button type="button" id="start" class="main"></button>
+  </div>
+  <div class="row links"><button type="button" class="link" data-open="rules" data-t="home.rules">규칙 보기</button><button type="button" class="link" data-leave data-t="lobby.leave">방 나가기</button></div>
+</main>
+
+<main id="table" hidden>
+  <header id="menu">
+    <span id="status" role="status" aria-live="polite"></span>
+    <span class="tools">
+      <button type="button" id="chat-btn" data-t="game.chat">말하기</button>
+      <button type="button" id="sound" aria-pressed="true">소리 켬</button>
+      <button type="button" data-open="rules" data-t="game.rules">규칙</button>
+      <button type="button" data-edit data-t="game.edit">꾸미기</button>
+      <button type="button" data-open="quit" data-t="game.quit">나가기</button>
+    </span>
+  </header>
+  <section id="opps"></section>
+  <section id="middle" aria-label="바닥">
+    <div class="board"><div id="floor"></div>
+    <div id="deck"><div class="card back"></div><span id="deck-n"></span></div></div>
+  </section>
+  <section id="mine"></section>
+  <section id="hand" aria-label="내 손패"></section>
+</main>
+</div>
+
+<dialog id="ask"></dialog>
+<dialog id="admin"><h2 data-t="admin.title">관리자 로그인</h2><form id="admin-form"><label for="admin-pw" data-t="admin.pw">비밀번호</label><input id="admin-pw" type="password" autocomplete="current-password"><div class="row"><button type="button" class="plain" data-close data-t="admin.cancel">취소</button><button class="second" data-t="admin.ok">로그인</button></div></form></dialog>
+<dialog id="profile"></dialog>
+<dialog id="draw"></dialog>
+<dialog id="quit"><h2 data-t="quit.title">게임에서 나갈까요?</h2><p id="quit-text"></p><div class="row"><button type="button" class="plain" data-close data-t="quit.stay">계속 치기</button><button type="button" class="main" data-leave data-t="quit.leave">나가기</button></div></dialog>
+<dialog id="chat"><h2 data-t="chat.title">한마디</h2><div id="emoji"></div><div id="quick"></div><form id="chat-form" class="row"><input id="chat-text" maxlength="60" autocomplete="off" aria-label="보낼 말" data-t-ph="chat.hint" placeholder="직접 쓰기"><button class="second" data-t="chat.send">보내기</button></form><button type="button" class="link" data-close data-t="chat.close">닫기</button></dialog>
+<dialog id="rules">
+  <h2 data-t="rules.01">규칙</h2>
+  <p data-t="rules.02">손패 한 장을 내고 더미에서 한 장을 뒤집어, 같은 달끼리 가져옵니다. 맞고는 7점, 3인 고스톱은 3점부터 ‘고’나 ‘스톱’을 부를 수 있어요.</p>
+  <h3 data-t="rules.03">점수</h3>
+  <table><tbody>
+    <tr><td data-t="rules.04">광</td><td data-t="rules.05">오광 15 · 사광 4 · 삼광 3 · 비 끼면 2</td></tr>
+    <tr><td data-t="rules.06">고도리</td><td data-t="rules.07">5점</td></tr>
+    <tr><td data-t="rules.08">홍단·청단·초단</td><td data-t="rules.09">각 3점</td></tr>
+    <tr><td data-t="rules.10">열끗·띠</td><td data-t="rules.11">5장에 1점, 한 장마다 +1</td></tr>
+    <tr><td data-t="rules.12">피</td><td data-t="rules.13">10장에 1점, 한 장마다 +1 (쌍피는 2장)</td></tr>
+    <tr><td data-t="rules.14">국진(9월 열끗)</td><td data-t="rules.15">열끗과 쌍피 중 유리한 쪽으로 자동 계산</td></tr>
+  </tbody></table>
+  <h3 data-t="rules.16">피 가져오기</h3>
+  <p data-t="rules.17">쪽, 따닥, 싹쓸이, 폭탄, 뻑 먹기, 보너스패는 상대마다 피 한 장. 자뻑은 두 장. 마지막 패의 쪽·따닥·싹쓸이는 없습니다.</p>
+  <h3 data-t="rules.18">배수</h3>
+  <table><tbody>
+    <tr><td data-t="rules.19">고</td><td data-t="rules.20">1고 +1, 2고 +2, 3고부터 고 점수에 ×2씩</td></tr>
+    <tr><td data-t="rules.21">흔들기·폭탄</td><td data-t="rules.22">한 번마다 ×2</td></tr>
+    <tr><td data-t="rules.23">피박</td><td data-t="rules.24">피로 점수가 났을 때 진 쪽 피가 맞고 7장, 3인 5장 이하면 ×2 (0장은 면제)</td></tr>
+    <tr><td data-t="rules.25">광박</td><td data-t="rules.26">광으로 났을 때 진 쪽이 광이 없으면 ×2</td></tr>
+    <tr><td data-t="rules.27">멍따</td><td data-t="rules.28">열끗 7장 이상 ×2</td></tr>
+    <tr><td data-t="rules.29">고박</td><td data-t="rules.30">맞고에서 고를 부르고 지면 ×2</td></tr>
+    <tr><td data-t="rules.31">독박</td><td data-t="rules.32">3인에서 고를 부르고 지면 다른 사람 몫까지</td></tr>
+    <tr><td data-t="rules.33">나가리</td><td data-t="rules.34">승자가 없으면 다음 판 ×2</td></tr>
+  </tbody></table>
+  <p data-t="rules.35">같은 달 네 장(총통)이나 세 번 뻑은 즉시 승리: 맞고 10점, 3인 5점.</p>
+  <button type="button" class="main" data-close data-t="rules.36">닫기</button>
+</dialog>
+<aside id="editor" aria-label="꾸미기" hidden></aside>
+<div id="toast" role="status"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
