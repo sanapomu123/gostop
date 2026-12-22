@@ -133,9 +133,13 @@ td.num{text-align:right;white-space:nowrap;font-weight:700}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* 화면 투명도: 각자 정한다. 되돌릴 수 있도록 조절 창은 늘 또렷하게 둔다 */
-#app,body>dialog:not(#view),.bubble,#toast{opacity:var(--screen,1)}
+#app,body>dialog:not(#view),.bubble,.alarm,#toast{opacity:var(--screen,1)}
 #view[open]{margin:auto auto 12px}#view::backdrop{background:none}
 #view label{font-weight:600}#view input{padding:0;border:0;background:none;accent-color:var(--red)}#view .row{margin-top:8px}
+
+/* 비상 알림 */
+.alarm{position:fixed;z-index:29;pointer-events:none;background:var(--red);color:var(--onred);border:2px solid var(--yellow);border-radius:99px;padding:4px 14px;font-weight:700;line-height:1.5;white-space:nowrap;max-width:calc(100vw - 12px);overflow:hidden;text-overflow:ellipsis;box-shadow:0 3px 8px #0007;animation:alarm .25s ease-out}
+@keyframes alarm{from{scale:.7;opacity:0}}
 
 /* 굳은자 · 관전 */
 #hand .card[data-sure]::after{content:attr(data-sure);position:absolute;left:0;right:0;bottom:0;padding:1px 0;background:var(--yellow);color:#211;font-size:clamp(10px,calc(var(--w)*.2),14px);line-height:1.3;font-weight:700;text-align:center;border-radius:0 0 calc(var(--w)*var(--cardr)) calc(var(--w)*var(--cardr))}

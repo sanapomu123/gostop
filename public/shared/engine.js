@@ -86,6 +86,17 @@ export function score(cap, as = null) {
   return b.total > a.total ? b : a;
 }
 
+const SETS = { cheong: '청단', hong: '홍단', cho: '초단', godori: '고도리' };
+/** 두 장을 모았고 남은 한 장을 아직 아무도 먹지 않은 묶음: ['자리:이름', …] */
+export function alarms(caps) {
+  const out = [];
+  for (const [tag, name] of Object.entries(SETS)) {
+    const has = caps.map((cap) => cap.filter((id) => C(id).tag === tag).length);
+    if (has.reduce((a, b) => a + b, 0) === 2 && has.includes(2)) out.push(`${has.indexOf(2)}:${name}`);
+  }
+  return out;
+}
+
 export class Game {
   constructor(n, { first = 0, rng = cryptoRandom, mult = 1 } = {}) {
     this.n = n;

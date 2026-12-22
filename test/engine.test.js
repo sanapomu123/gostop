@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Game, CARDS, score, botAction } from '../public/shared/engine.js';
+import { Game, CARDS, score, botAction, alarms } from '../public/shared/engine.js';
 
 const rngOf = (seed) => () => {
   seed = (seed + 0x6d2b79f5) | 0;
@@ -144,4 +144,16 @@ test('차례가 아니거나 없는 카드는 거절', () => {
   assert.equal(g.act(0, { type: 'play', card: '__proto__' }), false);
   assert.equal(g.act(0, { type: 'pass' }), false);
   assert.equal(g.act(0, { type: 'go' }), false);
+});
+
+test('비상: 두 장을 모았고 나머지 한 장이 남아 있을 때만', () => {
+  const of = (tag) => CARDS.filter((c) => c.tag === tag).map((c) => c.id);
+  for (const [tag, name] of [['cheong', '청단'], ['hong', '홍단'], ['cho', '초단'], ['godori', '고도리']]) {
+    const [a, b, c] = of(tag);
+    assert.deepEqual(alarms([[a], []]), []);
+    assert.deepEqual(alarms([[a, b], []]), [`0:${name}`]);
+    assert.deepEqual(alarms([[], [], [b, c]]), [`2:${name}`]);
+    assert.deepEqual(alarms([[a, b], [c]]), []); // 남이 한 장을 먹어 완성할 수 없다
+    assert.deepEqual(alarms([[a, b, c], []]), []);
+  }
 });

@@ -1,4 +1,4 @@
-import { CARDS, GUKJIN } from './shared/engine.js';
+import { CARDS, GUKJIN, alarms } from './shared/engine.js';
 import { Room } from './shared/room.js';
 import { cardFace, backSVG, cardName } from './cards.js';
 import { t, term, get, setTheme, collectText, applyTheme } from './theme.js';
@@ -297,6 +297,7 @@ function render({ ev, state: s }) {
   const from = ev?.seat !== undefined && seatPanels[ev.seat]?.isConnected ? seatPanels[ev.seat].getBoundingClientRect() : null;
   const focused = document.activeElement;
   if (ev?.type === 'deal') { slots.fill(0); if (askKey) closeAll(); $('profile').close(); }
+  const before = view;
   view = s;
 
   $('table').classList.toggle('three', s.n === 3);
@@ -346,6 +347,7 @@ function render({ ev, state: s }) {
     }
   }
 
+  warn(alarms(s.caps), !before || ev?.type === 'deal');
   if (ev?.type === 'shake') {
     toast(t('msg.shake', { name: room.players[ev.seat]?.name, cards: ev.cards.map(cardName).join(', ') }));
   }
@@ -499,6 +501,26 @@ function showResult(s) {
 }
 
 function leave() { link?.send({ t: 'leave' }); if (room?.code) { tab.del(`t:${room.code}`); if (!watching()) saved.del(`t:${room.code}`); } goHome(); }
+
+let warned = [];
+/** 청단·홍단·초단·고도리 두 장을 모은 순간 그 사람 자리 옆에 잠깐 알린다. quiet: 이미 모여 있던 것은 알리지 않는다 */
+function warn(now, quiet) {
+  const fresh = quiet || !get('layout', 'alarm') ? [] : now.filter((k) => !warned.includes(k));
+  warned = now;
+  fresh.forEach((k, i) => {
+    const [seat, kind] = k.split(':');
+    const mine = Number(seat) === view.you;
+    const b = el('div', 'alarm', t(mine ? 'game.alarm.me' : 'game.alarm', { name: room.players[seat]?.name, kind: term(kind) }));
+    b.setAttribute('role', 'status');
+    document.body.append(b);
+    const r = seatPanels[seat].getBoundingClientRect();
+    const down = r.top < $('middle').getBoundingClientRect().top; // 바닥 쪽으로 띄운다
+    b.style.top = `${down ? r.bottom + 4 + i * 40 : r.top - 40 - i * 40}px`;
+    b.style.left = `${Math.max(6, Math.min(innerWidth - b.offsetWidth - 6, r.left + (r.width - b.offsetWidth) / 2))}px`;
+    setTimeout(() => b.remove(), 2800);
+  });
+  if (fresh.length) sound('bonus');
+}
 
 function bubble(seat, text) {
   const box = seatPanels[seat];
