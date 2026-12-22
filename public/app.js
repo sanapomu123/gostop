@@ -512,12 +512,13 @@ function prompt(s) {
       evenRow(button('second', t('ask.gukjin.yeol', { n: mine.filter((id) => CARDS[id].k === 'yeol').length + 1 }), pick('yeol')),
         button('main', t('ask.gukjin.pi', { n: mine.reduce((n, id) => n + CARDS[id].v, 2) }), pick('pi')))]);
   } else if (s.phase === 'gostop' && s.turn === s.you) {
-    ask(`gostop${s.go[s.you]}`, [
-      el('h2', '', t('game.gostop')),
+    const box = el('div', 'decide');
+    box.append(
       el('p', 'won', t('ask.score', { n: s.scores[s.you].total + s.go[s.you] })),
+      el('h2', '', t('game.gostop')),
       evenRow(button('second', t('ask.go', { n: s.go[s.you] + 1 }), () => { closeAll(); act({ type: 'go' }); }),
-        button('main', t('ask.stop'), () => { closeAll(); act({ type: 'stop' }); })),
-    ]);
+        button('main', t('ask.stop'), () => { closeAll(); act({ type: 'stop' }); })));
+    ask(`gostop${s.go[s.you]}`, [box]);
   } else if (s.phase === 'over') {
     showResult(s);
   } else if (askKey && s.phase !== 'anim' && !(askKey.startsWith('opt') && s.phase === 'play' && s.turn === s.you)) {

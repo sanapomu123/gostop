@@ -140,7 +140,13 @@ dialog::backdrop{background:#1a1c1299}
 #ask.mini[open]{inset:var(--top,20%) auto auto 50%;translate:-50% 0;margin:0;width:max-content;min-width:min(300px,calc(100vw - 24px));padding:10px 14px;text-align:center}
 #ask.mini::backdrop{background:none}
 #ask.mini h2{font-size:calc(var(--fs)*1.25);margin:0}#ask.mini p{margin:0 0 4px;font-size:calc(var(--fs)*.875)}#ask.mini .main,#ask.mini .second,#ask.mini .plain{font-size:calc(var(--fs)*1);min-height:44px;padding:6px 12px}#ask.mini .link{min-height:36px;padding:2px 12px}
-#ask.mini .won{font-size:calc(var(--fs)*1.0625);font-weight:700;margin:4px 0 8px}
+/* 고/스톱: 점수를 가장 크게, 질문은 버튼 바로 위에 */
+.decide{padding:12px 8px 10px}
+#ask.mini .decide .won{font-family:var(--title),"Apple SD Gothic Neo",sans-serif;font-size:calc(var(--fs)*2.5);line-height:1.1;color:var(--red);margin:0 0 10px;animation:won .35s cubic-bezier(.2,1.6,.4,1)}
+#ask.mini .decide h2{font-size:calc(var(--fs)*1.1875);margin:0 0 18px}
+#ask .decide .row{gap:12px}#ask.mini .decide .row>*{min-height:56px;font-size:calc(var(--fs)*1.25)}
+@keyframes won{from{scale:.5;opacity:0}}
+@media(max-height:480px){.decide{padding:2px 4px}#ask.mini .decide .won{font-size:calc(var(--fs)*1.75);margin-bottom:2px}#ask.mini .decide h2{margin-bottom:8px}#ask.mini .decide .row>*{min-height:44px}}
 #ask.mini .pick{margin:4px 0 0;--w:58px}
 #ask .row.even{align-items:stretch}#ask .row.even>*{flex:1 1 0;min-height:48px;font-family:inherit;font-weight:700}
 .gukjin{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:8px;text-align:left;--w:40px}
