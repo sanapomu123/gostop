@@ -464,6 +464,18 @@ function sound(type) {
 const paintSound = () => { $('sound').textContent = t(soundOn ? 'game.soundon' : 'game.soundoff'); $('sound').setAttribute('aria-pressed', soundOn); };
 addEventListener('pointerdown', () => { audio ??= window.AudioContext ? new AudioContext() : null; audio?.resume(); });
 
+// ---------- 화면 투명도 (이 브라우저에만) ----------
+function setScreen(clear) {
+  const v = Number.isFinite(clear) ? Math.min(90, Math.max(0, clear)) : 0;
+  document.documentElement.style.setProperty('--screen', (100 - v) / 100);
+  $('view-range').value = v;
+  $('view-now').textContent = `${v}%`;
+  saved.set('screen', String(v));
+}
+$('view-range').oninput = () => setScreen(Number($('view-range').value));
+$('view-reset').onclick = () => setScreen(0);
+setScreen(Number(saved.get('screen')));
+
 // ---------- 버튼 연결 ----------
 const myName = () => me.name;
 $('name').oninput = () => { me.name = $('name').value.trim(); };

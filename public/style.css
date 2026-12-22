@@ -2,9 +2,9 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;background:var(--wool);color:var(--onwool);font:var(--fs)/1.5 var(--body),"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow:hidden;word-break:keep-all;overflow-wrap:break-word}
+body{margin:0;background:color-mix(in srgb,var(--wool) calc(var(--screen,1)*100%),#fff);color:var(--onwool);font:var(--fs)/1.5 var(--body),"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow:hidden;word-break:keep-all;overflow-wrap:break-word}
 #app{container:app/size;height:100dvh;overflow:auto}
-#bg{position:fixed;inset:0;z-index:-1;background:var(--image) center/cover;opacity:var(--imagea)}
+#bg{position:fixed;inset:0;z-index:-1;background:var(--image) center/cover;opacity:calc(var(--imagea)*var(--screen,1))}
 [data-pattern=wool] #app{background:repeating-linear-gradient(0deg,#0000000d 0 2px,transparent 2px 5px),repeating-linear-gradient(90deg,#ffffff08 0 2px,transparent 2px 5px)}
 [data-pattern=check] #app{background:repeating-linear-gradient(0deg,#00000014 0 28px,transparent 28px 56px),repeating-linear-gradient(90deg,#00000014 0 28px,transparent 28px 56px)}
 [data-pattern=dots] #app{background:radial-gradient(#ffffff24 3px,transparent 3.5px) 0 0/28px 28px}
@@ -126,6 +126,11 @@ td.num{text-align:right;white-space:nowrap;font-weight:700}
 #toast{position:fixed;z-index:99;left:50%;top:14px;transform:translateX(-50%);background:var(--dark);color:var(--ondark);padding:10px 18px;border-radius:var(--radius);width:max-content;max-width:calc(100vw - 32px)}
 #toast:empty{display:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* 화면 투명도: 각자 정한다. 되돌릴 수 있도록 조절 창은 늘 또렷하게 둔다 */
+#app,body>dialog:not(#view),.bubble,#toast{opacity:var(--screen,1)}
+#view[open]{margin:auto auto 12px}#view::backdrop{background:none}
+#view label{font-weight:600}#view input{padding:0;border:0;background:none;accent-color:var(--red)}#view .row{margin-top:8px}
 
 /* 프로필 · 그림판 */
 .avatar{width:48px;aspect-ratio:1;image-rendering:pixelated;display:block;border-radius:calc(var(--radius)*.75);flex:none}

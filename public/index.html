@@ -36,7 +36,7 @@
       <button type="button" class="plain" data-solo="3" data-t="home.solo3">고스톱 (3인)</button>
     </div>
   </form>
-  <div class="row links"><button type="button" class="link" data-open="rules" data-t="home.rules">규칙 보기</button><button type="button" class="link" data-profile data-t="home.profile">프로필·전적</button><button type="button" class="link" data-edit data-t="home.edit">꾸미기</button></div>
+  <div class="row links"><button type="button" class="link" data-open="rules" data-t="home.rules">규칙 보기</button><button type="button" class="link" data-profile data-t="home.profile">프로필·전적</button><button type="button" class="link" data-open="view" data-t="view.open">투명도</button><button type="button" class="link" data-edit data-t="home.edit">꾸미기</button></div>
 </main>
 
 <main id="lobby" class="screen" hidden>
@@ -52,7 +52,7 @@
     <label class="unit" for="unit"><span data-t="lobby.unit">점당</span> <select id="unit"><option value="10">10냥</option><option value="100">100냥</option><option value="500">500냥</option><option value="1000">1,000냥</option></select></label>
     <button type="button" id="start" class="main"></button>
   </div>
-  <div class="row links"><button type="button" class="link" data-open="rules" data-t="home.rules">규칙 보기</button><button type="button" class="link" data-leave data-t="lobby.leave">방 나가기</button></div>
+  <div class="row links"><button type="button" class="link" data-open="rules" data-t="home.rules">규칙 보기</button><button type="button" class="link" data-open="view" data-t="view.open">투명도</button><button type="button" class="link" data-leave data-t="lobby.leave">방 나가기</button></div>
 </main>
 
 <main id="table" hidden>
@@ -62,6 +62,7 @@
       <button type="button" id="chat-btn" data-t="game.chat">말하기</button>
       <button type="button" id="sound" aria-pressed="true">소리 켬</button>
       <button type="button" data-open="rules" data-t="game.rules">규칙</button>
+      <button type="button" data-open="view" data-t="view.open">투명도</button>
       <button type="button" data-edit data-t="game.edit">꾸미기</button>
       <button type="button" data-open="quit" data-t="game.quit">나가기</button>
     </span>
@@ -77,6 +78,7 @@
 </div>
 
 <dialog id="ask"></dialog>
+<dialog id="view"><h2 data-t="view.title">화면 투명도</h2><p data-t="view.help">내 화면에만 적용되고, 다음에 들어와도 그대로예요.</p><label for="view-range"><span data-t="view.label">투명도</span> <output id="view-now" for="view-range"></output></label><input id="view-range" type="range" min="0" max="90" step="5"><div class="row"><button type="button" class="plain" id="view-reset" data-t="view.reset">원래대로</button><button type="button" class="second" data-close data-t="view.close">닫기</button></div></dialog>
 <dialog id="pass"><h2 data-t="pass.title">우리끼리만 쳐요</h2><p data-t="pass.help">초대한 친구에게 받은 입장 비밀번호를 적어 주세요. 한 번만 적으면 기억해요.</p><form id="pass-form"><label for="pass-pw" data-t="pass.pw">입장 비밀번호</label><input id="pass-pw" type="password" autocomplete="off" required><div class="row"><button type="button" class="plain" data-close data-t="pass.cancel">취소</button><button class="second" data-t="pass.ok">입장</button></div></form></dialog>
 <dialog id="admin"><h2 data-t="admin.title">관리자 로그인</h2><form id="admin-form"><label for="admin-pw" data-t="admin.pw">비밀번호</label><input id="admin-pw" type="password" autocomplete="current-password"><div class="row"><button type="button" class="plain" data-close data-t="admin.cancel">취소</button><button class="second" data-t="admin.ok">로그인</button></div></form></dialog>
 <dialog id="profile"></dialog>

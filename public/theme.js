@@ -61,7 +61,7 @@ export const LAYOUT = {
 
 export const GROUPS = {
   home: '첫 화면', lobby: '대기실', game: '게임판', ask: '선택 창', result: '결과 창',
-  chat: '한마디', profile: '프로필', draw: '그림판', avatar: '아바타 이름', quit: '나가기 창', pass: '입장 비밀번호', admin: '관리자 로그인', term: '화투 용어', msg: '안내 메시지', rules: '규칙',
+  chat: '한마디', profile: '프로필', draw: '그림판', avatar: '아바타 이름', quit: '나가기 창', view: '화면 투명도', pass: '입장 비밀번호', admin: '관리자 로그인', term: '화투 용어', msg: '안내 메시지', rules: '규칙',
 };
 
 // 화면에 따라 바뀌는 문구. 고정 문구는 index.html 의 data-t 에서 읽어 더한다.
