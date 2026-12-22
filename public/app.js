@@ -225,6 +225,7 @@ function face(i) {
   return b;
 }
 
+const GROUP = { gwang: '광', yeol: '열끗', tti: '띠', pi: '피' };
 const seatPanels = [];
 function seatPanel(s, i) {
   const p = room.players[i] ?? { name: '', on: true, total: 0 };
@@ -240,11 +241,12 @@ function seatPanel(s, i) {
   if (!p.on) who.append(el('i', '', t('game.off')));
   if (get('layout', 'shownet')) who.append(el('span', 'net', won(p.total)));
   const caps = el('div', 'caps');
-  for (const k of ['gwang', 'yeol', 'tti', 'pi']) {
+  for (const k in GROUP) {
     const ids = s.caps[i].filter((id) => CARDS[id].k === k);
-    if (!ids.length) continue;
+    // 네 그룹은 비어 있어도 늘 같은 자리를 지킨다
     const pile = el('div', `pile ${k}`);
-    pile.append(...ids.map(cardNode));
+    pile.style.setProperty('--n', ids.length - 1);
+    pile.append(...(ids.length ? ids.map(cardNode) : [el('span', 'none', t(`term.${GROUP[k]}`))]));
     caps.append(pile);
   }
   box.append(who, caps);
@@ -270,9 +272,6 @@ function render({ ev, state: s }) {
   // 내 다음 차례부터 순서대로
   $('opps').replaceChildren(...Array.from({ length: s.n - 1 }, (_, i) => seatPanel(s, (s.you + i + 1) % s.n)));
   $('mine').replaceChildren(seatPanel(s, s.you));
-  // 자리가 좁아 피가 아랫줄로 내려가도 오른쪽 끝에 둔다
-  const drop = [...document.querySelectorAll('.pile.pi')].filter((p) => p.offsetTop > p.parentElement.firstElementChild.offsetTop);
-  drop.forEach((p) => p.classList.add('below'));
 
   layoutSlots(s.floor);
   $('floor').replaceChildren(...slots.map((m) => {
