@@ -71,6 +71,7 @@ dialog .link{color:var(--ink)}
 .seat{border:2px dashed var(--stitch);border-radius:calc(var(--radius)*1.25);padding:6px 8px;position:relative;background:var(--seat)}
 .seat.turn{border:2px solid var(--yellow);background:var(--turn)}
 .who{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;font-size:calc(var(--fs)*0.875);line-height:1.35}
+.who:has(>.info){flex-wrap:nowrap;align-items:flex-start}.info{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;align-content:center;gap:inherit}.face-btn+.info{min-height:var(--avatar)}
 .who b{font-size:calc(var(--fs)*1);max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .who .pt{font-weight:700;color:var(--yellow)}
 .who i{font-style:normal;background:var(--red);color:var(--onred);border-radius:4px;padding:0 6px;font-weight:600}.who i.good{background:#1f5fbf;color:#fff}

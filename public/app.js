@@ -265,8 +265,10 @@ function baksNow(s, i) {
 function seatPanel(s, i) {
   const p = room.players[i] ?? { name: '', on: true, total: 0 };
   const box = el('div', `seat${s.turn === i && s.phase !== 'over' ? ' turn' : ''}`);
-  const who = el('div', 'who');
-  if (get('layout', 'showavatar') && p.name) who.append(face(i));
+  // 줄이 넘치면 아바타 밑이 아니라 이름 밑으로 내려가게 글자는 따로 묶는다
+  const row = el('div', 'who'), who = el('div', 'info');
+  if (get('layout', 'showavatar') && p.name) row.append(face(i));
+  row.append(who);
   who.append(el('b', '', p.name), el('span', 'pt', t('game.points', { n: s.scores[i].total })));
   if (get('layout', 'showpi')) who.append(el('span', '', t('game.pi', { n: s.scores[i].pi })));
   if (i !== s.you && get('layout', 'showcount')) who.append(el('span', '', t('game.count', { n: s.counts[i] })));
@@ -286,7 +288,7 @@ function seatPanel(s, i) {
     pile.append(...(ids.length ? ids.map(cardNode) : [el('span', 'none', t(`term.${GROUP[k]}`))]));
     caps.append(pile);
   }
-  box.append(who, caps);
+  box.append(row, caps);
   seatPanels[i] = box;
   return box;
 }
