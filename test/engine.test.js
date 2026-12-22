@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Game, CARDS, score, botAction, alarms, made } from '../public/shared/engine.js';
+import { Game, CARDS, score, botAction, alarms, made, GUKJIN } from '../public/shared/engine.js';
 
 const rngOf = (seed) => () => {
   seed = (seed + 0x6d2b79f5) | 0;
@@ -158,4 +158,27 @@ test('비상: 두 장을 모았고 나머지 한 장이 남아 있을 때만', (
     assert.deepEqual(made([[a, b], [c]]), []);
     assert.deepEqual(made([[], [a, b, c]]), [`1:${name}`]);
   }
+});
+
+test('피 가져오기: 홑피 먼저, 쌍피만 남으면 쌍피, 마지막으로 쌍피로 고른 국진', () => {
+  const [single] = CARDS.filter((c) => c.k === 'pi' && c.v === 1).map((c) => c.id);
+  const doubles = CARDS.filter((c) => c.k === 'pi' && c.v === 2).map((c) => c.id);
+  const take = (cap, as, count = 1) => {
+    const g = new Game(2);
+    g.caps = [[], [...cap]];
+    g.gukjin = as;
+    g.steal(0, count);
+    return g;
+  };
+  assert.equal(doubles.length, 4);
+  for (const d of doubles) {
+    assert.deepEqual(take([d, single], null).caps, [[single], [d]]);
+    assert.deepEqual(take([d], null).caps, [[d], []]);
+    assert.deepEqual(take([GUKJIN, d], 'pi').caps, [[d], [GUKJIN]]);
+  }
+  const g = take([GUKJIN], 'pi');
+  assert.deepEqual(g.caps, [[GUKJIN], []]);
+  assert.deepEqual([g.score(0).pi, g.score(1).pi], [2, 0]);
+  assert.deepEqual(take([GUKJIN], 'yeol').caps, [[], [GUKJIN]]);
+  assert.deepEqual(take([single, doubles[0]], null, 2).caps, [[single, doubles[0]], []]);
 });

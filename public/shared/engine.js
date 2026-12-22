@@ -350,12 +350,15 @@ export class Game {
     this.snap({ type: 'take', seat: this.ctx.seat });
   }
 
+  /** 홑피부터 가져오고, 쌍피만 남았으면 쌍피를, 그것도 없으면 쌍피로 고른 국진을 가져온다. */
   steal(seat, count) {
+    const isPi = (id) => C(id).k === 'pi' || (id === GUKJIN && this.gukjin === 'pi');
+    const rank = (id) => (id === GUKJIN ? 3 : C(id).v);
     let got = 0;
     for (let s = 0; s < this.n; s++) {
       if (s === seat) continue;
       for (let i = 0; i < count; i++) {
-        const pis = this.caps[s].filter((id) => C(id).k === 'pi').sort((a, b) => C(a).v - C(b).v);
+        const pis = this.caps[s].filter(isPi).sort((a, b) => rank(a) - rank(b));
         if (!pis.length) break;
         this.caps[s].splice(this.caps[s].indexOf(pis[0]), 1);
         this.caps[seat].push(pis[0]);
