@@ -28,7 +28,7 @@ CARDS.push({ id: 48, m: 0, k: 'pi', tag: 'bonus', v: 2 }, { id: 49, m: 0, k: 'pi
 
 const C = (id) => CARDS[id];
 const isBonus = (id) => C(id).m === 0;
-const GUKJIN = CARDS.find((c) => c.tag === 'gukjin').id;
+export const GUKJIN = CARDS.find((c) => c.tag === 'gukjin').id;
 
 export function cryptoRandom() {
   return globalThis.crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
@@ -77,10 +77,11 @@ function scoreAs(cap, gukjinAsPi) {
   };
 }
 
-/** 국진은 열끗과 쌍피 중 점수가 높은 쪽으로 자동 계산한다. */
-export function score(cap) {
+/** 국진은 가져간 사람이 고른 쪽(as: 'yeol' | 'pi')으로, 아직 고르지 않았으면 높은 쪽으로 계산한다. */
+export function score(cap, as = null) {
   const a = scoreAs(cap, false);
-  if (!cap.includes(GUKJIN)) return a;
+  if (!cap.includes(GUKJIN) || as === 'yeol') return a;
+  if (as === 'pi') return scoreAs(cap, true);
   const b = scoreAs(cap, true);
   return b.total > a.total ? b : a;
 }
@@ -102,7 +103,8 @@ export class Game {
     this.ppeoks = each(0);
     this.ppeokBy = {};
     this.lastGo = -1;
-    this.phase = 'play'; // play | choose | gostop | over
+    this.gukjin = null; // 국진을 무엇으로 쓰는지: null(아직) | yeol | pi
+    this.phase = 'play'; // play | choose | gukjin | gostop | over
     this.pending = null;
     this.result = null;
     this.frames = [];
@@ -137,6 +139,7 @@ export class Game {
   }
 
   // ---------- 조회 ----------
+  score(s) { return score(this.caps[s], this.gukjin); }
   onFloor(m) { return this.floor.filter((id) => C(id).m === m); }
   turnsLeft(s) { return this.hands[s].length + this.passes[s]; }
 
@@ -159,7 +162,7 @@ export class Game {
     return structuredClone({
       n: this.n, min: this.min, mult: this.mult, turn: this.turn, phase,
       floor: this.floor, deck: this.deck.length, hands: this.hands, caps: this.caps,
-      scores: this.caps.map((c) => score(c)), go: this.go, shakes: this.shakes,
+      scores: this.caps.map((_, s) => this.score(s)), gukjin: this.gukjin, go: this.go, shakes: this.shakes,
       passes: this.passes, ppeoks: this.ppeoks,
       pending: phase === 'choose' ? this.pending : null,
       options: this.hands.map((_, s) => this.options(s)),
@@ -175,14 +178,14 @@ export class Game {
     return f;
   }
 
-  /** seat 가 볼 수 있는 정보만 남긴다. 남의 손패는 장수만 보낸다. */
+  /** seat 가 볼 수 있는 정보만 남긴다. 남의 손패는 장수만 보낸다. 관전자는 seat 가 -1 이다. */
   static view(frame, seat) {
     const { hands, options, pending, ...pub } = frame.state;
     return {
       ev: frame.ev,
       state: {
-        ...pub, you: seat, hand: hands[seat], counts: hands.map((h) => h.length),
-        options: options[seat], pending: pub.turn === seat ? pending : null,
+        ...pub, you: seat, hand: hands[seat] ?? [], counts: hands.map((h) => h.length),
+        options: options[seat] ?? {}, pending: pub.turn === seat ? pending : null,
         reveal: pub.phase === 'over' ? hands : null,
       },
     };
@@ -194,6 +197,7 @@ export class Game {
     if (this.phase === 'play' && a.type === 'play') return this.play(seat, a.card, a.mode);
     if (this.phase === 'play' && a.type === 'pass') return this.pass(seat);
     if (this.phase === 'choose' && a.type === 'choose') return this.choose(seat, a.card);
+    if (this.phase === 'gukjin' && a.type === 'gukjin') return this.setGukjin(seat, a.as);
     if (this.phase === 'gostop' && a.type === 'go') return this.callGo(seat);
     if (this.phase === 'gostop' && a.type === 'stop') { this.win(seat, '스톱'); return true; }
     return false;
@@ -349,8 +353,20 @@ export class Game {
     if (!this.floor.length) this.special('싹쓸이');
     if (this.ctx.steal) this.steal(seat, this.ctx.steal);
     this.ctx = null;
+    if (this.gukjin === null && this.caps[seat].includes(GUKJIN)) { this.phase = 'gukjin'; return true; }
+    return this.settleTurn(seat);
+  }
 
-    const s = score(this.caps[seat]).total;
+  setGukjin(seat, as) {
+    if (as !== 'yeol' && as !== 'pi') return false;
+    this.gukjin = as;
+    this.phase = 'play';
+    this.snap({ type: 'gukjin', seat, text: as === 'pi' ? '국진 쌍피' : '국진 열끗' });
+    return this.settleTurn(seat);
+  }
+
+  settleTurn(seat) {
+    const s = this.score(seat).total;
     if (s >= this.min && s > this.goBase[seat]) {
       if (this.turnsLeft(seat) === 0) this.win(seat, '스톱');
       else this.phase = 'gostop';
@@ -362,7 +378,7 @@ export class Game {
 
   callGo(seat) {
     this.go[seat]++;
-    this.goBase[seat] = score(this.caps[seat]).total;
+    this.goBase[seat] = this.score(seat).total;
     this.lastGo = seat;
     this.snap({ type: 'go', seat, text: `${this.go[seat]}고` });
     this.phase = 'play';
@@ -385,7 +401,7 @@ export class Game {
     if (how !== '스톱') {
       this.result = this.settle(seat, how, { total: this.instant, parts: [[how, this.instant]] }, true);
     } else {
-      const forms = cap.includes(GUKJIN) ? [scoreAs(cap, false), scoreAs(cap, true)] : [score(cap)];
+      const forms = cap.includes(GUKJIN) && !this.gukjin ? [scoreAs(cap, false), scoreAs(cap, true)] : [this.score(seat)];
       this.result = forms.map((f) => this.settle(seat, how, f, false))
         .sort((a, b) => b.pay[seat] - a.pay[seat])[0];
     }
@@ -416,7 +432,8 @@ export class Game {
         const limit = this.n === 2 ? 7 : 5;
         const small = (v) => v > 0 && v <= limit;
         const cap = this.caps[l];
-        if (s.pi >= 10 && small(piCount(cap)) && small(piCount(cap, true))) { lk *= 2; baks.push('피박'); }
+        const pis = this.gukjin ? [piCount(cap, this.gukjin === 'pi')] : [piCount(cap), piCount(cap, true)];
+        if (s.pi >= 10 && pis.every(small)) { lk *= 2; baks.push('피박'); }
         if (s.gwang >= 3 && !cap.some((id) => C(id).k === 'gwang')) { lk *= 2; baks.push('광박'); }
         if (this.n === 2 && this.go[l]) { lk *= 2; baks.push('고박'); }
       }
@@ -448,8 +465,12 @@ export function botAction(g) {
   if (g.phase === 'choose') {
     return { type: 'choose', card: [...g.pending.cards].sort((a, b) => worth(b) - worth(a))[0] };
   }
+  if (g.phase === 'gukjin') {
+    const [y, p] = [score(g.caps[s], 'yeol'), score(g.caps[s], 'pi')];
+    return { type: 'gukjin', as: y.total > p.total || (y.total === p.total && y.yeol >= 4) ? 'yeol' : 'pi' };
+  }
   if (g.phase === 'gostop') {
-    const danger = Math.max(...g.caps.map((c, i) => (i === s ? 0 : score(c).total)));
+    const danger = Math.max(...g.caps.map((_, i) => (i === s ? 0 : g.score(i).total)));
     const go = g.turnsLeft(s) >= 3 && danger < g.min - 2 && g.go[s] < 3;
     return { type: go ? 'go' : 'stop' };
   }

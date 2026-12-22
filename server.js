@@ -5,9 +5,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { Room } from './public/shared/room.js';
+import { Accounts } from './public/shared/accounts.js';
 import { cleanTheme } from './public/theme.js';
+import { openStore } from './store.js';
 
-const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const PUBLIC = path.join(HERE, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.webp': 'image/webp', '.json': 'application/json; charset=utf-8' };
 const MAX_ROOMS = 1000;
 const EMPTY_ROOM_MS = 10 * 60 * 1000;
@@ -42,6 +45,39 @@ function refuse(req) {
   return 403;
 }
 
+const store = await openStore({ url: process.env.DATABASE_URL, file: process.env.DATA_FILE || path.join(HERE, 'data', 'accounts.json') });
+const seats = new Map(); // 계정 → { room, token } 지금 앉은 자리
+const accounts = new Accounts(store.list, {
+  save: store.save,
+  hash: (k) => createHash('sha256').update(k).digest('hex'),
+  where(a) {
+    const s = seats.get(a);
+    return s && s.room.find(s.token)?.send ? { code: s.room.code, playing: s.room.playing } : null;
+  },
+});
+
+/** 계정 요청: 상점·친구·랭킹. 계정을 새로 만들 때만 입장 비밀번호를 확인한다. */
+async function api(req, res) {
+  const done = (o) => { res.writeHead(200, { 'content-type': TYPES['.json'], 'cache-control': 'no-store' }).end(JSON.stringify(o)); };
+  let m = '';
+  try {
+    for await (const c of req) { m += c; if (m.length > 4000) { res.writeHead(413, { connection: 'close' }).end(); return; } }
+    m = JSON.parse(m);
+  } catch { res.writeHead(400).end(); return; }
+  if (!m || typeof m !== 'object') { res.writeHead(400).end(); return; }
+  let a = accounts.find(m.key);
+  if (m.op === 'check') { done(a ? {} : { error: 'nokey' }); return; }
+  if (!a) {
+    const no = siteRefuse(m.pass);
+    if (no) { done({ error: no }); return; }
+    a = accounts.open(m.key);
+    if (!a) { done({ error: 'busy' }); return; }
+  }
+  const out = accounts.run(a, m);
+  if (m.op === 'spin' && !out.error) seats.get(a)?.room.sync();
+  done(out);
+}
+
 async function saveTheme(req, res) {
   const done = (code) => { res.writeHead(code, { connection: 'close' }).end(); };
   const no = refuse(req);
@@ -55,6 +91,7 @@ async function saveTheme(req, res) {
       chunks.push(c);
     }
     const theme = cleanTheme(JSON.parse(Buffer.concat(chunks).toString()));
+    if (store.saveTheme) { await store.saveTheme(theme); return done(204); }
     await writeFile(`${THEME_FILE}.tmp`, JSON.stringify(theme, null, 2));
     await rename(`${THEME_FILE}.tmp`, THEME_FILE);
     return done(204);
@@ -69,7 +106,9 @@ const server = http.createServer(async (req, res) => {
   try { p = decodeURIComponent(req.url.split('?')[0]); } catch { res.writeHead(400).end(); return; }
   if (p === '/health') { res.end('ok'); return; }
   if (p === '/admin' && req.method === 'POST') { res.writeHead(refuse(req) || 204).end(); return; }
+  if (p === '/api' && req.method === 'POST') { await api(req, res); return; }
   if (p === '/theme.json' && req.method === 'PUT') { await saveTheme(req, res); return; }
+  if (p === '/theme.json' && store.theme()) { res.writeHead(200, { 'content-type': TYPES['.json'], 'cache-control': 'no-cache' }).end(JSON.stringify(store.theme())); return; }
   const file = p === '/theme.json' ? THEME_FILE : path.join(PUBLIC, p === '/' ? 'index.html' : p);
   const type = TYPES[path.extname(file)];
   if (!type || (file !== THEME_FILE && !file.startsWith(PUBLIC + path.sep))) { res.writeHead(404).end('Not found'); return; }
@@ -85,7 +124,7 @@ function createRoom() {
   if (rooms.size >= MAX_ROOMS) return null;
   let code;
   do code = Array.from({ length: 4 }, () => LETTERS[randomInt(LETTERS.length)]).join(''); while (rooms.has(code));
-  const room = new Room(code);
+  const room = new Room(code, { onPaid: (list) => list.forEach(store.save) });
   rooms.set(code, room);
   return room;
 }
@@ -114,23 +153,33 @@ wss.on('connection', (ws) => {
       if (room) return;
       const old = msg.t === 'join' ? rooms.get(String(msg.code).toUpperCase()) : null;
       // 이미 자리가 있는 사람의 재접속은 비밀번호를 다시 묻지 않는다
-      const no = typeof msg.token === 'string' && old?.find(msg.token) ? '' : siteRefuse(msg.pass);
+      const known = accounts.find(msg.key);
+      const no = typeof msg.token === 'string' && known && old?.find(msg.token)?.acct === known ? '' : siteRefuse(msg.pass);
       if (no) { send({ t: 'error', code: no }); return; }
       const r = msg.t === 'create' ? createRoom() : old;
       if (!r) { send({ t: 'error', code: msg.t === 'create' ? 'busy' : 'noroom' }); return; }
+      const acct = known ?? accounts.open(msg.key);
+      if (!acct) { send({ t: 'error', code: 'busy' }); if (!r.online.length) rooms.delete(r.code); return; }
+      accounts.dress(acct, msg);
       // 입장 확인(token)이 첫 상태보다 먼저 도착하도록 잠시 모아 둔다.
       const early = [];
       let ready = false;
       const out = (o) => {
         if (!ready) { early.push(o); return; }
         send(o);
-        if (o.t === 'kicked' || o.t === 'replaced') { room = null; player = null; }
+        if (o.t === 'kicked' || o.t === 'gone' || o.t === 'replaced') { room = null; player = null; }
       };
-      const got = r.join(msg, out);
+      const got = r.join(msg, out, acct);
       if (got.error) { send({ t: 'error', code: got.error }); return; }
+      if (!msg.watch) {
+        // 다른 방에 앉아 있었다면 그 자리는 비운다
+        const s = seats.get(acct);
+        if (s && s.room !== r) { s.room.find(s.token)?.send?.({ t: 'replaced' }); s.room.leave(s.token); }
+        seats.set(acct, { room: r, token: got.player.token });
+      }
       room = r;
       player = { token: got.player.token, out };
-      send({ t: 'joined', code: r.code, token: player.token });
+      send({ t: 'joined', code: r.code, token: player.token, watch: !!msg.watch });
       ready = true;
       early.forEach(send);
       return;
@@ -150,12 +199,19 @@ setInterval(() => {
     ws.ping();
   }
   for (const [code, r] of rooms) {
-    if (!r.online.length && Date.now() - r.emptySince > EMPTY_ROOM_MS) { r.close(); rooms.delete(code); }
+    if (!r.online.length && Date.now() - r.emptySince > EMPTY_ROOM_MS) {
+      r.watchers.slice().forEach((w) => w.send({ t: 'gone' }));
+      for (const [a, s] of seats) if (s.room === r) seats.delete(a);
+      r.close(); rooms.delete(code);
+    }
   }
 }, 20000);
+
+for (const sig of ['SIGTERM', 'SIGINT']) process.once(sig, async () => { await store.flush(); process.exit(0); });
 
 const port = Number(process.env.PORT) || 3000;
 server.listen(port, () => {
   console.log(`고스톱 서버: http://localhost:${port}`);
+  if (!process.env.DATABASE_URL) console.log('계정을 파일에 저장합니다. 디스크가 지워지는 무료 호스팅에서는 DATABASE_URL 을 정해 주세요.');
   if (!process.env.ADMIN_PASSWORD) console.log(`꾸미기 비밀번호: ${PASSWORD} (ADMIN_PASSWORD 로 직접 정할 수 있어요)`);
 });

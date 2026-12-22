@@ -20,13 +20,16 @@
   <form id="enter" class="sheet">
     <div class="me">
       <button type="button" id="me" class="p-pick"></button>
-      <div><label for="name" data-t="home.name">내 이름</label>
+      <div id="me-show" hidden><b id="me-name"></b><button type="button" class="link" id="me-edit" data-t="profile.modify">수정하기</button></div>
+      <div id="me-new"><label for="name" data-t="home.name">내 이름</label>
       <input id="name" maxlength="10" autocomplete="nickname" data-t-ph="home.name.hint" placeholder="친구들이 볼 이름"></div>
     </div>
+    <div class="hub"><span><span data-t="home.have">보유</span> <b data-money></b></span><button type="button" class="plain" data-hub="shop" data-t="home.shop">상점</button><button type="button" class="plain needs-server" data-hub="rank" data-t="home.rank">랭킹</button><button type="button" class="plain needs-server" data-hub="friends"><span data-t="home.friends">친구</span><i id="asks-n"></i></button></div>
     <div class="online">
       <div class="row" id="join-row">
         <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" data-t-ph="home.code" placeholder="방 코드" aria-label="방 코드 네 글자">
         <button type="submit" class="second" data-t="home.join">입장</button>
+        <button type="button" id="watch" class="plain" data-t="home.watch">관전</button>
       </div>
       <button type="button" id="create" class="main" data-t="home.create">방 만들기</button>
     </div>
@@ -50,9 +53,11 @@
     <ul id="seats"></ul>
     <div class="row host-only"><button type="button" class="plain" id="add-bot" data-t="lobby.addbot">봇 추가</button><button type="button" class="plain" id="remove-bot" data-t="lobby.removebot">봇 빼기</button></div>
     <label class="unit" for="unit"><span data-t="lobby.unit">점당</span> <select id="unit"><option value="10">10냥</option><option value="100">100냥</option><option value="500">500냥</option><option value="1000">1,000냥</option></select></label>
+    <p id="watchers" hidden></p>
     <button type="button" id="start" class="main"></button>
+    <button type="button" id="sit" class="second" data-t="lobby.sit" hidden>자리에 앉기</button>
   </div>
-  <div class="row links"><button type="button" class="link" data-open="rules" data-t="home.rules">규칙 보기</button><button type="button" class="link" data-open="view" data-t="view.open">투명도</button><button type="button" class="link" data-leave data-t="lobby.leave">방 나가기</button></div>
+  <div class="row links"><button type="button" class="link" data-open="rules" data-t="home.rules">규칙 보기</button><button type="button" class="link" data-open="view" data-t="view.open">투명도</button><button type="button" class="link" data-hub="shop" data-t="home.shop">상점</button><button type="button" class="link" data-leave data-t="lobby.leave">방 나가기</button></div>
 </main>
 
 <main id="table" hidden>
@@ -81,6 +86,20 @@
 <dialog id="view"><h2 data-t="view.title">화면 투명도</h2><p data-t="view.help">내 화면에만 적용되고, 다음에 들어와도 그대로예요.</p><label for="view-range"><span data-t="view.label">투명도</span> <output id="view-now" for="view-range"></output></label><input id="view-range" type="range" min="0" max="90" step="5"><div class="row"><button type="button" class="plain" id="view-reset" data-t="view.reset">원래대로</button><button type="button" class="second" data-close data-t="view.close">닫기</button></div></dialog>
 <dialog id="pass"><h2 data-t="pass.title">우리끼리만 쳐요</h2><p data-t="pass.help">초대한 친구에게 받은 입장 비밀번호를 적어 주세요. 한 번만 적으면 기억해요.</p><form id="pass-form"><label for="pass-pw" data-t="pass.pw">입장 비밀번호</label><input id="pass-pw" type="password" autocomplete="off" required><div class="row"><button type="button" class="plain" data-close data-t="pass.cancel">취소</button><button class="second" data-t="pass.ok">입장</button></div></form></dialog>
 <dialog id="admin"><h2 data-t="admin.title">관리자 로그인</h2><form id="admin-form"><label for="admin-pw" data-t="admin.pw">비밀번호</label><input id="admin-pw" type="password" autocomplete="current-password"><div class="row"><button type="button" class="plain" data-close data-t="admin.cancel">취소</button><button class="second" data-t="admin.ok">로그인</button></div></form></dialog>
+<dialog id="shop"><h2 data-t="shop.title">상점</h2><p class="have"><span data-t="home.have">보유</span> <b data-money></b></p>
+  <h3 data-t="shop.wheel">룰렛 돌리기</h3>
+  <div class="wheel-box"><div class="wheel-wrap"><div id="wheel"></div></div><ul id="odds"></ul></div>
+  <p id="spin-out" role="status"></p><button type="button" id="shop-spin" class="main" data-t="shop.spin">돌리기</button><p id="spin-help"></p>
+  <h3 data-t="shop.gift">기프티콘 교환소</h3><p class="soon" data-t="shop.soon">준비 중이에요. 아직 등록된 기프티콘이 없어요.</p>
+  <button type="button" class="second wide" data-close data-t="shop.close">닫기</button></dialog>
+<dialog id="rank"><h2 data-t="rank.title">랭킹</h2><p id="rank-mine"></p><ol id="rank-list" class="people"></ol><button type="button" class="second wide" data-close data-t="rank.close">닫기</button></dialog>
+<dialog id="friends"><h2 data-t="friend.title">친구</h2><p><span data-t="friend.mycode">내 친구 코드</span> <strong id="my-code"></strong></p>
+  <form id="friend-form" class="row"><input id="friend-code" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" required aria-label="친구 코드 여섯 글자" data-t-ph="friend.code" placeholder="친구 코드"><button class="second" data-t="friend.add">친구 요청</button></form>
+  <ul id="ask-list" class="people"></ul><ul id="friend-list" class="people"></ul>
+  <details><summary data-t="friend.move">다른 기기에서 이어하기</summary><p data-t="friend.move.help">이어하기 코드를 다른 기기에 넣으면 냥과 친구가 그대로 이어져요. 코드를 아는 사람은 내 계정을 쓸 수 있으니 남에게 알려 주지 마세요.</p>
+  <button type="button" class="plain wide" id="key-copy" data-t="friend.keycopy">이어하기 코드 복사</button><p id="key-show"></p>
+  <form id="key-form" class="row"><input id="key-in" maxlength="20" autocomplete="off" spellcheck="false" required aria-label="이어하기 코드" data-t-ph="friend.keyin" placeholder="이어하기 코드"><button class="second" data-t="friend.keyok">이어하기</button></form></details>
+  <button type="button" class="second wide" data-close data-t="friend.close">닫기</button></dialog>
 <dialog id="profile"></dialog>
 <dialog id="draw"></dialog>
 <dialog id="quit"><h2 data-t="quit.title">게임에서 나갈까요?</h2><p id="quit-text"></p><div class="row"><button type="button" class="plain" data-close data-t="quit.stay">계속 치기</button><button type="button" class="main" data-leave data-t="quit.leave">나가기</button></div></dialog>
@@ -95,7 +114,7 @@
     <tr><td data-t="rules.08">홍단·청단·초단</td><td data-t="rules.09">각 3점</td></tr>
     <tr><td data-t="rules.10">열끗·띠</td><td data-t="rules.11">5장에 1점, 한 장마다 +1</td></tr>
     <tr><td data-t="rules.12">피</td><td data-t="rules.13">10장에 1점, 한 장마다 +1 (쌍피는 2장)</td></tr>
-    <tr><td data-t="rules.14">국진(9월 열끗)</td><td data-t="rules.15">열끗과 쌍피 중 유리한 쪽으로 자동 계산</td></tr>
+    <tr><td data-t="rules.14">국진(9월 열끗)</td><td data-t="rules.gukjin">가져갈 때 열끗이나 쌍피로 고르고, 그 판에서는 바꾸지 못해요. 쌍피로 골라도 빼앗기지 않아요</td></tr>
   </tbody></table>
   <h3 data-t="rules.16">피 가져오기</h3>
   <p data-t="rules.17">쪽, 따닥, 싹쓸이, 폭탄, 뻑 먹기, 보너스패는 상대마다 피 한 장. 자뻑은 두 장. 마지막 패의 쪽·따닥·싹쓸이는 없습니다.</p>
@@ -111,6 +130,9 @@
     <tr><td data-t="rules.33">나가리</td><td data-t="rules.34">승자가 없으면 다음 판 ×2</td></tr>
   </tbody></table>
   <p data-t="rules.35">같은 달 네 장(총통)이나 세 번 뻑은 즉시 승리: 맞고 10점, 3인 5점.</p>
+  <h3 data-t="rules.37">냥</h3>
+  <p data-t="rules.38">처음에 1만 냥을 가지고 시작해요. 점당 금액의 10배는 있어야 판을 시작할 수 있고, 질 때는 가진 만큼만 내요. 1만 냥보다 적어지면 상점에서 룰렛을 돌릴 수 있어요.</p>
+  <p data-t="rules.39">‘굳은자’는 남이 가져갈 수 없는 내 패예요.</p>
   <button type="button" class="main" data-close data-t="rules.36">닫기</button>
 </dialog>
 <aside id="editor" aria-label="꾸미기" hidden></aside>

@@ -1,10 +1,12 @@
-import { CARDS } from './shared/engine.js';
+import { CARDS, GUKJIN } from './shared/engine.js';
 import { Room } from './shared/room.js';
 import { cardFace, backSVG, cardName } from './cards.js';
 import { t, term, get, setTheme, collectText, applyTheme } from './theme.js';
 import { openEditor } from './editor.js';
 import { me, loadProfile, save, card, record, avatarImg, showCard, openProfile } from './profile.js';
 import { BOT_AVATARS } from './avatars.js';
+import { START_MONEY, SPIN_BELOW } from './shared/accounts.js';
+import { loadHub, openHub, myKey, bankAccount, keepBank, refresh as refreshHub } from './hub.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -15,6 +17,7 @@ const el = (tag, cls, text) => {
 };
 const button = (cls, text, fn) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = fn; return b; };
 const won = (n) => t('game.money', { n: `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n).toLocaleString('ko-KR')}` });
+const have = (n) => t('game.money', { n: n.toLocaleString('ko-KR') });
 const store = (s) => ({
   get(k) { try { return s().getItem(k); } catch { return null; } },
   set(k, v) { try { s().setItem(k, v); } catch { /* 저장 불가 환경 */ } },
@@ -35,7 +38,7 @@ let epoch = 0;
 
 // ---------- 연결 ----------
 function online(first) {
-  first.pass = saved.get('pass') || '';
+  Object.assign(first, { pass: saved.get('pass') || '', key: myKey() });
   let ws, tries = 0, closed = false, joined = null;
   const my = {
     send: (o) => { if (ws?.readyState === 1) ws.send(JSON.stringify(o)); },
@@ -44,7 +47,7 @@ function online(first) {
   const open = () => {
     ws = new WebSocket(new URL('ws', location.href.split('#')[0]).href.replace(/^http/, 'ws'));
     ws.onopen = () => {
-      my.send(joined ? { t: 'join', code: joined.code, token: joined.token, force: true, pass: first.pass, ...card() } : first);
+      my.send(joined ? { t: 'join', code: joined.code, token: joined.token, watch: joined.watch, key: first.key, pass: first.pass, ...card() } : first);
     };
     ws.onmessage = (e) => {
       const m = JSON.parse(e.data);
@@ -52,12 +55,12 @@ function online(first) {
         if (tries) toast(t('msg.again'));
         tries = 0;
         joined = m;
-        tab.set(`t:${m.code}`, m.token);
-        saved.set(`t:${m.code}`, m.token);
+        tab.set(`t:${m.code}`, m.watch ? 'watch' : m.token);
+        if (!m.watch) saved.set(`t:${m.code}`, m.token);
         history.replaceState(null, '', `#${m.code}`);
         return;
       }
-      if (m.t === 'error') { closed = true; ws.close(); if (link === my) { if (m.code === 'pass') askPass(first); else goHome(t(`msg.${m.code}`)); } return; }
+      if (m.t === 'error') { closed = true; ws.close(); if (link === my) { if (m.code === 'pass') askPass(() => online(first), first.code); else { goHome(t(`msg.${m.code}`)); if (first.code) $('code').value = first.code; } } return; }
       if (link === my) receive(m);
     };
     ws.onclose = () => {
@@ -74,11 +77,11 @@ function online(first) {
 let soloId = ''; // 전적에 셀 연습판. 꾸미기 미리보기는 세지 않는다
 /** 입장 비밀번호를 묻고, 하려던 입장을 이어서 한다 */
 let waiting = null;
-function askPass(first) {
-  goHome(first.pass ? t('pass.wrong') : '');
+function askPass(next, code) {
+  goHome(saved.get('pass') ? t('pass.wrong') : '');
   saved.del('pass');
-  if (first.code) $('code').value = first.code;
-  waiting = first;
+  if (code) $('code').value = code;
+  waiting = next;
   $('pass-pw').value = '';
   openDialog($('pass'));
 }
@@ -86,28 +89,35 @@ $('pass-form').onsubmit = (e) => {
   e.preventDefault();
   saved.set('pass', $('pass-pw').value.trim());
   $('pass').close();
-  online(waiting);
+  refreshHub();
+  waiting();
 };
 
 function solo(n, count = true) {
   soloId = count ? `solo${Date.now()}` : '';
-  const r = new Room('', { local: true });
-  const { player } = r.join({ ...card(), name: myName() || t('game.guest') }, (m) => receive(structuredClone(m)));
+  const r = new Room('', { local: true, onPaid: keepBank });
+  const acct = count && bankAccount() ? bankAccount() : { money: START_MONEY, play: true };
+  const { player } = r.join({ ...card(), name: myName() || t('game.guest') }, (m) => receive(structuredClone(m)), acct);
   link = { send: (o) => r.handle(player.token, o), close: () => r.close() };
   for (let i = 1; i < n; i++) link.send({ t: 'addBot' });
   link.send({ t: 'start' });
+  if (!room.round) goHome(t('msg.poor', { name: myName() || t('game.guest'), n: have(room.need) }));
 }
 
 const BOTS = { '봇 순이': 'game.bot1', '봇 돌이': 'game.bot2', '봇 영감': 'game.bot3' };
 function nameBots() { for (const p of room.players) if (p.bot) { p.id ??= p.name; p.name = t(BOTS[p.id]); p.avatar = BOT_AVATARS[p.id]; } }
 
+const watching = () => !!room && room.you < 0;
 function receive(m) {
   if (m.t === 'chat') { bubble(m.seat, m.text); return; }
   if (m.t === 'kicked') { goHome(t('msg.kicked')); return; }
+  if (m.t === 'gone') { goHome(t('msg.gone')); return; }
+  if (m.t === 'poor') { toast(t('msg.poor', { name: m.name, n: have(m.need) })); return; }
   if (m.t === 'replaced') { goHome(t('msg.replaced')); return; }
   if (m.t !== 'state') return;
   room = m.room;
   nameBots();
+  document.body.classList.toggle('watching', watching());
   deadline = room.left ? Date.now() + room.left : 0;
   if (!m.frames.length) { epoch++; queue = []; running = false; view = null; showLobby(); return; }
   tally(m.frames.at(-1).state);
@@ -119,10 +129,10 @@ function receive(m) {
 }
 
 function tally({ phase, result: r, you }) {
-  if (phase !== 'over' || (room.local && !soloId)) return;
+  if (phase !== 'over' || you < 0 || (room.local && !soloId)) return;
   record(`${room.code || soloId}:${room.round}`, room.local, {
     outcome: r.winner < 0 ? 'draw' : r.winner === you ? 'win' : 'lose',
-    money: r.pay[you] * room.unit,
+    money: r.money[you],
     points: r.winner === you ? Math.max(...r.losers.map((l) => l.points)) : 0,
   });
 }
@@ -151,8 +161,11 @@ function goHome(msg) {
   closeAll();
   if (HAS_SERVER) history.replaceState(null, '', location.pathname + location.search);
   show('home');
+  paintMe();
   $('code').value = '';
+  document.body.classList.remove('watching');
   if (msg) toast(msg);
+  refreshHub();
 }
 
 // 꾸미는 중에는 창이 떠 있어도 편집기를 쓸 수 있어야 한다
@@ -169,7 +182,7 @@ function toast(text, stay) {
 function showLobby() {
   if (askKey) closeAll();
   show('lobby');
-  const host = room.host === room.you;
+  const host = !watching() && room.host === room.you;
   $('room-code').textContent = room.code;
   $('link').value = `${location.href.split('#')[0]}#${room.code}`;
   $('seats').replaceChildren(...[0, 1, 2].map((i) => {
@@ -179,7 +192,7 @@ function showLobby() {
     li.append(face(i), el('b', '', i === room.you ? t('lobby.me', { name: p.name }) : p.name));
     if (i === room.host) li.append(el('span', '', t('lobby.host')));
     if (!p.on) li.append(el('span', '', t('game.off')));
-    if (p.total) li.append(el('span', '', won(p.total)));
+    li.append(el('span', '', have(p.total)));
     if (host && !p.bot && i !== room.you) li.append(button('', t('lobby.kick'), () => link.send({ t: 'kick', seat: i })));
     return li;
   }));
@@ -188,6 +201,10 @@ function showLobby() {
   $('remove-bot').disabled = !room.players.some((p) => p.bot);
   $('unit').value = room.unit;
   $('unit').disabled = !host;
+  const names = room.watchers ?? [];
+  $('watchers').hidden = !names.length;
+  $('watchers').textContent = t('lobby.watchers', { names: names.join(', ') });
+  $('sit').hidden = !watching();
   const n = room.players.length;
   $('start').disabled = !host || n < 2;
   $('start').textContent = t(!host ? 'lobby.waithost' : n < 2 ? 'lobby.more' : n === 2 ? 'lobby.start2' : 'lobby.start3');
@@ -239,10 +256,10 @@ function seatPanel(s, i) {
   if (s.shakes[i]) who.append(el('i', '', `×${2 ** s.shakes[i]}`));
   if (s.ppeoks[i]) who.append(el('i', '', t('game.ppeok', { n: s.ppeoks[i] })));
   if (!p.on) who.append(el('i', '', t('game.off')));
-  if (get('layout', 'shownet')) who.append(el('span', 'net', won(p.total)));
+  if (get('layout', 'shownet')) who.append(el('span', 'net', have(p.total)));
   const caps = el('div', 'caps');
   for (const k in GROUP) {
-    const ids = s.caps[i].filter((id) => CARDS[id].k === k);
+    const ids = s.caps[i].filter((id) => (id === GUKJIN && s.gukjin === 'pi' ? 'pi' : CARDS[id].k) === k);
     // 네 그룹은 비어 있어도 늘 같은 자리를 지킨다
     const pile = el('div', `pile ${k}`);
     pile.style.setProperty('--n', ids.length - 1);
@@ -252,6 +269,18 @@ function seatPanel(s, i) {
   box.append(who, caps);
   seatPanels[i] = box;
   return box;
+}
+
+/** 굳은자: 그 달의 나머지 패가 모두 내 손이나 바닥에 있어 남이 먹을 수 없는 내 패 */
+function sureCards(s) {
+  const count = (ids, m) => ids.filter((id) => CARDS[id].m === m).length;
+  const gone = s.caps.flat();
+  return new Set(s.hand.filter((id) => {
+    const { m } = CARDS[id];
+    if (!m) return false;
+    const left = count(s.hand, m) + count(s.floor, m);
+    return left >= 2 && left + count(gone, m) === 4;
+  }));
 }
 
 let notice = { text: '', until: 0 };
@@ -270,8 +299,9 @@ function render({ ev, state: s }) {
 
   $('table').classList.toggle('three', s.n === 3);
   // 내 다음 차례부터 순서대로
-  $('opps').replaceChildren(...Array.from({ length: s.n - 1 }, (_, i) => seatPanel(s, (s.you + i + 1) % s.n)));
-  $('mine').replaceChildren(seatPanel(s, s.you));
+  const base = Math.max(0, s.you); // 관전자는 첫 자리를 아래에 둔다
+  $('opps').replaceChildren(...Array.from({ length: s.n - 1 }, (_, i) => seatPanel(s, (base + i + 1) % s.n)));
+  $('mine').replaceChildren(seatPanel(s, base));
 
   layoutSlots(s.floor);
   $('floor').replaceChildren(...slots.map((m) => {
@@ -284,6 +314,8 @@ function render({ ev, state: s }) {
   $('deck').firstElementChild.style.visibility = s.deck ? '' : 'hidden';
 
   const myTurn = s.phase === 'play' && s.turn === s.you;
+  const sure = get('layout', 'sure') ? sureCards(s) : new Set();
+  for (const [id, c] of nodes) if (sure.has(id)) c.dataset.sure = t('game.sure'); else delete c.dataset.sure;
   const hand = [...s.hand].sort((a, b) => a - b).map((id) => {
     const c = cardNode(id);
     const { m } = CARDS[id];
@@ -291,6 +323,7 @@ function render({ ev, state: s }) {
     return c;
   });
   if (myTurn && s.passes[s.you]) hand.push(button('flip-btn', t('game.pass', { n: s.passes[s.you] }), () => act({ type: 'pass' })));
+  if (s.you < 0) hand.push(el('p', 'watch-note', t('game.watching')));
   $('hand').replaceChildren(...hand);
   $('hand').classList.toggle('on', myTurn);
   for (const [id, c] of nodes) c.tabIndex = myTurn && s.hand.includes(id) ? 0 : -1;
@@ -324,11 +357,12 @@ function status() {
   const mine = s.turn === s.you;
   const parts = [];
   if (s.phase === 'over') parts.push(t('game.over'));
-  else if (mine) { if (s.phase !== 'anim') parts.push(t({ gostop: 'game.gostop', choose: 'game.choose', play: 'game.myturn' }[s.phase])); }
-  else parts.push(t(s.phase === 'gostop' ? 'game.think' : 'game.turn', { name }));
+  else if (mine) { if (s.phase !== 'anim') parts.push(t({ gostop: 'game.gostop', gukjin: 'game.gukjin', choose: 'game.choose', play: 'game.myturn' }[s.phase])); }
+  else parts.push(t(s.phase === 'gostop' || s.phase === 'gukjin' ? 'game.think' : 'game.turn', { name }));
   const left = Math.ceil((deadline - Date.now()) / 1000);
   if (deadline && left > 0 && left <= 20 && s.phase !== 'over' && s.phase !== 'anim') parts[0] += ` ${t('game.left', { n: left })}`;
   if (s.mult > 1) parts.push(t('game.mult', { n: s.mult }));
+  if (room.watchers?.length) parts.push(t('game.watchers', { n: room.watchers.length }));
   if (Date.now() < notice.until) parts.push(notice.text);
   const line = parts.join(' · ');
   if ($('status').textContent !== line) $('status').textContent = line;
@@ -364,10 +398,24 @@ function ask(key, content, cancel) {
   askKey = key;
   const d = $('ask');
   d.replaceChildren(...content);
-  d.classList.toggle('low', key.startsWith('gostop') || key.startsWith('choose'));
+  d.classList.toggle('mini', !key.startsWith('over'));
   d.oncancel = (e) => { if (cancel) askKey = ''; else e.preventDefault(); };
   if (!d.open) openDialog(d);
+  place();
 }
+
+/** 선택 창은 바닥 위에 띄워 내 손패와 먹은 패를 가리지 않는다 */
+function place() {
+  const d = $('ask');
+  if (!d.open || !d.classList.contains('mini')) return;
+  const mid = $('middle').getBoundingClientRect();
+  // 바닥보다 아래에 있는 내 자리·손패 가운데 가장 위쪽까지만 내려온다
+  const floor = Math.min(innerHeight, ...[$('mine'), $('hand')].map((x) => x.getBoundingClientRect().top).filter((y) => y > mid.top));
+  const roof = Math.max(0, ...[$('mine'), $('hand')].map((x) => x.getBoundingClientRect()).filter((r) => r.bottom <= mid.top + 1).map((r) => r.bottom));
+  const y = Math.min(mid.top + (mid.height - d.offsetHeight) / 2, floor - d.offsetHeight - 6);
+  d.style.setProperty('--top', `${Math.max(roof + 4, y)}px`);
+}
+addEventListener('resize', place);
 
 function prompt(s) {
   if (s.phase === 'choose' && s.pending) {
@@ -379,6 +427,18 @@ function prompt(s) {
       return b;
     }));
     ask(`choose${s.pending.card}`, [el('h2', '', t('ask.which')), el('p', '', t(s.pending.from === 'flip' ? 'ask.flipped' : 'ask.played', { card: cardName(s.pending.card) })), pick]);
+  } else if (s.phase === 'gukjin' && s.turn === s.you) {
+    const mine = s.caps[s.you].filter((id) => id !== GUKJIN);
+    const pick = (as) => () => { closeAll(); act({ type: 'gukjin', as }); };
+    const img = el('div', 'card');
+    img.innerHTML = cardFace(GUKJIN);
+    const text = el('div', '');
+    text.append(el('h2', '', t('ask.gukjin')), el('p', '', t('ask.gukjin.help')));
+    const head = el('div', 'gukjin');
+    head.append(img, text);
+    ask('gukjin', [head,
+      row(button('second', t('ask.gukjin.yeol', { n: mine.filter((id) => CARDS[id].k === 'yeol').length + 1 }), pick('yeol')),
+        button('main', t('ask.gukjin.pi', { n: mine.reduce((n, id) => n + CARDS[id].v, 2) }), pick('pi')))]);
   } else if (s.phase === 'gostop' && s.turn === s.you) {
     const sc = s.scores[s.you];
     ask(`gostop${s.go[s.you]}`, [
@@ -397,7 +457,7 @@ function prompt(s) {
 function showResult(s) {
   const r = s.result;
   const name = (i) => room.players[i]?.name ?? '';
-  const host = room.host === room.you;
+  const host = !watching() && room.host === room.you;
   const table = el('table');
   const add = (a, b) => { const tr = table.insertRow(); tr.append(el('td', '', a), el('td', 'num', b)); };
   const out = [];
@@ -405,22 +465,26 @@ function showResult(s) {
     out.push(el('h2', '', t('result.draw')), el('p', '', t('result.draw.help')));
   } else {
     out.push(el('h2', '', r.winner === s.you ? t('result.win') : t('result.lose', { name: name(r.winner) })));
-    out.push(el('p', 'big', won(r.pay[s.you] * room.unit)));
+    out.push(el('p', 'big', won(r.money[Math.max(0, s.you < 0 ? r.winner : s.you)])));
     r.parts.forEach(([n, p]) => add(term(n), t('game.points', { n: p })));
     r.mults.forEach(([n, k]) => add(n.includes('·') ? t(`term.${n}`) : term(n), `×${k}`));
     r.losers.forEach((l) => l.baks.forEach((b) => add(`${name(l.seat)} ${term(b)}`, b === '독박' ? t('result.all') : '×2')));
   }
-  room.players.forEach((p, i) => add(p.name, r.winner < 0 ? won(p.total) : t('result.total', { money: won(r.pay[i] * room.unit), total: won(p.total) })));
+  room.players.forEach((p, i) => add(p.name, r.winner < 0 ? have(p.total) : t('result.total', { money: won(r.money[i]), total: have(p.total) })));
   out.push(table);
+  if (r.short) out.push(el('p', '', t('result.short')));
+  const low = !watching() && room.players[room.you].total < SPIN_BELOW;
+  if (HAS_SERVER && room.local) out.push(el('p', '', t('result.practice')));
+  else if (low) out.push(button('plain wide', t('result.wheel'), () => openHub('shop')));
   if (host) {
     out.push(button('main', t('result.again'), () => link.send({ t: 'start' })));
     if (!room.local) out.push(button('link', t('result.lobby'), () => link.send({ t: 'lobby' })));
   } else out.push(el('p', '', t('result.wait')));
   out.push(button('link', t(room.local ? 'result.home' : 'result.leave'), leave));
-  ask(`over${room.round}${host}${room.players.map((p) => p.name)}`, out);
+  ask(`over${room.round}${host}${room.players.map((p) => p.name + p.total)}`, out);
 }
 
-function leave() { link?.send({ t: 'leave' }); if (room?.code) { tab.del(`t:${room.code}`); saved.del(`t:${room.code}`); } goHome(); }
+function leave() { link?.send({ t: 'leave' }); if (room?.code) { tab.del(`t:${room.code}`); if (!watching()) saved.del(`t:${room.code}`); } goHome(); }
 
 function bubble(seat, text) {
   const box = seatPanels[seat];
@@ -432,7 +496,7 @@ function bubble(seat, text) {
   b.dataset.s = seat;
   const r = box.getBoundingClientRect();
   b.style.left = `${r.left + 12}px`;
-  b.style.top = `${r.top + (seat === view.you ? (emoji ? -58 : -34) : 36)}px`;
+  b.style.top = `${r.top + (seat === Math.max(0, view.you) ? (emoji ? -58 : -34) : 36)}px`;
   document.body.append(b);
   setTimeout(() => b.remove(), 3500);
 }
@@ -480,29 +544,40 @@ setScreen(Number(saved.get('screen')));
 const myName = () => me.name;
 $('name').oninput = () => { me.name = $('name').value.trim(); };
 $('name').onchange = () => save();
-$('me').onclick = openProfile;
-document.querySelectorAll('[data-profile]').forEach((b) => { b.onclick = openProfile; });
+$('me').onclick = () => openProfile();
+$('me-edit').onclick = () => openProfile(true);
+document.querySelectorAll('[data-profile]').forEach((b) => { b.onclick = () => openProfile(); });
+$('profile').addEventListener('close', () => paintMe());
+/** 이름을 이미 정했으면 첫 화면에서는 보여주기만 한다 */
+function adopt({ name, avatar }) { me.name = name; me.avatar = avatar ?? me.avatar; save(false); paintMe(); } // 이어하기: 계정의 이름과 아바타를 쓴다
+function paintMe() {
+  $('me-show').hidden = !me.name;
+  $('me-new').hidden = !!me.name;
+  $('me-name').textContent = me.name;
+}
 function remember() {
-  if (!myName()) { $('name').focus(); toast(t('msg.name')); return false; }
+  if (!myName()) { paintMe(); $('name').focus(); toast(t('msg.name')); return false; }
   save();
   return true;
 }
-function joinRoom(code) {
-  const mine = tab.get(`t:${code}`);
-  online({ t: 'join', code, ...card(), token: mine || saved.get(`t:${code}`), force: !!mine });
+function joinRoom(code, watch = false) {
+  online({ t: 'join', code, watch, ...card(), token: watch ? null : saved.get(`t:${code}`) });
 }
 $('create').onclick = () => { if (remember()) online({ t: 'create', ...card() }); };
-$('enter').onsubmit = (e) => {
-  e.preventDefault();
+function enter(watch) {
   if (!HAS_SERVER || !remember()) return;
   const code = $('code').value.trim().toUpperCase();
   if (code.length !== 4) { toast(t('msg.code')); $('code').focus(); return; }
-  joinRoom(code);
-};
+  joinRoom(code, watch);
+}
+$('enter').onsubmit = (e) => { e.preventDefault(); enter(false); };
+$('watch').onclick = () => enter(true);
+$('sit').onclick = () => { const { code } = room; leave(); joinRoom(code); };
+document.querySelectorAll('[data-hub]').forEach((b) => { b.onclick = () => openHub(b.dataset.hub); });
 document.querySelectorAll('[data-solo]').forEach((b) => { b.onclick = () => solo(Number(b.dataset.solo)); });
 document.querySelectorAll('[data-open]').forEach((b) => {
   b.onclick = () => {
-    if (b.dataset.open === 'quit') $('quit-text').textContent = t(room?.local ? 'quit.solo' : 'quit.online');
+    if (b.dataset.open === 'quit') $('quit-text').textContent = t(watching() ? 'quit.watch' : room?.local ? 'quit.solo' : 'quit.online');
     openDialog($(b.dataset.open));
   };
 });
@@ -557,7 +632,7 @@ function preview(what) {
   sample = false;
   if (what === 'lobby') {
     sample = true;
-    room = { code: 'ABCD', host: 0, you: 0, unit: 100, players: [{ ...card(), name: myName() || t('game.guest'), on: true, total: 0 }, { name: '봇 순이', bot: true, on: true, total: 0 }] };
+    room = { code: 'ABCD', host: 0, you: 0, unit: 100, players: [{ ...card(), name: myName() || t('game.guest'), on: true, total: 10000 }, { name: '봇 순이', bot: true, on: true, total: 10000 }] };
     link = { send() {}, close() {} };
     nameBots();
     showLobby();
@@ -569,7 +644,7 @@ function preview(what) {
       if (e !== epoch) { clearInterval(wait); return; }
       if (running || !view) return;
       clearInterval(wait);
-      render({ ev: null, state: { ...view, phase: 'over', result: { winner: 0, parts: [['삼광', 3], ['피 13장', 4], ['1고', 1]], mults: [['흔들기', 2]], losers: [{ seat: 1, baks: ['피박'] }], pay: [32, -32] } } });
+      render({ ev: null, state: { ...view, phase: 'over', result: { winner: 0, money: [3200, -3200], parts: [['삼광', 3], ['피 13장', 4], ['1고', 1]], mults: [['흔들기', 2]], losers: [{ seat: 1, baks: ['피박'] }], pay: [32, -32] } } });
     }, 100);
   } else if (what === 'rules') openDialog($('rules'));
   else if (what === 'profile') openProfile();
@@ -624,6 +699,8 @@ paintAdmin();
 const theme = draft() ?? await siteTheme();
 setTheme(theme);
 loadProfile({ saved, toast, openDialog, onChange: profileChanged, inGame: () => !$('table').hidden });
+paintMe();
+loadHub({ saved, toast, openDialog, hasServer: HAS_SERVER, askPass, card: () => ({ ...card(), name: myName() }), adopt, enter: (code, watch) => { if (remember()) joinRoom(code, watch); } });
 refresh();
 if (!HAS_SERVER) {
   document.body.classList.add('no-server');
@@ -632,7 +709,9 @@ if (!HAS_SERVER) {
     const code = location.hash.slice(1).toUpperCase();
     if (!/^[A-Z]{4}$/.test(code) || link) return;
     $('code').value = code;
-    if (tab.get(`t:${code}`)) { joinRoom(code); return; } // 새로고침: 바로 제자리로
+    const was = tab.get(`t:${code}`);
+    if (was) { joinRoom(code, was === 'watch'); return; } // 새로고침: 바로 제자리로
+    if (myName()) { joinRoom(code); return; } // 저장된 프로필이 있으면 묻지 않고 입장
     lead = ['home.lead.invite', { code }]; paintLead();
     $('create').hidden = true;
     $('name').focus();

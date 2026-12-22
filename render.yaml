@@ -11,3 +11,5 @@ services:
         generateValue: true
       - key: SITE_PASSWORD
         sync: false
+      - key: DATABASE_URL
+        sync: false

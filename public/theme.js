@@ -51,17 +51,18 @@ export const LAYOUT = {
   fan: ['첫 화면 카드 그림', true, 'check'],
   solo: ['첫 화면 혼자 연습하기', true, 'check'],
   border: ['자리 테두리', true, 'check'],
+  sure: ['굳은자 표시', true, 'check'],
   hint: ['낼 수 있는 패 강조', true, 'check'],
   notice: ['쪽·뻑 등을 메뉴 줄에 작게 표시', true, 'check'],
   showavatar: ['게임판 아바타', true, 'check'],
   showpi: ['피 장수', true, 'check'],
   showcount: ['상대 손패 장수', true, 'check'],
-  shownet: ['누적 금액', true, 'check'],
+  shownet: ['보유 냥', true, 'check'],
 };
 
 export const GROUPS = {
   home: '첫 화면', lobby: '대기실', game: '게임판', ask: '선택 창', result: '결과 창',
-  chat: '한마디', profile: '프로필', draw: '그림판', avatar: '아바타 이름', quit: '나가기 창', view: '화면 투명도', pass: '입장 비밀번호', admin: '관리자 로그인', term: '화투 용어', msg: '안내 메시지', rules: '규칙',
+  chat: '한마디', profile: '프로필', draw: '그림판', avatar: '아바타 이름', shop: '상점', rank: '랭킹', friend: '친구', quit: '나가기 창', view: '화면 투명도', pass: '입장 비밀번호', admin: '관리자 로그인', term: '화투 용어', msg: '안내 메시지', rules: '규칙',
 };
 
 // 화면에 따라 바뀌는 문구. 고정 문구는 index.html 의 data-t 에서 읽어 더한다.
@@ -83,31 +84,40 @@ export const TEXT = {
   'ask.which': '어느 패를 가져올까요?', 'ask.flipped': '뒤집은 패: {card}', 'ask.played': '낸 패: {card}',
   'ask.score': '{n}점 났어요', 'ask.go': '{n}고!', 'ask.stop': '스톱',
   'result.win': '이겼어요!', 'result.lose': '{name} 승리', 'result.draw': '나가리', 'result.draw.help': '아무도 나지 못했어요. 다음 판은 점수가 두 배예요.',
-  'result.total': '{money} (누적 {total})', 'result.all': '전부 부담', 'result.again': '한 판 더', 'result.lobby': '대기실로',
+  'result.total': '{money} (보유 {total})', 'result.practice': '연습 냥이라 내 보유 냥은 그대로예요.', 'result.short': '가진 만큼만 냈어요.', 'result.wheel': '룰렛 돌리러 가기',
+  'ask.gukjin': '국진을 무엇으로 쓸까요?', 'ask.gukjin.help': '이 판에서는 바꿀 수 없어요.', 'ask.gukjin.yeol': '열끗 {n}장째', 'ask.gukjin.pi': '쌍피 (피 {n}장)',
+  'game.sure': '굳은자', 'game.gukjin': '국진을 고르세요', 'game.watching': '관전 중이에요. 손패는 보이지 않아요.', 'game.watchers': '관전 {n}명', 'lobby.watching': '관전 중', 'lobby.watchers': '관전: {names}',
+  'shop.miss': '꽝', 'shop.rich': '보유 냥이 {n}보다 적을 때 돌릴 수 있어요.', 'shop.can': '{n}이 될 때까지 몇 번이든 돌릴 수 있어요.', 'shop.won': '{n} 당첨!', 'shop.lost': '꽝이에요. 다시 돌려 보세요.',
+  'rank.mine': '내 순위 {n}위 / {all}명 · {money}', 'rank.noname': '이름을 정하면 랭킹에 올라가요.',
+  'friend.noname': '이름 없음', 'friend.wants': '친구가 되고 싶어 해요', 'friend.yes': '수락', 'friend.no': '거절', 'friend.none': '아직 친구가 없어요. 친구 코드를 주고받아 보세요.',
+  'friend.playing': '게임 중', 'friend.lobby': '대기실', 'friend.online': '접속 중', 'friend.offline': '오프라인', 'friend.watch': '관전', 'friend.join': '같이 치기', 'friend.cut': '끊기', 'friend.cut.sure': '정말 끊기',
+  'friend.sent': '친구 요청을 보냈어요.', 'friend.now': '친구가 됐어요!', 'friend.keycopied': '이어하기 코드를 복사했어요.',
+  'msg.nofriend': '그런 친구 코드가 없어요.', 'msg.self': '내 코드예요. 친구의 코드를 적어 주세요.', 'msg.already': '이미 친구예요.', 'msg.manyfriends': '친구나 요청이 꽉 찼어요.', 'msg.nokey': '그런 이어하기 코드가 없어요.', 'msg.rich': '아직 냥이 넉넉해요.', 'msg.bad': '처리하지 못했어요.',
+  'msg.poor': '{name}님 냥이 부족해요. {n}이 있어야 시작할 수 있어요.', 'msg.manywatch': '관전자가 꽉 찼어요.', 'msg.gone': '방이 닫혔어요.', 'result.all': '전부 부담', 'result.again': '한 판 더', 'result.lobby': '대기실로',
   'result.home': '처음으로', 'result.leave': '방 나가기', 'result.wait': '방장이 다음 판을 시작하길 기다려요.',
   'chat.emoji': '😁🤔🤭🤣😑😪😱😭🤬🤪',
   'chat.q1': '안녕하세요!', 'chat.q2': '빨리 치세요~', 'chat.q3': '아싸!', 'chat.q4': '아이고…', 'chat.q5': '못 먹어도 고!', 'chat.q6': '한 판 더!', 'chat.q7': '잘 쳤어요',
   'profile.name': '이름', 'profile.bio': '한마디', 'profile.bio.hint': '예: 고는 못 참지', 'profile.avatar': '아바타',
   'profile.presets': '미리 그린 아바타', 'profile.mine': '내가 그린 아바타', 'profile.draw': '아바타 직접 그리기', 'profile.edit': '이 그림 고치기',
   'profile.delete': '이 그림 지우기', 'profile.delete.sure': '한 번 더 누르면 지워요', 'profile.stats': '전적', 'profile.online': '친구와', 'profile.solo': '혼자 연습',
-  'profile.games': '승패', 'profile.record': '{w}승 {l}패 {d}무', 'profile.rate': '승률', 'profile.best': '최고 점수', 'profile.run': '최다 연승', 'profile.net': '누적 금액',
-  'profile.reset': '전적 지우기', 'profile.reset.sure': '한 번 더 누르면 지워요', 'profile.close': '닫기', 'profile.bot': '컴퓨터 상대예요.', 'profile.open': '프로필 열기', 'profile.see': '{name} 프로필 보기',
+  'profile.games': '승패', 'profile.record': '{w}승 {l}패 {d}무', 'profile.rate': '승률', 'profile.best': '최고 점수', 'profile.run': '최다 연승', 'profile.net': '딴 냥 합계',
+  'profile.reset': '전적 지우기', 'profile.reset.sure': '한 번 더 누르면 지워요', 'profile.close': '닫기', 'profile.modify': '수정하기', 'profile.done': '수정 끝내기', 'profile.bot': '컴퓨터 상대예요.', 'profile.open': '프로필 열기', 'profile.see': '{name} 프로필 보기',
   'draw.title': '아바타 그리기', 'draw.pen': '펜', 'draw.erase': '지우개', 'draw.fill': '채우기', 'draw.drop': '색 뽑기', 'draw.size': '굵기 {n}', 'draw.mirror': '좌우 대칭', 'draw.grid': '눈금',
   'draw.undo': '되돌리기', 'draw.redo': '다시 하기', 'draw.clear': '모두 지우기', 'draw.color': '색', 'draw.base': '밑그림 가져오기', 'draw.save': '저장', 'draw.cancel': '취소', 'draw.cancel.sure': '저장 안 하고 닫기',
   'draw.empty': '한 칸이라도 그려 주세요.', 'draw.max': '그림은 {n}장까지 보관해요. 안 쓰는 그림을 지워 주세요.',
   'avatar.1': '호랑이', 'avatar.2': '고양이', 'avatar.3': '멧돼지', 'avatar.4': '두꺼비', 'avatar.5': '할머니', 'avatar.6': '선비', 'avatar.7': '도깨비', 'avatar.8': '팔광', 'avatar.9': '매화', 'avatar.10': '학',
   'pass.wrong': '입장 비밀번호가 달라요.', 'msg.passmany': '너무 여러 번 틀렸어요. 1분 뒤 다시 해 주세요.',
   'admin.hello': '관리자로 로그인했어요. ‘꾸미기’를 쓸 수 있어요.', 'admin.wrong': '비밀번호가 달라요.', 'admin.many': '너무 여러 번 틀렸어요. 1분 뒤 다시 해 주세요.',
-  'quit.solo': '이번 판은 저장되지 않아요.', 'quit.online': '남은 판은 봇이 이어서 쳐요.',
+  'quit.solo': '이번 판은 저장되지 않아요.', 'quit.watch': '관전을 그만둬요.', 'quit.online': '남은 판은 봇이 이어서 쳐요.',
   'msg.again': '다시 연결됐어요.', 'msg.noserver': '서버에 연결하지 못했어요.', 'msg.retry': '연결이 끊겨 다시 잇는 중이에요…',
   'msg.kicked': '방장이 자리를 비웠어요. 다른 방에 들어가 주세요.', 'msg.replaced': '다른 창에서 이 자리로 들어왔어요.',
   'msg.name': '이름을 먼저 적어 주세요.', 'msg.code': '방 코드 네 글자를 적어 주세요.', 'msg.copied': '초대 링크를 복사했어요.', 'msg.copyfail': '아래 링크를 길게 눌러 복사해 주세요.',
   'msg.shake': '{name} 흔들기: {cards}',
-  'msg.full': '방이 꽉 찼어요. (최대 3명)', 'msg.playing': '지금 게임 중이에요. 대기실로 돌아오면 들어올 수 있어요.', 'msg.busy': '방이 너무 많아요. 잠시 뒤 다시 해 주세요.', 'msg.noroom': '그런 방이 없어요. 코드를 확인해 주세요.',
+  'msg.full': '방이 꽉 찼어요. (최대 3명) ‘관전’을 누르면 볼 수 있어요.', 'msg.playing': '지금 게임 중이에요. ‘관전’을 누르면 볼 수 있어요.', 'msg.busy': '방이 너무 많아요. 잠시 뒤 다시 해 주세요.', 'msg.noroom': '그런 방이 없어요. 코드를 확인해 주세요.',
   'term.month': '{m}월 {kind}', 'term.sheets': '{kind} {n}장',
 };
 for (const w of ['광', '열끗', '띠', '피', '쌍피', '보너스 쌍피', '국진', '고도리', '홍단', '청단', '초단', '오광', '사광', '삼광', '비삼광',
-  '쪽', '뻑', '자뻑', '뻑 먹기', '세 번 뻑', '따닥', '싹쓸이', '폭탄', '흔들기', '흔들기·폭탄', '보너스', '스톱', '총통', '나가리', '멍따', '피박', '광박', '고박', '독박']) TEXT[`term.${w}`] = w;
+  '쪽', '뻑', '자뻑', '뻑 먹기', '세 번 뻑', '따닥', '싹쓸이', '폭탄', '흔들기', '흔들기·폭탄', '보너스', '국진 열끗', '국진 쌍피', '스톱', '총통', '나가리', '멍따', '피박', '광박', '고박', '독박']) TEXT[`term.${w}`] = w;
 
 export const current = { text: {}, color: {}, layout: {} };
 

@@ -63,26 +63,32 @@ function statsTable(list) {
 }
 
 /** 다른 사람의 프로필 보기 */
-export function showCard(p) {
+export function showCard(p, action) {
   const d = $('profile');
   const kids = [
     el('div', { className: 'p-head' }, avatarImg(p.avatar, 'avatar big-avatar'), el('div', {}, el('h2', { textContent: p.name }), el('p', { textContent: p.bio || '' }))),
   ];
   if (p.bot) kids.push(el('p', { textContent: t('profile.bot') }));
   else kids.push(statsTable(p.solo ? [['profile.online', p.stats], ['profile.solo', p.solo]] : [['profile.online', p.stats]]));
-  d.replaceChildren(...kids, btn(t('profile.close'), () => d.close(), 'main'));
+  d.replaceChildren(...kids, el('div', { className: 'row' }, btn(t('profile.close'), () => d.close()), ...(action ? [action] : [])));
+  d.scrollTop = 0;
   if (!d.open) hooks.openDialog(d);
 }
 
-export function openProfile() {
-  // 게임 중에는 고칠 수 없고 아바타·이름·전적만 본다
-  if (hooks.inGame()) { showCard({ name: me.name || t('game.guest'), avatar: me.avatar, stats: me.online, solo: me.solo }); return; }
+/** 먼저 보기만 하고, '수정하기'를 눌러야 고칠 수 있다. 게임 중에는 고칠 수 없다. */
+export function openProfile(edit = false) {
+  if (hooks.inGame() || !edit) {
+    const name = me.name || t('game.guest');
+    if (hooks.inGame()) showCard({ name, avatar: me.avatar, stats: me.online, solo: me.solo });
+    else showCard({ name, bio: me.bio, avatar: me.avatar, stats: me.online, solo: me.solo }, btn(t('profile.modify'), () => openProfile(true), 'second'));
+    return;
+  }
   const d = $('profile');
   const name = el('input', { id: 'p-name', maxLength: 10, value: me.name, autocomplete: 'nickname' });
   const bio = el('input', { id: 'p-bio', maxLength: 30, value: me.bio, placeholder: t('profile.bio.hint') });
   name.onchange = () => { me.name = cleanText(name.value, 10); save(); };
   bio.onchange = () => { me.bio = cleanText(bio.value, 30); save(); };
-  const choose = (code) => { me.avatar = code; save(); openProfile(); };
+  const choose = (code) => { me.avatar = code; save(); openProfile(true); };
   const pickRow = (codes) => el('div', { className: 'p-grid' }, ...codes.map((code, i) => {
     const b = btn('', () => choose(code), 'p-pick');
     b.append(avatarImg(code));
@@ -98,7 +104,7 @@ export function openProfile() {
       btn(t('profile.delete'), (e) => sure(e.target, 'profile.delete.sure', () => {
         me.drawings = me.drawings.filter((x) => x !== me.avatar);
         me.avatar = PRESETS[0];
-        save(); openProfile();
+        save(); openProfile(true);
       }))));
   }
   const top = d.scrollTop;
@@ -109,8 +115,8 @@ export function openProfile() {
     btn(t('profile.draw'), () => openDraw(), 'second wide'),
     el('h3', { textContent: t('profile.stats') }), statsTable([['profile.online', me.online], ['profile.solo', me.solo]]),
     el('div', { className: 'row' },
-      btn(t('profile.reset'), (e) => sure(e.target, 'profile.reset.sure', () => { me.online = { ...EMPTY_STATS }; me.solo = { ...EMPTY_STATS }; save(); openProfile(); })),
-      btn(t('profile.close'), () => d.close(), 'second')),
+      btn(t('profile.reset'), (e) => sure(e.target, 'profile.reset.sure', () => { me.online = { ...EMPTY_STATS }; me.solo = { ...EMPTY_STATS }; save(); openProfile(true); })),
+      btn(t('profile.done'), () => openProfile(), 'second')),
   );
   if (!d.open) hooks.openDialog(d);
   d.scrollTop = top;
@@ -253,7 +259,7 @@ function openDraw(start = null, slot = -1) {
     me.avatar = code;
     save();
     d.close();
-    openProfile();
+    openProfile(true);
   };
   const cancel = btn(t('draw.cancel'), () => {
     if (past.length) sure(cancel, 'draw.cancel.sure', () => d.close()); else d.close();
