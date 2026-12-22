@@ -1,25 +1,24 @@
-// 계정: 보유 냥, 친구, 룰렛, 랭킹. 서버가 들고 있고, 연습판에서는 브라우저가 들고 있다.
+// 계정: 보유 냥, 친구, 패 고르기, 랭킹. 서버가 들고 있고, 연습판에서는 브라우저가 들고 있다.
 import { cryptoRandom } from './engine.js';
 import { cleanText, AVATAR } from './profile.js';
 
 export const START_MONEY = 10000;
-export const SPIN_BELOW = 10000; // 이보다 적을 때만 룰렛을 돌릴 수 있다
-export const WHEEL = [{ prize: 0, pct: 30 }, { prize: 1000, pct: 45 }, { prize: 10000, pct: 20 }, { prize: 100000, pct: 5 }];
+export const DRAW_BELOW = 10000; // 이보다 적을 때만 패를 고를 수 있다
 export const KEY = /^[a-z2-9]{20}$/; // 브라우저가 만들어 간직하는 계정 열쇠
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MAX_ACCOUNTS = 5000, MAX_FRIENDS = 100, NEW_PER_MIN = 60, ONLINE_MS = 45000;
 
 export const newKey = () => Array.from(globalThis.crypto.getRandomValues(new Uint8Array(20)), (b) => 'abcdefghijklmnopqrstuvwxyz234567'[b % 32]).join('');
 
-export function pickPrize(rng = cryptoRandom) {
+export function pickPrize(odds, rng = cryptoRandom) {
   let x = rng() * 100;
-  return Math.max(0, WHEEL.findIndex((w) => (x -= w.pct) < 0));
+  return (odds.find((o) => (x -= o.pct) < 0) ?? odds[0]).prize;
 }
 
 export class Accounts {
   /** save(계정): 바뀐 계정을 저장. where(계정): 지금 있는 방 { code, playing } */
-  constructor(list = [], { save = () => {}, hash = (k) => k, where = () => null, rng = cryptoRandom } = {}) {
-    Object.assign(this, { save, hash, where, rng });
+  constructor(list = [], { save = () => {}, hash = (k) => k, where = () => null, odds = [{ prize: 0, pct: 100 }], rng = cryptoRandom } = {}) {
+    Object.assign(this, { save, hash, where, odds, rng });
     this.byCode = new Map();
     this.byKey = new Map();
     this.fresh = [];
@@ -84,12 +83,12 @@ export class Accounts {
     switch (m.op) {
       case 'me': this.dress(a, m); return this.me(a);
       case 'rank': return this.rank(a);
-      case 'spin': {
-        if (a.money >= SPIN_BELOW) return { error: 'rich' };
-        const i = pickPrize(this.rng);
-        a.money += WHEEL[i].prize;
+      case 'draw': {
+        if (a.money >= DRAW_BELOW) return { error: 'rich' };
+        const prize = pickPrize(this.odds, this.rng);
+        a.money += prize;
         this.save(a);
-        return { index: i, prize: WHEEL[i].prize, money: a.money };
+        return { prize, money: a.money };
       }
       case 'ask': // 친구 요청. 상대가 이미 나에게 요청했으면 바로 친구가 된다
         if (!other) return { error: 'nofriend' };

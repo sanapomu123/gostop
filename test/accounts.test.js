@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { Accounts, WHEEL, newKey, pickPrize, KEY } from '../public/shared/accounts.js';
+import { ODDS } from '../public/shared/odds.js';
+import { Accounts, newKey, pickPrize, KEY } from '../public/shared/accounts.js';
 import { Room } from '../public/shared/room.js';
 import { Game, GUKJIN, botAction, score } from '../public/shared/engine.js';
 import { openStore } from '../store.js';
@@ -18,18 +19,17 @@ test('새 계정은 1만 냥, 같은 열쇠는 같은 계정', () => {
   assert.equal(b.open('짧음'), null);
 });
 
-test('룰렛: 확률표대로, 1만 냥보다 적을 때만', () => {
-  assert.equal(WHEEL.reduce((s, w) => s + w.pct, 0), 100);
-  const at = (x) => WHEEL[pickPrize(() => x)].prize;
-  assert.deepEqual([0, 0.2999, 0.3, 0.7499, 0.75, 0.9499, 0.95, 0.9999].map(at), [0, 0, 1000, 1000, 10000, 10000, 100000, 100000]);
-  const hits = [0, 0, 0, 0];
-  for (let i = 0; i < 100000; i++) hits[pickPrize()]++;
-  WHEEL.forEach((w, i) => assert.ok(Math.abs(hits[i] / 1000 - w.pct) < 1, `${w.prize}: ${hits[i] / 1000}%`));
-  const b = new Accounts([], { rng: () => 0.8 });
+test('패 고르기: 정한 확률대로, 1만 냥보다 적을 때만', () => {
+  assert.equal(ODDS.reduce((s, o) => s + o.pct, 0), 100);
+  assert.deepEqual([0, 0.2999, 0.3, 0.7499, 0.75, 0.9499, 0.95, 0.9999].map((x) => pickPrize(ODDS, () => x)), [0, 0, 1000, 1000, 10000, 10000, 100000, 100000]);
+  const hits = {};
+  for (let i = 0; i < 100000; i++) { const p = pickPrize(ODDS); hits[p] = (hits[p] || 0) + 1; }
+  for (const o of ODDS) assert.ok(Math.abs(hits[o.prize] / 1000 - o.pct) < 1, `${o.prize}: ${hits[o.prize] / 1000}%`);
+  const b = new Accounts([], { odds: ODDS, rng: () => 0.8 });
   const a = b.open(newKey());
-  assert.equal(b.run(a, { op: 'spin' }).error, 'rich');
+  assert.equal(b.run(a, { op: 'draw' }).error, 'rich');
   a.money = 9999;
-  assert.equal(b.run(a, { op: 'spin' }).money, 19999);
+  assert.deepEqual(b.run(a, { op: 'draw' }), { prize: 10000, money: 19999 });
 });
 
 test('친구: 요청, 수락, 끊기', () => {

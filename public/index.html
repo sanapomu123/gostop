@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>친구 고스톱</title>
+<title>GO STOP</title>
 <meta name="claude:search" content="A Korean Go-Stop (고스톱, matgo, hwatu, hanafuda) card game. Play two- or three-handed rounds with illustrated hwatu cards on an olive army-blanket table, against friends in a private room or against computer players. Players draw their own 32×32 pixel avatar, keep a win record, and restyle every text, colour, opacity and layout in a built-in editor.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="링크 하나로 친구와 바로 치는 맞고·고스톱">
@@ -15,7 +15,7 @@
 <div id="app">
 <main id="home" class="screen">
   <div class="fan" id="fan" aria-hidden="true"></div>
-  <h1 data-t="home.title">친구 고스톱</h1>
+  <h1 data-t="home.title">GO STOP</h1>
   <p class="lead" id="lead"></p>
   <form id="enter" class="sheet">
     <div class="me">
@@ -87,9 +87,8 @@
 <dialog id="pass"><h2 data-t="pass.title">우리끼리만 쳐요</h2><p data-t="pass.help">초대한 친구에게 받은 입장 비밀번호를 적어 주세요. 한 번만 적으면 기억해요.</p><form id="pass-form"><label for="pass-pw" data-t="pass.pw">입장 비밀번호</label><input id="pass-pw" type="password" autocomplete="off" required><div class="row"><button type="button" class="plain" data-close data-t="pass.cancel">취소</button><button class="second" data-t="pass.ok">입장</button></div></form></dialog>
 <dialog id="admin"><h2 data-t="admin.title">관리자 로그인</h2><form id="admin-form"><label for="admin-pw" data-t="admin.pw">비밀번호</label><input id="admin-pw" type="password" autocomplete="current-password"><div class="row"><button type="button" class="plain" data-close data-t="admin.cancel">취소</button><button class="second" data-t="admin.ok">로그인</button></div></form></dialog>
 <dialog id="shop"><h2 data-t="shop.title">상점</h2><p class="have"><span data-t="home.have">보유</span> <b data-money></b></p>
-  <h3 data-t="shop.wheel">룰렛 돌리기</h3>
-  <div class="wheel-box"><div class="wheel-wrap"><div id="wheel"></div></div><ul id="odds"></ul></div>
-  <p id="spin-out" role="status"></p><button type="button" id="shop-spin" class="main" data-t="shop.spin">돌리기</button><p id="spin-help"></p>
+  <h3 data-t="shop.draw">패 고르기</h3><p id="draw-help"></p>
+  <div id="picks"></div><p id="draw-out" role="status"></p><button type="button" id="draw-again" class="main" data-t="shop.again" hidden>다시 고르기</button>
   <h3 data-t="shop.gift">기프티콘 교환소</h3><p class="soon" data-t="shop.soon">준비 중이에요. 아직 등록된 기프티콘이 없어요.</p>
   <button type="button" class="second wide" data-close data-t="shop.close">닫기</button></dialog>
 <dialog id="rank"><h2 data-t="rank.title">랭킹</h2><p id="rank-mine"></p><ol id="rank-list" class="people"></ol><button type="button" class="second wide" data-close data-t="rank.close">닫기</button></dialog>
@@ -131,7 +130,7 @@
   </tbody></table>
   <p data-t="rules.35">같은 달 네 장(총통)이나 세 번 뻑은 즉시 승리: 맞고 10점, 3인 5점.</p>
   <h3 data-t="rules.37">냥</h3>
-  <p data-t="rules.38">처음에 1만 냥을 가지고 시작해요. 점당 금액의 10배는 있어야 판을 시작할 수 있고, 질 때는 가진 만큼만 내요. 1만 냥보다 적어지면 상점에서 룰렛을 돌릴 수 있어요.</p>
+  <p data-t="rules.38">처음에 1만 냥을 가지고 시작해요. 점당 금액의 10배는 있어야 판을 시작할 수 있고, 질 때는 가진 만큼만 내요. 1만 냥보다 적어지면 상점에서 패 고르기로 냥을 얻을 수 있어요.</p>
   <p data-t="rules.39">‘굳은자’는 남이 가져갈 수 없는 내 패예요.</p>
   <button type="button" class="main" data-close data-t="rules.36">닫기</button>
 </dialog>

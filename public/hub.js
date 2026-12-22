@@ -1,7 +1,8 @@
-// 상점(룰렛·기프티콘), 랭킹, 친구, 계정. 냥은 서버가 관리하고 연습판에서는 브라우저가 관리한다.
+// 상점(패 고르기·기프티콘), 랭킹, 친구, 계정. 냥은 서버가 관리하고 연습판에서는 브라우저가 관리한다.
 import { t } from './theme.js';
-import { Accounts, KEY, newKey, WHEEL, SPIN_BELOW } from './shared/accounts.js';
+import { Accounts, KEY, newKey, DRAW_BELOW } from './shared/accounts.js';
 import { avatarImg } from './profile.js';
+import { backSVG } from './cards.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -17,19 +18,20 @@ export const myKey = () => key;
 export const bankAccount = () => bank?.open(key);
 export const keepBank = () => { if (bank) { hooks.saved.set('bank', JSON.stringify([...bank.byCode.values()])); refresh(); } };
 
-export function loadHub(h) {
+export async function loadHub(h) {
   hooks = h;
   key = h.saved.get('key') ?? '';
   if (!KEY.test(key)) { key = newKey(); h.saved.set('key', key); }
   if (!h.hasServer) {
+    const { ODDS } = await import('./shared/odds.js');
     let list = [];
     try { list = JSON.parse(h.saved.get('bank')) ?? []; } catch { /* 깨진 저장값은 무시 */ }
-    bank = new Accounts(Array.isArray(list) ? list : [], { save: () => queueMicrotask(keepBank) });
+    bank = new Accounts(Array.isArray(list) ? list : [], { odds: ODDS, save: () => queueMicrotask(keepBank) });
   }
   moved = !!h.saved.get('moved');
   refresh();
   if (h.hasServer) setInterval(() => { if (!document.hidden) refresh(); }, 20000);
-  $('shop-spin').onclick = spin;
+  $('draw-again').onclick = deal;
   $('friend-form').onsubmit = (e) => { e.preventDefault(); act('ask', $('friend-code').value); };
   $('key-copy').onclick = async () => {
     try { await navigator.clipboard.writeText(key); hooks.toast(t('friend.keycopied')); } catch { $('key-show').textContent = key; }
@@ -89,40 +91,46 @@ async function load(what) {
 }
 
 // ---------- 상점 ----------
-let turned = 0, spinning = false;
-const COLOR = ['#5b5a4d', '#2f6f9f', '#d99a1c', '#c4212b'];
-function openShop() {
-  let at = 0;
-  $('wheel').style.background = `conic-gradient(${WHEEL.map((w, i) => `${COLOR[i]} ${at * 3.6}deg ${(at += w.pct) * 3.6}deg`).join(',')})`;
-  $('odds').replaceChildren(...WHEEL.map((w, i) => {
-    const dot = el('i'); dot.style.background = COLOR[i];
-    return el('li', {}, dot, el('span', { textContent: w.prize ? nyang(w.prize) : t('shop.miss') }), el('b', { textContent: `${w.pct}%` }));
+const PICKS = 8;
+let drawing = false;
+function openShop() { deal(); return load('shop'); }
+
+/** 뒤집힌 패를 새로 깐다 */
+function deal() {
+  if (drawing) return;
+  $('draw-out').textContent = '';
+  $('draw-again').hidden = true;
+  $('picks').replaceChildren(...Array.from({ length: PICKS }, (_, i) => {
+    const b = btn('', () => draw(b), 'pick-card');
+    b.setAttribute('aria-label', t('shop.card', { n: i + 1 }));
+    const back = el('span', { className: 'back' }); back.innerHTML = backSVG;
+    b.append(back, el('span', { className: 'front' }));
+    return b;
   }));
-  $('spin-out').textContent = '';
-  return load('shop');
+  if (info) paintShop();
 }
 function paintShop() {
-  const rich = info.money >= SPIN_BELOW;
-  $('shop-spin').disabled = spinning || rich;
-  if (!spinning) $('spin-help').textContent = t(rich ? 'shop.rich' : 'shop.can', { n: nyang(SPIN_BELOW) });
+  const rich = info.money >= DRAW_BELOW;
+  const done = !!$('picks').querySelector('.open');
+  for (const b of $('picks').children) b.disabled = drawing || rich || done;
+  $('draw-again').hidden = drawing || rich || !done;
+  $('draw-help').textContent = t(rich ? 'shop.rich' : 'shop.can', { n: nyang(DRAW_BELOW) });
 }
-async function spin() {
-  if (spinning) return;
-  spinning = true;
+async function draw(b) {
+  if (drawing) return;
+  drawing = true;
   paintShop();
-  $('spin-out').textContent = '';
-  const r = await ask({ op: 'spin' }, () => openHub('shop'));
+  const r = await ask({ op: 'draw' }, () => openHub('shop'));
   if (r) {
-    const from = WHEEL.slice(0, r.index).reduce((s, w) => s + w.pct, 0);
-    const aim = (from + WHEEL[r.index].pct * (0.15 + Math.random() * 0.7)) * 3.6;
-    const to = turned - (turned % 360) + 360 * 5 + (360 - aim);
-    const quick = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    await $('wheel').animate([{ rotate: `${turned}deg` }, { rotate: `${to}deg` }], { duration: quick ? 1 : 3200, easing: 'cubic-bezier(.12,.75,.2,1)', fill: 'forwards' }).finished;
-    turned = to;
+    const text = r.prize ? nyang(r.prize) : t('shop.miss');
+    b.lastChild.textContent = text;
+    b.classList.add('open', r.prize ? 'won' : 'lost');
+    b.setAttribute('aria-label', text);
+    await new Promise((done) => setTimeout(done, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 600));
     info.money = r.money;
-    $('spin-out').textContent = r.prize ? t('shop.won', { n: nyang(r.prize) }) : t('shop.lost');
+    $('draw-out').textContent = r.prize ? t('shop.won', { n: text }) : t('shop.lost');
   }
-  spinning = false;
+  drawing = false;
   paint();
 }
 

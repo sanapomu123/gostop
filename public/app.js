@@ -5,7 +5,7 @@ import { t, term, get, setTheme, collectText, applyTheme } from './theme.js';
 import { openEditor } from './editor.js';
 import { me, loadProfile, save, card, record, avatarImg, showCard, openProfile } from './profile.js';
 import { BOT_AVATARS } from './avatars.js';
-import { START_MONEY, SPIN_BELOW } from './shared/accounts.js';
+import { START_MONEY, DRAW_BELOW } from './shared/accounts.js';
 import { loadHub, openHub, myKey, bankAccount, keepBank, refresh as refreshHub } from './hub.js';
 
 const $ = (id) => document.getElementById(id);
@@ -473,9 +473,9 @@ function showResult(s) {
   room.players.forEach((p, i) => add(p.name, r.winner < 0 ? have(p.total) : t('result.total', { money: won(r.money[i]), total: have(p.total) })));
   out.push(table);
   if (r.short) out.push(el('p', '', t('result.short')));
-  const low = !watching() && room.players[room.you].total < SPIN_BELOW;
+  const low = !watching() && room.players[room.you].total < DRAW_BELOW;
   if (HAS_SERVER && room.local) out.push(el('p', '', t('result.practice')));
-  else if (low) out.push(button('plain wide', t('result.wheel'), () => openHub('shop')));
+  else if (low) out.push(button('plain wide', t('result.draw.go'), () => openHub('shop')));
   if (host) {
     out.push(button('main', t('result.again'), () => link.send({ t: 'start' })));
     if (!room.local) out.push(button('link', t('result.lobby'), () => link.send({ t: 'lobby' })));
@@ -700,7 +700,7 @@ const theme = draft() ?? await siteTheme();
 setTheme(theme);
 loadProfile({ saved, toast, openDialog, onChange: profileChanged, inGame: () => !$('table').hidden });
 paintMe();
-loadHub({ saved, toast, openDialog, hasServer: HAS_SERVER, askPass, card: () => ({ ...card(), name: myName() }), adopt, enter: (code, watch) => { if (remember()) joinRoom(code, watch); } });
+await loadHub({ saved, toast, openDialog, hasServer: HAS_SERVER, askPass, card: () => ({ ...card(), name: myName() }), adopt, enter: (code, watch) => { if (remember()) joinRoom(code, watch); } });
 refresh();
 if (!HAS_SERVER) {
   document.body.classList.add('no-server');

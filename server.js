@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { Room } from './public/shared/room.js';
 import { Accounts } from './public/shared/accounts.js';
+import { ODDS } from './public/shared/odds.js';
 import { cleanTheme } from './public/theme.js';
 import { openStore } from './store.js';
 
@@ -49,6 +50,7 @@ const store = await openStore({ url: process.env.DATABASE_URL, file: process.env
 const seats = new Map(); // 계정 → { room, token } 지금 앉은 자리
 const accounts = new Accounts(store.list, {
   save: store.save,
+  odds: ODDS,
   hash: (k) => createHash('sha256').update(k).digest('hex'),
   where(a) {
     const s = seats.get(a);
@@ -74,7 +76,7 @@ async function api(req, res) {
     if (!a) { done({ error: 'busy' }); return; }
   }
   const out = accounts.run(a, m);
-  if (m.op === 'spin' && !out.error) seats.get(a)?.room.sync();
+  if (m.op === 'draw' && !out.error) seats.get(a)?.room.sync();
   done(out);
 }
 
@@ -111,7 +113,7 @@ const server = http.createServer(async (req, res) => {
   if (p === '/theme.json' && store.theme()) { res.writeHead(200, { 'content-type': TYPES['.json'], 'cache-control': 'no-cache' }).end(JSON.stringify(store.theme())); return; }
   const file = p === '/theme.json' ? THEME_FILE : path.join(PUBLIC, p === '/' ? 'index.html' : p);
   const type = TYPES[path.extname(file)];
-  if (!type || (file !== THEME_FILE && !file.startsWith(PUBLIC + path.sep))) { res.writeHead(404).end('Not found'); return; }
+  if (!type || file === path.join(PUBLIC, 'shared', 'odds.js') || (file !== THEME_FILE && !file.startsWith(PUBLIC + path.sep))) { res.writeHead(404).end('Not found'); return; }
   try {
     const body = await readFile(file);
     res.writeHead(200, { 'content-type': type, 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex, nofollow' });
