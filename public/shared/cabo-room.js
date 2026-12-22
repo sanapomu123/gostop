@@ -3,7 +3,7 @@ import { Room } from './room.js';
 import { Cabo, caboBot } from './cabo.js';
 
 export class CaboRoom extends Room {
-  constructor(code, options = {}) { super(code, { botMs: 900, frameMs: 700, ...options }); }
+  constructor(code, options = {}) { super(code, { botMs: 900, frameMs: 700, ...options, seon: false }); }
   get kind() { return 'cabo'; }
   get max() { return 4; }
   get need() { return 0; }

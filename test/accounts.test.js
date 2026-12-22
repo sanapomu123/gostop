@@ -59,7 +59,7 @@ test('랭킹은 보유 냥 순서', () => {
 
 test('정산: 가진 만큼만 내고 냥의 합은 그대로', () => {
   const paid = [];
-  const r = new Room('ABCD', { onPaid: (l) => paid.push(...l) });
+  const r = new Room('ABCD', { seon: false, onPaid: (l) => paid.push(...l) });
   const [a, b] = [{ money: 1500 }, { money: 10000 }];
   r.join({ name: '가' }, () => {}, a); r.join({ name: '나' }, () => {}, b);
   const res = { winner: 1, pay: [-30, 30] };
@@ -82,7 +82,7 @@ test('정산: 가진 만큼만 내고 냥의 합은 그대로', () => {
 });
 
 test('관전자는 판을 보지만 손패는 못 보고 두지도 못한다', () => {
-  const r = new Room('ABCD');
+  const r = new Room('ABCD', { seon: false });
   r.join({ name: '가' }, () => {}); r.join({ name: '나' }, () => {});
   r.handle(r.host, { t: 'start' });
   let seen;

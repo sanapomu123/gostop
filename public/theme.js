@@ -81,6 +81,7 @@ export const TEXT = {
   'game.soundon': '소리 켬', 'game.soundoff': '소리 끔', 'game.guest': '나', 'game.bot1': '봇 순이', 'game.bot2': '봇 돌이', 'game.bot3': '봇 영감',
   'ask.bomb': '폭탄을 던질까요?', 'ask.bomb.help': '세 장을 한꺼번에 내고 바닥 패까지 가져와요. 점수 ×2, 상대 피 한 장, 뒤집기만 하는 차례 두 번.', 'ask.bomb.yes': '폭탄',
   'ask.shake': '흔들고 낼까요?', 'ask.shake.help': '같은 달 세 장을 모두에게 보여주면 이겼을 때 점수가 ×2가 돼요.', 'ask.shake.yes': '흔들기',
+  'ask.seon': '선 정하기', 'ask.seon.help': '패를 한 장 고르세요. 가장 높은 월을 고른 사람이 선이에요.', 'ask.seon.wait': '모두 고를 때까지 기다려요.', 'ask.seon.done': '가장 높은 월이 나왔어요. 곧 시작해요.', 'ask.seon.won': '{name} 선!', 'ask.seon.month': '{n}월', 'ask.seon.card': '{n}번째 패',
   'ask.one': '한 장만 내기', 'ask.cancel': '취소',
   'ask.which': '어느 패를 가져올까요?', 'ask.flipped': '뒤집은 패: {card}', 'ask.played': '낸 패: {card}',
   'ask.score': '{n}점 났어요', 'ask.go': '{n}고!', 'ask.stop': '스톱',

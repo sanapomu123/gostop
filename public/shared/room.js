@@ -1,5 +1,6 @@
 // 방: 자리, 방장, 판 진행, 자동 진행. 통신 방식은 모른다 (send 함수만 받는다).
 import { Game, botAction } from './engine.js';
+import { Seon } from './seon.js';
 import { cleanText as clean, cleanProfile } from './profile.js';
 import { START_MONEY } from './accounts.js';
 
@@ -13,8 +14,8 @@ const newToken = () => [...globalThis.crypto.getRandomValues(new Uint8Array(16))
   .map((b) => b.toString(16).padStart(2, '0')).join('');
 
 export class Room {
-  constructor(code, { turnMs = 60000, awayMs = 12000, botMs = 700, frameMs = FRAME_MS, local = false, onPaid = () => {} } = {}) {
-    Object.assign(this, { code, turnMs, awayMs, botMs, frameMs, local, onPaid });
+  constructor(code, { turnMs = 60000, awayMs = 12000, botMs = 700, frameMs = FRAME_MS, local = false, seon = true, onPaid = () => {} } = {}) {
+    Object.assign(this, { code, turnMs, awayMs, botMs, frameMs, local, seon, onPaid });
     this.players = []; // { name, token, bot, send, acct } (acct.money = 보유 냥)
     this.watchers = []; // { name, token, send }
     this.host = null; // token
@@ -30,8 +31,8 @@ export class Room {
   // ---------- 게임마다 다른 부분 (cabo-room.js 에서 바꾼다) ----------
   get kind() { return 'gostop'; }
   get max() { return 3; }
-  bot(g) { return botAction(g); }
-  view(f, seat) { return Game.view(f, seat); }
+  bot(g) { return g instanceof Seon ? g.bot() : botAction(g); }
+  view(f, seat) { return (f.state.phase === 'seon' ? Seon : Game).view(f, seat); }
   newGame(n, first) { return new Game(n, { first, mult: this.mult }); }
   finish(g) {
     const r = g.result;
@@ -109,7 +110,7 @@ export class Room {
     if (this.unwatch(token)) return;
     const i = this.players.findIndex((p) => !p.bot && p.token === token);
     if (i < 0) return;
-    if (this.playing) {
+    if (this.playing && !(this.game instanceof Seon)) { // 선을 정하는 중이면 아직 시작 전이라 대기실로 돌아간다
       this.players[i] = { ...this.makeBot(), acct: this.players[i].acct, match: this.players[i].match }; // 나가도 이 판의 정산은 나간 사람 몫이다
     } else {
       this.players.splice(i, 1);
@@ -188,16 +189,26 @@ export class Room {
     const poor = this.players.find((p) => p.acct.money < this.need);
     if (poor) { this.all({ t: 'poor', name: poor.name, need: this.need }); return; }
     const n = this.players.length;
-    if (!this.game) this.first = Math.floor(Math.random() * n);
     this.round++;
-    this.game = this.newGame(n, this.first % n);
+    // 첫 판은 패를 골라 선을 정하고, 다음 판부터는 이긴 사람이 선
+    if (!this.game && this.seon) this.game = new Seon(n);
+    else {
+      if (!this.game) this.first = Math.floor(Math.random() * n);
+      this.game = this.newGame(n, this.first % n);
+    }
     this.afterAct();
   }
 
-  afterAct() {
+  afterAct(before = []) {
     const g = this.game;
+    if (g.phase === 'done') {
+      this.first = g.winner;
+      this.game = this.newGame(this.players.length, this.first);
+      this.afterAct(g.drain());
+      return;
+    }
     if (g.phase === 'over') this.finish(g);
-    const frames = g.drain();
+    const frames = [...before, ...g.drain()];
     this.schedule((frames.length - 1) * this.frameMs);
     this.sync(frames);
   }
@@ -219,7 +230,7 @@ export class Room {
     if (!this.playing) return;
     if (!this.online.length) return; // 모두 끊기면 멈춰서 기다린다
     const p = this.players[this.game.turn];
-    const wait = animMs + (p.bot ? this.botMs : p.send ? this.turnMs : this.awayMs);
+    const wait = animMs + (p.bot ? this.botMs : p.send ? (this.game instanceof Seon ? Math.min(this.turnMs, 20000) : this.turnMs) : this.awayMs);
     if (!p.bot && this.local) return; // 혼자 연습은 시간 제한 없음
     if (!p.bot) this.deadline = Date.now() + wait;
     this.timer = setTimeout(() => {

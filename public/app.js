@@ -97,7 +97,7 @@ $('pass-form').onsubmit = (e) => {
 
 function solo(n, count = true, Kind = Room) {
   soloId = count ? `solo${Date.now()}` : '';
-  const r = new Kind('', { local: true, onPaid: keepBank });
+  const r = new Kind('', { local: true, onPaid: keepBank, seon: count });
   const acct = count && bankAccount() ? bankAccount() : { money: START_MONEY, play: true };
   const { player } = r.join({ ...card(), name: myName() || t('game.guest') }, (m) => receive(structuredClone(m)), acct);
   link = { send: (o) => r.handle(player.token, o), close: () => r.close() };
@@ -140,7 +140,7 @@ function tally({ phase, result: r, you }) {
   });
 }
 
-const WAIT = { deal: 700, special: 600, bomb: 700, shake: 1300, go: 800, win: 1000, nagari: 1000, bonus: 600, take: 420, steal: 650 };
+const WAIT = { pick: 700, seon: 2600, deal: 700, special: 600, bomb: 700, shake: 1300, go: 800, win: 1000, nagari: 1000, bonus: 600, take: 420, steal: 650 };
 const CABO_WAIT = { cabo: 1300, fail: 2400, reveal: 3000, trade: 1100, deal: 500 };
 async function run(e) {
   running = true;
@@ -309,6 +309,7 @@ function render({ ev, state: s }) {
     status();
     return;
   }
+  if (s.phase === 'seon') { view = s; status(); showSeon(s); return; }
   if (ev?.text && get('layout', 'notice') && !ev.text.startsWith('피 ')) {
     const who = room.players[ev.seat]?.name;
     notice = { text: who ? `${who} ${term(ev.text)}` : term(ev.text), until: Date.now() + 2500 };
@@ -319,7 +320,7 @@ function render({ ev, state: s }) {
   const from = ev?.seat !== undefined && seatPanels[ev.seat]?.isConnected ? seatPanels[ev.seat].getBoundingClientRect() : null;
   const focused = document.activeElement;
   if (ev?.type === 'deal') { slots.fill(0); if (askKey) closeAll(); $('profile').close(); }
-  const before = view;
+  const before = view?.phase === 'seon' ? null : view;
   view = s;
 
   $('table').classList.toggle('three', s.n === 3);
@@ -384,6 +385,7 @@ function status() {
   const mine = s.turn === s.you;
   const parts = [];
   if (isCabo()) parts.push(cabo.status());
+  else if (s.phase === 'seon') parts.push(t('ask.seon'));
   else if (s.phase === 'over') parts.push(t('game.over'));
   else if (mine) { if (s.phase !== 'anim') parts.push(t({ gostop: 'game.gostop', gukjin: 'game.gukjin', choose: 'game.choose', play: 'game.myturn' }[s.phase])); }
   else parts.push(t(s.phase === 'gostop' || s.phase === 'gukjin' ? 'game.think' : 'game.turn', { name }));
@@ -426,7 +428,7 @@ function ask(key, content, cancel) {
   askKey = key;
   const d = $('ask');
   d.replaceChildren(...content);
-  d.classList.toggle('mini', !key.startsWith('over'));
+  d.classList.toggle('mini', !/^(over|seon)/.test(key));
   d.oncancel = (e) => { if (cancel) askKey = ''; else e.preventDefault(); };
   if (!d.open) openDialog(d);
   place();
@@ -455,6 +457,32 @@ function place() {
   d.style.setProperty('--top', `${Math.max(roof + 4, y)}px`);
 }
 addEventListener('resize', place);
+
+/** 선 정하기: 뒤집힌 패에서 한 장 고른다 */
+function showSeon(s) {
+  for (const id of ['opps', 'mine', 'floor', 'hand']) $(id).replaceChildren();
+  const mine = s.by.indexOf(s.you);
+  const done = s.winner >= 0;
+  const name = (i) => room.players[i]?.name ?? '';
+  const grid = el('div', 'seon');
+  grid.append(...s.cards.map((id, i) => {
+    const who = s.by[i];
+    const cell = el('div', `seon-cell${done && who === s.winner ? ' won' : ''}${who === s.you && who >= 0 ? ' own' : ''}`);
+    const b = button('card', '', () => act({ type: 'pick', i }));
+    b.innerHTML = id === null ? backSVG : cardFace(id);
+    b.disabled = s.you < 0 || mine >= 0 || who >= 0;
+    b.setAttribute('aria-label', id === null ? t('ask.seon.card', { n: i + 1 }) : cardName(id));
+    cell.append(b, el('span', '', who < 0 ? '' : t('ask.seon.month', { n: CARDS[id].m })), el('b', '', who < 0 ? '' : name(who)));
+    return cell;
+  }));
+  const quit = button('link', t(room.local ? 'result.home' : 'result.leave'), leave);
+  if (done) quit.style.visibility = 'hidden'; // 창 높이가 바뀌지 않게 자리는 남긴다
+  ask(`seon${room.round}${s.by}${room.players.map((p) => p.name)}`, [
+    el('h2', '', done ? t('ask.seon.won', { name: name(s.winner) }) : t('ask.seon')),
+    el('p', 'seon-help', t(done ? 'ask.seon.done' : s.you < 0 || mine >= 0 ? 'ask.seon.wait' : 'ask.seon.help')), grid, quit,
+  ]);
+  $('ask').setAttribute('aria-live', 'polite');
+}
 
 function prompt(s) {
   if (s.phase === 'choose' && s.pending) {
