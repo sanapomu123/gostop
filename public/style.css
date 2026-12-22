@@ -88,13 +88,13 @@ dialog .link{color:var(--ink)}
 .bubble{position:fixed;z-index:30;background:var(--paper);color:var(--ink);padding:6px 12px;border-radius:12px 12px 12px 2px;font-weight:600;max-width:min(320px,80vw);overflow-wrap:anywhere;box-shadow:0 2px 6px #0006}
 #table>#middle{position:relative;container-type:size;flex:1 0 150px}
 .board{height:100%;display:flex;align-items:center;justify-content:center;gap:12px;--w:calc(min(9.4cqw,26cqh,104px)*var(--floor-k))}
-/* 바닥 패 사이 틈은 패 크기를 따라가고, 자리가 모자라면 줄어든다 */
-#floor{--rows:2;--cols:6;display:grid;grid-template:repeat(var(--rows),calc(var(--w)*1.562))/repeat(var(--cols),clamp(var(--w)*1.4,(100cqw - var(--w) - 40px)/var(--cols),var(--w)*1.55));gap:clamp(6px,(100cqh - var(--w)*1.562*var(--rows) - 8px)/(var(--rows) - 1),var(--w)*.28) 4px;justify-items:center}
-.slot{display:flex;height:calc(var(--w)*1.562)}
+/* 바닥 패 사이 틈은 패 크기를 따라가고, 자리가 모자라면 줄어든다. 빈 줄은 높이가 없어서 패는 늘 위아래 가운데에 온다. */
+#floor{--rows:2;--cols:6;display:grid;grid-template-columns:repeat(var(--cols),clamp(var(--w)*1.4,(100cqw - var(--w) - 40px)/var(--cols),var(--w)*1.55));--gy:clamp(6px,(100cqh - var(--w)*1.562*var(--rows) - 8px)/var(--rows),var(--w)*.28);gap:0 4px;justify-items:center}
+.slot{display:flex}.slot:not(:empty){height:calc(var(--w)*1.562);margin-block:calc(var(--gy)/2)}
 .slot .card+.card{margin-left:calc(var(--w)*-.62)}
 .slot.ppeok .card+.card{margin-left:calc(var(--w)*-.8)}
 #deck{flex:none;text-align:center;font-size:calc(var(--fs)*0.875)}
-@container (max-aspect-ratio:19/10){.board{--w:calc(min(13cqw,18.4cqh,104px)*var(--floor-k));gap:8px}#floor{--rows:3;--cols:4}}
+@container (max-aspect-ratio:19/10){.board{--w:calc(min(13cqw,18.4cqh,104px)*var(--floor-k));gap:8px}#floor{--rows:3;--cols:4}#floor:not(:has(.slot:nth-child(n+9):not(:empty))){--rows:2}}
 #deck .card{box-shadow:2px 2px 0 color-mix(in srgb,var(--back),#000 40%),4px 4px 0 color-mix(in srgb,var(--back),#000 20%),6px 6px 5px #0006;margin-bottom:8px}
 #hand{display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:var(--gap);min-height:calc(var(--w)*1.562);padding-top:8px}
 #hand .card{transition:translate .12s}
