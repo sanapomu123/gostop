@@ -4,6 +4,7 @@
 export const COLORS = {
   wool: ['바탕', '#4d5439'], onwool: ['바탕 위 글씨', '#f8f1de'], stitch: ['자리 점선', '#a9a67c'],
   seat: ['자리 바탕', '#0000001a'], turn: ['차례인 자리 바탕', '#00000040'],
+  menubar: ['게임 중 메뉴 줄', '#1f1c1a'], onmenubar: ['게임 중 메뉴 줄 글씨', '#ffffff'],
   yellow: ['강조 (내 차례, 점수)', '#f2b82e'],
   red: ['주요 버튼', '#c4212b'], onred: ['주요 버튼 글씨', '#ffffff'],
   dark: ['검은 버튼·알림', '#1f1c1a'], ondark: ['검은 버튼·알림 글씨', '#ffffff'],
@@ -54,7 +55,6 @@ export const LAYOUT = {
   sure: ['굳은자 표시', true, 'check'],
   alarm: ['청단·홍단·초단·고도리 비상·달성 알림', true, 'check'],
   hint: ['낼 수 있는 패 강조', true, 'check'],
-  notice: ['쪽·뻑 등을 메뉴 줄에 작게 표시', true, 'check'],
   showavatar: ['게임판 아바타', true, 'check'],
   showpi: ['피 장수', true, 'check'],
   showcount: ['상대 손패 장수', true, 'check'],

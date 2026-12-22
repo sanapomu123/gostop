@@ -310,10 +310,6 @@ function render({ ev, state: s }) {
     return;
   }
   if (s.phase === 'seon') { view = s; status(); showSeon(s); return; }
-  if (ev?.text && get('layout', 'notice') && !ev.text.startsWith('피 ')) {
-    const who = room.players[ev.seat]?.name;
-    notice = { text: who ? `${who} ${term(ev.text)}` : term(ev.text), until: Date.now() + 2500 };
-  }
   const rects = new Map();
   for (const [id, c] of nodes) if (c.isConnected) rects.set(id, c.getBoundingClientRect());
   const deckRect = $('deck').firstElementChild.getBoundingClientRect();
@@ -336,7 +332,7 @@ function render({ ev, state: s }) {
     d.append(...ids.map(cardNode));
     return d;
   }));
-  $('deck-n').textContent = t('game.deck', { n: s.deck });
+  $('deck-n').replaceChildren(t('game.deck', { n: s.deck }), ...(s.mult > 1 ? [el('b', '', t('game.mult', { n: s.mult }))] : []));
   $('deck').firstElementChild.style.visibility = s.deck ? '' : 'hidden';
 
   const myTurn = s.phase === 'play' && s.turn === s.you;
@@ -378,9 +374,23 @@ function render({ ev, state: s }) {
   prompt(s);
 }
 
+/** 고스톱은 글자 대신 자리 테두리로 차례를 보여 준다. 이 줄은 화면 낭독기에만 남기고, 남은 시간은 자리에 적는다. */
+function countdown(s) {
+  const left = Math.ceil((deadline - Date.now()) / 1000);
+  const text = deadline && left > 0 && left <= 20 && !['over', 'anim'].includes(s.phase) ? t('game.left', { n: left }) : '';
+  if (s.phase === 'seon') { const p = $('ask').querySelector('.seon-help'); if (p) p.dataset.left = text && ` ${text}`; return; }
+  const tags = seatPanels[s.turn]?.querySelector('.tags');
+  if (!tags) return;
+  let i = tags.querySelector('.left');
+  if (!text) { i?.remove(); return; }
+  if (!i) { i = el('i', 'left'); tags.append(i); }
+  if (i.textContent !== text) i.textContent = text;
+}
+
 function status() {
   if (!view || !room) return;
   const s = view;
+  if (!isCabo()) countdown(s);
   const name = room.players[s.turn]?.name ?? '';
   const mine = s.turn === s.you;
   const parts = [];
@@ -390,10 +400,10 @@ function status() {
   else if (mine) { if (s.phase !== 'anim') parts.push(t({ gostop: 'game.gostop', gukjin: 'game.gukjin', choose: 'game.choose', play: 'game.myturn' }[s.phase])); }
   else parts.push(t(s.phase === 'gostop' || s.phase === 'gukjin' ? 'game.think' : 'game.turn', { name }));
   const left = Math.ceil((deadline - Date.now()) / 1000);
-  if (deadline && left > 0 && left <= 20 && s.phase !== 'over' && s.phase !== 'anim') parts[0] += ` ${t('game.left', { n: left })}`;
+  if (isCabo() && deadline && left > 0 && left <= 20 && s.phase !== 'over' && s.phase !== 'anim') parts[0] += ` ${t('game.left', { n: left })}`;
   if (s.mult > 1) parts.push(t('game.mult', { n: s.mult }));
   if (room.watchers?.length) parts.push(t('game.watchers', { n: room.watchers.length }));
-  if (Date.now() < notice.until) parts.push(notice.text);
+  if (isCabo() && Date.now() < notice.until) parts.push(notice.text);
   const line = parts.join(' · ');
   if ($('status').textContent !== line) $('status').textContent = line;
 }

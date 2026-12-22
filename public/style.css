@@ -62,9 +62,12 @@ dialog .link{color:var(--ink)}
 #table>*{flex:none}#menu{order:var(--o-menu)}#opps{order:var(--o-opps)}#middle{order:var(--o-middle)}#mine{order:var(--o-mine)}#hand{order:var(--o-hand)}
 [data-deck=left] .board{flex-direction:row-reverse}[data-opps=col] #opps{grid-auto-flow:row}
 [data-border=false] .seat:not(.turn){border-color:transparent}
-#menu{display:flex;align-items:center;gap:8px;min-height:44px}
+#menu{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 10px;background:var(--menubar);color:var(--onmenubar);border-radius:var(--radius)}
+#table #status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@container app (max-width:460px){#cabo #status{padding-bottom:6px}}
+#deck-n b{display:block;color:var(--yellow)}.seon-help[data-left]::after{content:attr(data-left);font-weight:700}
 #status{flex:1;font-weight:700;line-height:1.25}
-.tools{display:flex;flex:none}
+.tools{display:flex;flex:none;margin-left:auto}
 .tools button{padding:6px 8px;font-size:calc(var(--fs)*0.875)}
 #opps{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
 .seat{border:2px dashed var(--stitch);border-radius:calc(var(--radius)*1.25);padding:6px 8px;position:relative;background:var(--seat)}
