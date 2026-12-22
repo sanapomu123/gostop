@@ -230,7 +230,7 @@ export class Room {
     if (!this.playing) return;
     if (!this.online.length) return; // 모두 끊기면 멈춰서 기다린다
     const p = this.players[this.game.turn];
-    const wait = animMs + (p.bot ? this.botMs : p.send ? (this.game instanceof Seon ? Math.min(this.turnMs, 20000) : this.turnMs) : this.awayMs);
+    const wait = animMs + (p.bot ? this.botMs * (this.game.phase === 'gostop' ? 3 : 1) : p.send ? (this.game instanceof Seon ? Math.min(this.turnMs, 20000) : this.turnMs) : this.awayMs);
     if (!p.bot && this.local) return; // 혼자 연습은 시간 제한 없음
     if (!p.bot) this.deadline = Date.now() + wait;
     this.timer = setTimeout(() => {

@@ -138,7 +138,7 @@ function tally({ phase, result: r, you }) {
   });
 }
 
-const WAIT = { pick: 700, seon: 2600, deal: 700, special: 600, bomb: 700, shake: 1300, go: 800, win: 1000, nagari: 1000, bonus: 600, take: 420, steal: 650 };
+const WAIT = { pick: 700, seon: 2600, deal: 700, special: 600, bomb: 700, shake: 1300, go: 800, win: 1400, nagari: 1000, bonus: 600, take: 420, steal: 650 };
 const CABO_WAIT = { cabo: 1300, fail: 2400, reveal: 3000, trade: 1100, deal: 500 };
 async function run(e) {
   running = true;
@@ -317,6 +317,7 @@ function render({ ev, state: s }) {
     status();
     return;
   }
+  deciding(ev, s);
   if (s.phase === 'seon') { view = s; status(); showSeon(s); return; }
   const rects = new Map();
   for (const [id, c] of nodes) if (c.isConnected) rects.set(id, c.getBoundingClientRect());
@@ -497,6 +498,23 @@ function showSeon(s) {
   $('ask').setAttribute('aria-live', 'polite');
 }
 
+/** 남이 고/스톱을 고르는 동안 바닥 가운데에 창을 띄우고, 스톱이면 결과가 나오기 전에 알려 준다 */
+function deciding(ev, s) {
+  const name = room.players[s.turn]?.name ?? '';
+  const stop = ev?.type === 'win' && ev.text === '스톱' && ev.seat !== s.you;
+  const wait = s.phase === 'gostop' && s.turn !== s.you;
+  const key = stop ? 'stop' : wait ? `wait${s.turn}` : '';
+  const old = $('middle').querySelector('.deciding');
+  if ((old?.dataset.key ?? '') === key) return;
+  old?.remove();
+  if (!key) return;
+  const box = el('div', `deciding${stop ? ' stop' : ''}`);
+  box.dataset.key = key;
+  box.setAttribute('role', 'status');
+  if (stop) box.append(el('p', 'who-is', name), el('p', 'won', t('game.stopped')));
+  else box.append(el('p', 'who-is', name), el('p', 'won', t('ask.score', { n: s.scores[s.turn].total + s.go[s.turn] })), el('p', 'dots', t('game.deciding')));
+  $('middle').append(box);
+}
 function prompt(s) {
   if (s.phase === 'choose' && s.pending) {
     const pick = el('div', 'pick');

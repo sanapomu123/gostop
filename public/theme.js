@@ -84,7 +84,7 @@ export const TEXT = {
   'ask.seon': '선 정하기', 'ask.seon.help': '패를 한 장 고르세요. 가장 높은 월을 고른 사람이 선이에요.', 'ask.seon.wait': '모두 고를 때까지 기다려요.', 'ask.seon.done': '가장 높은 월이 나왔어요. 곧 시작해요.', 'ask.seon.won': '{name} 선!', 'ask.seon.month': '{n}월', 'ask.seon.card': '{n}번째 패',
   'ask.one': '한 장만 내기',
   'ask.which': '어느 패를 가져올까요?', 'ask.flipped': '뒤집은 패: {card}', 'ask.played': '낸 패: {card}',
-  'ask.score': '{n}점 났어요', 'ask.go': '{n}고!', 'ask.stop': '스톱',
+  'ask.score': '{n}점 났어요', 'ask.go': '{n}고!', 'ask.stop': '스톱', 'game.deciding': '고/스톱 고르는 중', 'game.stopped': '스톱!',
   'result.win': '이겼어요!', 'result.lose': '{name} 승리', 'result.draw': '나가리', 'result.draw.help': '아무도 나지 못했어요. 다음 판은 점수가 두 배예요.',
   'result.total': '{money} (보유 {total})', 'result.practice': '연습 냥이라 내 보유 냥은 그대로예요.', 'result.short': '가진 만큼만 냈어요.', 'result.draw.go': '패 고르러 가기',
   'ask.gukjin': '국진을 무엇으로 쓸까요?', 'ask.gukjin.help': '이 판에서는 바꿀 수 없어요.', 'ask.gukjin.yeol': '열끗 {n}장째', 'ask.gukjin.pi': '쌍피 (피 {n}장)',
