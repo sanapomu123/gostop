@@ -134,11 +134,13 @@ body:not(.admin) [data-edit]{display:none}
 
 /* 창 */
 dialog{border:0;border-radius:calc(var(--radius)*1.75);padding:20px;background:var(--paper);color:var(--ink);width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 8px 0 color-mix(in srgb,var(--wool),#000 24%),0 20px 50px #0008}
+dialog:focus{outline:none}
 dialog[open]{position:fixed;inset:0;margin:auto}
 dialog::backdrop{background:#1a1c1299}
 #ask.mini[open]{inset:var(--top,20%) auto auto 50%;translate:-50% 0;margin:0;width:max-content;min-width:min(300px,calc(100vw - 24px));padding:10px 14px;text-align:center}
 #ask.mini::backdrop{background:none}
 #ask.mini h2{font-size:calc(var(--fs)*1.25);margin:0}#ask.mini p{margin:0 0 4px;font-size:calc(var(--fs)*.875)}#ask.mini .main,#ask.mini .second,#ask.mini .plain{font-size:calc(var(--fs)*1);min-height:44px;padding:6px 12px}#ask.mini .link{min-height:36px;padding:2px 12px}
+#ask.mini .won{font-size:calc(var(--fs)*1.0625);font-weight:700;margin:4px 0 8px}
 #ask.mini .pick{margin:4px 0 0;--w:58px}
 #ask .row.even{align-items:stretch}#ask .row.even>*{flex:1 1 0;min-height:48px;font-family:inherit;font-weight:700}
 .gukjin{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:8px;text-align:left;--w:40px}

@@ -175,7 +175,11 @@ function goHome(msg) {
 }
 
 // 꾸미는 중에는 창이 떠 있어도 편집기를 쓸 수 있어야 한다
-const openDialog = (d) => { if (document.body.classList.contains('editing')) d.show(); else d.showModal(); };
+function openDialog(d) {
+  if (document.body.classList.contains('editing')) d.show(); else d.showModal();
+  // 브라우저가 첫 버튼을 골라 두면 노란 테두리가 생겨 추천처럼 보인다. 창 자체를 고른 상태로 둔다
+  if (document.activeElement?.matches('dialog button')) { d.tabIndex = -1; d.focus(); }
+}
 function closeAll() { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); askKey = ''; }
 
 let toastTimer;
@@ -409,9 +413,8 @@ function tapCard(id) {
   ask(`opt${id}`, [
     el('h2', '', t(bomb ? 'ask.bomb' : 'ask.shake')),
     el('p', '', t(bomb ? (two ? 'ask.bomb2.help' : 'ask.bomb.help') : 'ask.shake.help')),
-    row(button('plain', t('ask.one'), () => { closeAll(); act({ type: 'play', card: id }); }),
+    evenRow(button('plain', t('ask.one'), () => { closeAll(); act({ type: 'play', card: id }); }),
       button('main', t(bomb ? 'ask.bomb.yes' : 'ask.shake.yes'), () => { closeAll(); act({ type: 'play', card: id, mode: opt }); })),
-    button('link', t('ask.cancel'), closeAll),
   ], true);
 }
 
@@ -426,6 +429,11 @@ function ask(key, content, cancel) {
   d.replaceChildren(...content);
   d.classList.toggle('mini', !/^(over|seon)/.test(key));
   d.oncancel = (e) => { if (cancel) askKey = ''; else e.preventDefault(); };
+  // 잘못 누른 패는 창 바깥을 누르면 무를 수 있다
+  d.onclick = (e) => {
+    const b = d.getBoundingClientRect();
+    if (cancel && e.target === d && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom)) closeAll();
+  };
   if (!d.open) openDialog(d);
   place();
 }
@@ -504,10 +512,9 @@ function prompt(s) {
       evenRow(button('second', t('ask.gukjin.yeol', { n: mine.filter((id) => CARDS[id].k === 'yeol').length + 1 }), pick('yeol')),
         button('main', t('ask.gukjin.pi', { n: mine.reduce((n, id) => n + CARDS[id].v, 2) }), pick('pi')))]);
   } else if (s.phase === 'gostop' && s.turn === s.you) {
-    const sc = s.scores[s.you];
     ask(`gostop${s.go[s.you]}`, [
-      el('h2', '', t('ask.score', { n: sc.total + s.go[s.you] })),
-      el('p', '', [...sc.parts, ...(s.go[s.you] ? [[`${s.go[s.you]}고`, s.go[s.you]]] : [])].map(([n, p]) => `${term(n)} ${t('game.points', { n: p })}`).join(', ')),
+      el('h2', '', t('game.gostop')),
+      el('p', 'won', t('ask.score', { n: s.scores[s.you].total + s.go[s.you] })),
       evenRow(button('second', t('ask.go', { n: s.go[s.you] + 1 }), () => { closeAll(); act({ type: 'go' }); }),
         button('main', t('ask.stop'), () => { closeAll(); act({ type: 'stop' }); })),
     ]);
