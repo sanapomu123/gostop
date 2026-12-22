@@ -9,3 +9,5 @@ services:
     envVars:
       - key: ADMIN_PASSWORD
         generateValue: true
+      - key: SITE_PASSWORD
+        sync: false

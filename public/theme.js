@@ -61,7 +61,7 @@ export const LAYOUT = {
 
 export const GROUPS = {
   home: '첫 화면', lobby: '대기실', game: '게임판', ask: '선택 창', result: '결과 창',
-  chat: '한마디', profile: '프로필', draw: '그림판', avatar: '아바타 이름', quit: '나가기 창', admin: '관리자 로그인', term: '화투 용어', msg: '안내 메시지', rules: '규칙',
+  chat: '한마디', profile: '프로필', draw: '그림판', avatar: '아바타 이름', quit: '나가기 창', pass: '입장 비밀번호', admin: '관리자 로그인', term: '화투 용어', msg: '안내 메시지', rules: '규칙',
 };
 
 // 화면에 따라 바뀌는 문구. 고정 문구는 index.html 의 data-t 에서 읽어 더한다.
@@ -96,6 +96,7 @@ export const TEXT = {
   'draw.undo': '되돌리기', 'draw.redo': '다시 하기', 'draw.clear': '모두 지우기', 'draw.color': '색', 'draw.base': '밑그림 가져오기', 'draw.save': '저장', 'draw.cancel': '취소', 'draw.cancel.sure': '저장 안 하고 닫기',
   'draw.empty': '한 칸이라도 그려 주세요.', 'draw.max': '그림은 {n}장까지 보관해요. 안 쓰는 그림을 지워 주세요.',
   'avatar.1': '호랑이', 'avatar.2': '고양이', 'avatar.3': '멧돼지', 'avatar.4': '두꺼비', 'avatar.5': '할머니', 'avatar.6': '선비', 'avatar.7': '도깨비', 'avatar.8': '팔광', 'avatar.9': '매화', 'avatar.10': '학',
+  'pass.wrong': '입장 비밀번호가 달라요.', 'msg.passmany': '너무 여러 번 틀렸어요. 1분 뒤 다시 해 주세요.',
   'admin.hello': '관리자로 로그인했어요. ‘꾸미기’를 쓸 수 있어요.', 'admin.wrong': '비밀번호가 달라요.', 'admin.many': '너무 여러 번 틀렸어요. 1분 뒤 다시 해 주세요.',
   'quit.solo': '이번 판은 저장되지 않아요.', 'quit.online': '남은 판은 봇이 이어서 쳐요.',
   'msg.again': '다시 연결됐어요.', 'msg.noserver': '서버에 연결하지 못했어요.', 'msg.retry': '연결이 끊겨 다시 잇는 중이에요…',

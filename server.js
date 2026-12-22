@@ -15,10 +15,22 @@ const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ';
 
 // 꾸미기를 모두에게 적용할 때 쓰는 비밀번호. 정하지 않으면 켤 때마다 새로 만들어 로그에 보여준다.
 const PASSWORD = process.env.ADMIN_PASSWORD || randomBytes(5).toString('hex');
+// 정하면 이 비밀번호를 아는 사람만 방을 만들고 들어올 수 있다.
+const SITE_PASSWORD = (process.env.SITE_PASSWORD || '').trim();
 const THEME_FILE = process.env.THEME_FILE || path.join(PUBLIC, 'theme.json');
 const hash = (s) => createHash('sha256').update(s).digest();
 let fails = 0;
-setInterval(() => { fails = 0; }, 60000).unref();
+let siteFails = 0;
+setInterval(() => { fails = 0; siteFails = 0; }, 60000).unref();
+
+/** 입장할 수 있으면 '', 아니면 화면에 보낼 이유 */
+function siteRefuse(given) {
+  if (!SITE_PASSWORD) return '';
+  if (siteFails >= 60) return 'passmany';
+  if (typeof given === 'string' && timingSafeEqual(hash(given.trim()), hash(SITE_PASSWORD))) return '';
+  if (given) siteFails++;
+  return 'pass';
+}
 
 /** 비밀번호가 맞으면 0, 아니면 보낼 상태 코드 */
 function refuse(req) {
@@ -63,7 +75,7 @@ const server = http.createServer(async (req, res) => {
   if (!type || (file !== THEME_FILE && !file.startsWith(PUBLIC + path.sep))) { res.writeHead(404).end('Not found'); return; }
   try {
     const body = await readFile(file);
-    res.writeHead(200, { 'content-type': type, 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' });
+    res.writeHead(200, { 'content-type': type, 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex, nofollow' });
     res.end(body);
   } catch { res.writeHead(404).end('Not found'); }
 });
@@ -100,7 +112,11 @@ wss.on('connection', (ws) => {
 
     if (msg.t === 'create' || msg.t === 'join') {
       if (room) return;
-      const r = msg.t === 'create' ? createRoom() : rooms.get(String(msg.code).toUpperCase());
+      const old = msg.t === 'join' ? rooms.get(String(msg.code).toUpperCase()) : null;
+      // 이미 자리가 있는 사람의 재접속은 비밀번호를 다시 묻지 않는다
+      const no = typeof msg.token === 'string' && old?.find(msg.token) ? '' : siteRefuse(msg.pass);
+      if (no) { send({ t: 'error', code: no }); return; }
+      const r = msg.t === 'create' ? createRoom() : old;
       if (!r) { send({ t: 'error', code: msg.t === 'create' ? 'busy' : 'noroom' }); return; }
       // 입장 확인(token)이 첫 상태보다 먼저 도착하도록 잠시 모아 둔다.
       const early = [];

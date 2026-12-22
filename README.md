@@ -32,6 +32,7 @@ WebSocket을 지원하는 Node 호스팅이면 됩니다.
 
 | 환경 변수 | 뜻 |
 | --- | --- |
+| `SITE_PASSWORD` | 입장 비밀번호. 정하면 아는 사람만 방을 만들고 들어올 수 있음 |
 | `ADMIN_PASSWORD` | 관리자 비밀번호. 없으면 켤 때마다 새로 만들어 로그에 표시 |
 | `THEME_FILE` | 꾸미기 저장 위치 (기본 `public/theme.json`) |
 

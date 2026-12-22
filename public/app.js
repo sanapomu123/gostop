@@ -35,6 +35,7 @@ let epoch = 0;
 
 // ---------- 연결 ----------
 function online(first) {
+  first.pass = saved.get('pass') || '';
   let ws, tries = 0, closed = false, joined = null;
   const my = {
     send: (o) => { if (ws?.readyState === 1) ws.send(JSON.stringify(o)); },
@@ -43,7 +44,7 @@ function online(first) {
   const open = () => {
     ws = new WebSocket(new URL('ws', location.href.split('#')[0]).href.replace(/^http/, 'ws'));
     ws.onopen = () => {
-      my.send(joined ? { t: 'join', code: joined.code, token: joined.token, force: true, ...card() } : first);
+      my.send(joined ? { t: 'join', code: joined.code, token: joined.token, force: true, pass: first.pass, ...card() } : first);
     };
     ws.onmessage = (e) => {
       const m = JSON.parse(e.data);
@@ -56,7 +57,7 @@ function online(first) {
         history.replaceState(null, '', `#${m.code}`);
         return;
       }
-      if (m.t === 'error') { closed = true; ws.close(); if (link === my) goHome(t(`msg.${m.code}`)); return; }
+      if (m.t === 'error') { closed = true; ws.close(); if (link === my) { if (m.code === 'pass') askPass(first); else goHome(t(`msg.${m.code}`)); } return; }
       if (link === my) receive(m);
     };
     ws.onclose = () => {
@@ -71,6 +72,23 @@ function online(first) {
 }
 
 let soloId = ''; // 전적에 셀 연습판. 꾸미기 미리보기는 세지 않는다
+/** 입장 비밀번호를 묻고, 하려던 입장을 이어서 한다 */
+let waiting = null;
+function askPass(first) {
+  goHome(first.pass ? t('pass.wrong') : '');
+  saved.del('pass');
+  if (first.code) $('code').value = first.code;
+  waiting = first;
+  $('pass-pw').value = '';
+  openDialog($('pass'));
+}
+$('pass-form').onsubmit = (e) => {
+  e.preventDefault();
+  saved.set('pass', $('pass-pw').value.trim());
+  $('pass').close();
+  online(waiting);
+};
+
 function solo(n, count = true) {
   soloId = count ? `solo${Date.now()}` : '';
   const r = new Room('', { local: true });

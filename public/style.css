@@ -100,7 +100,7 @@ dialog .link{color:var(--ink)}
 @container app (max-width:460px){#menu{flex-wrap:wrap;gap:0 8px}#status{flex:1 0 100%;order:2;min-height:calc(var(--fs)*1.4)}.tools{flex:1;justify-content:space-between}.tools button{padding:6px 4px}}
 
 body:not(.admin) [data-edit]{display:none}
-#admin-form{display:grid;gap:10px}
+#admin-form,#pass-form{display:grid;gap:10px}
 
 /* 창 */
 dialog{border:0;border-radius:calc(var(--radius)*1.75);padding:20px;background:var(--paper);color:var(--ink);width:min(440px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 8px 0 color-mix(in srgb,var(--wool),#000 24%),0 20px 50px #0008}
