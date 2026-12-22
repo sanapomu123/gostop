@@ -9,7 +9,7 @@ const btn = (text, onclick, className = 'plain') => el('button', { type: 'button
 const MAX_DRAWINGS = 8;
 
 export const me = { name: '', bio: '', avatar: PRESETS[0], drawings: [], online: { ...EMPTY_STATS }, solo: { ...EMPTY_STATS }, last: [] };
-let hooks; // { saved, toast, openDialog, onChange }
+let hooks; // { saved, toast, openDialog, onChange, inGame }
 
 export function loadProfile(h) {
   hooks = h;
@@ -69,12 +69,14 @@ export function showCard(p) {
     el('div', { className: 'p-head' }, avatarImg(p.avatar, 'avatar big-avatar'), el('div', {}, el('h2', { textContent: p.name }), el('p', { textContent: p.bio || '' }))),
   ];
   if (p.bot) kids.push(el('p', { textContent: t('profile.bot') }));
-  else kids.push(statsTable([['profile.online', p.stats]]));
+  else kids.push(statsTable(p.solo ? [['profile.online', p.stats], ['profile.solo', p.solo]] : [['profile.online', p.stats]]));
   d.replaceChildren(...kids, btn(t('profile.close'), () => d.close(), 'main'));
   if (!d.open) hooks.openDialog(d);
 }
 
 export function openProfile() {
+  // 게임 중에는 고칠 수 없고 아바타·이름·전적만 본다
+  if (hooks.inGame()) { showCard({ name: me.name || t('game.guest'), avatar: me.avatar, stats: me.online, solo: me.solo }); return; }
   const d = $('profile');
   const name = el('input', { id: 'p-name', maxLength: 10, value: me.name, autocomplete: 'nickname' });
   const bio = el('input', { id: 'p-bio', maxLength: 30, value: me.bio, placeholder: t('profile.bio.hint') });

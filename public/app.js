@@ -263,7 +263,7 @@ function render({ ev, state: s }) {
   const deckRect = $('deck').firstElementChild.getBoundingClientRect();
   const from = ev?.seat !== undefined && seatPanels[ev.seat]?.isConnected ? seatPanels[ev.seat].getBoundingClientRect() : null;
   const focused = document.activeElement;
-  if (ev?.type === 'deal') { slots.fill(0); if (askKey) closeAll(); }
+  if (ev?.type === 'deal') { slots.fill(0); if (askKey) closeAll(); $('profile').close(); }
   view = s;
 
   $('table').classList.toggle('three', s.n === 3);
@@ -609,7 +609,7 @@ collectText();
 paintAdmin();
 const theme = draft() ?? await siteTheme();
 setTheme(theme);
-loadProfile({ saved, toast, openDialog, onChange: profileChanged });
+loadProfile({ saved, toast, openDialog, onChange: profileChanged, inGame: () => !$('table').hidden });
 refresh();
 if (!HAS_SERVER) {
   document.body.classList.add('no-server');
