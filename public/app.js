@@ -35,7 +35,6 @@ let link = null; // { send, close }
 let view = null; // 지금 화면에 그려진 상태
 let queue = [];
 let running = false;
-let deadline = 0;
 let epoch = 0;
 
 // ---------- 연결 ----------
@@ -121,7 +120,6 @@ function receive(m) {
   room = m.room;
   nameBots();
   document.body.classList.toggle('watching', watching());
-  deadline = room.left ? Date.now() + room.left : 0;
   if (!m.frames.length) { epoch++; queue = []; running = false; view = null; showLobby(); return; }
   tally(m.frames.at(-1).state);
   show(isCabo() ? 'cabo' : 'table');
@@ -374,23 +372,10 @@ function render({ ev, state: s }) {
   prompt(s);
 }
 
-/** 고스톱은 글자 대신 자리 테두리로 차례를 보여 준다. 이 줄은 화면 낭독기에만 남기고, 남은 시간은 자리에 적는다. */
-function countdown(s) {
-  const left = Math.ceil((deadline - Date.now()) / 1000);
-  const text = deadline && left > 0 && left <= 20 && !['over', 'anim'].includes(s.phase) ? t('game.left', { n: left }) : '';
-  if (s.phase === 'seon') { const p = $('ask').querySelector('.seon-help'); if (p) p.dataset.left = text && ` ${text}`; return; }
-  const tags = seatPanels[s.turn]?.querySelector('.tags');
-  if (!tags) return;
-  let i = tags.querySelector('.left');
-  if (!text) { i?.remove(); return; }
-  if (!i) { i = el('i', 'left'); tags.append(i); }
-  if (i.textContent !== text) i.textContent = text;
-}
-
+/** 차례는 글자 대신 자리 테두리로 보여 준다. 메뉴 줄의 문구는 화면 낭독기에만 남긴다. */
 function status() {
   if (!view || !room) return;
   const s = view;
-  if (!isCabo()) countdown(s);
   const name = room.players[s.turn]?.name ?? '';
   const mine = s.turn === s.you;
   const parts = [];
@@ -399,8 +384,6 @@ function status() {
   else if (s.phase === 'over') parts.push(t('game.over'));
   else if (mine) { if (s.phase !== 'anim') parts.push(t({ gostop: 'game.gostop', gukjin: 'game.gukjin', choose: 'game.choose', play: 'game.myturn' }[s.phase])); }
   else parts.push(t(s.phase === 'gostop' || s.phase === 'gukjin' ? 'game.think' : 'game.turn', { name }));
-  const left = Math.ceil((deadline - Date.now()) / 1000);
-  if (isCabo() && deadline && left > 0 && left <= 20 && s.phase !== 'over' && s.phase !== 'anim') parts[0] += ` ${t('game.left', { n: left })}`;
   if (s.mult > 1) parts.push(t('game.mult', { n: s.mult }));
   if (room.watchers?.length) parts.push(t('game.watchers', { n: room.watchers.length }));
   if (isCabo() && Date.now() < notice.until) parts.push(notice.text);

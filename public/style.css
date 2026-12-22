@@ -63,10 +63,8 @@ dialog .link{color:var(--ink)}
 [data-deck=left] .board{flex-direction:row-reverse}[data-opps=col] #opps{grid-auto-flow:row}
 [data-border=false] .seat:not(.turn){border-color:transparent}
 #menu{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 10px;background:var(--menubar);color:var(--onmenubar);border-radius:var(--radius)}
-#table #status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@container app (max-width:460px){#cabo #status{padding-bottom:6px}}
-#deck-n b{display:block;color:var(--yellow)}.seon-help[data-left]::after{content:attr(data-left);font-weight:700}
-#status{flex:1;font-weight:700;line-height:1.25}
+#status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#deck-n b{display:block;color:var(--yellow)}
 .tools{display:flex;flex:none;margin-left:auto}
 .tools button{padding:6px 8px;font-size:calc(var(--fs)*0.875)}
 #opps{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
@@ -90,12 +88,13 @@ dialog .link{color:var(--ink)}
 .bubble{position:fixed;z-index:30;background:var(--paper);color:var(--ink);padding:6px 12px;border-radius:12px 12px 12px 2px;font-weight:600;max-width:min(320px,80vw);overflow-wrap:anywhere;box-shadow:0 2px 6px #0006}
 #table>#middle{position:relative;container-type:size;flex:1 0 150px}
 .board{height:100%;display:flex;align-items:center;justify-content:center;gap:12px;--w:calc(min(9.4cqw,26cqh,104px)*var(--floor-k))}
-#floor{display:grid;grid-template:repeat(2,calc(var(--w)*1.562))/repeat(6,calc(var(--w)*1.4));gap:6px 4px;justify-items:center}
+/* 바닥 패 사이 틈은 패 크기를 따라가고, 자리가 모자라면 줄어든다 */
+#floor{--rows:2;--cols:6;display:grid;grid-template:repeat(var(--rows),calc(var(--w)*1.562))/repeat(var(--cols),clamp(var(--w)*1.4,(100cqw - var(--w) - 40px)/var(--cols),var(--w)*1.55));gap:clamp(6px,(100cqh - var(--w)*1.562*var(--rows) - 8px)/(var(--rows) - 1),var(--w)*.28) 4px;justify-items:center}
 .slot{display:flex;height:calc(var(--w)*1.562)}
 .slot .card+.card{margin-left:calc(var(--w)*-.62)}
 .slot.ppeok .card+.card{margin-left:calc(var(--w)*-.8)}
 #deck{flex:none;text-align:center;font-size:calc(var(--fs)*0.875)}
-@container (max-aspect-ratio:19/10){.board{--w:calc(min(13cqw,18.4cqh,104px)*var(--floor-k));gap:8px}#floor{grid-template:repeat(3,calc(var(--w)*1.562))/repeat(4,calc(var(--w)*1.4))}}
+@container (max-aspect-ratio:19/10){.board{--w:calc(min(13cqw,18.4cqh,104px)*var(--floor-k));gap:8px}#floor{--rows:3;--cols:4}}
 #deck .card{box-shadow:2px 2px 0 color-mix(in srgb,var(--back),#000 40%),4px 4px 0 color-mix(in srgb,var(--back),#000 20%),6px 6px 5px #0006;margin-bottom:8px}
 #hand{display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:var(--gap);min-height:calc(var(--w)*1.562);padding-top:8px}
 #hand .card{transition:translate .12s}
@@ -104,7 +103,7 @@ dialog .link{color:var(--ink)}
 @media(hover:hover){#hand.on .card:hover{translate:0 -10px}}
 .flip-btn{width:var(--w);aspect-ratio:114/178;min-height:0;border:2px dashed var(--yellow);color:var(--yellow);padding:2px;font-weight:700;line-height:1.2;font-size:calc(var(--fs)*0.875)}
 @container app (max-width:640px){#hand{width:100%;max-width:calc(var(--w)*5 + var(--gap)*4 + 6px);align-self:center;--w:min(calc(clamp(44px,min(16cqw,8.2cqh),82px)*var(--hand-k)),calc((100cqw - 26px - var(--gap)*4)/5))}#hand .card,#hand .flip-btn{width:var(--w)}}
-@container app (max-width:460px){#menu{flex-wrap:wrap;gap:0 8px}#status{flex:1 0 100%;order:2;min-height:calc(var(--fs)*1.4)}.tools{flex:1;justify-content:space-between}.tools button{padding:6px 4px}}
+@container app (max-width:460px){#menu{flex-wrap:wrap;gap:0 8px}.tools{flex:1;justify-content:space-between}.tools button{padding:6px 4px}}
 
 @container app (max-width:640px) and (max-height:719px){.three #hand{max-width:none;--w:calc((100cqw - 26px - var(--gap)*6)/7)}}
 /* 카보 */

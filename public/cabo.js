@@ -167,7 +167,7 @@ export function createCabo(hooks) {
 
   const SAYS = { cabo: 'cabo', fail: 'fail', trade: 'trade', spy: 'spy', peek: 'peek', take: 'take', draw: 'draw', discard: 'discard', swap: 'swap', begin: 'begin', reveal: 'reveal' };
   return {
-    /** 한 장면을 그린다. 메뉴 줄에 잠깐 띄울 말을 돌려준다. */
+    /** 한 장면을 그린다. 화면 낭독기에 알릴 말을 돌려준다. */
     render({ ev, state }) {
       if (ev?.type === 'deal') { hooks.closeAll(); nodes.clear(); }
       s = state;

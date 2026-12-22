@@ -77,7 +77,7 @@ export const TEXT = {
   'game.off': '연결 끊김', 'game.points': '{n}점', 'game.pi': '피 {n}', 'game.count': '손패 {n}', 'game.deck': '{n}장', 'game.money': '{n}냥',
   'game.go': '{n}고', 'game.ppeok': '{n}뻑', 'game.pass': '뒤집기만 ({n})',
   'game.myturn': '내 차례예요', 'game.turn': '{name} 차례', 'game.gostop': '고 할까요, 스톱 할까요?', 'game.choose': '가져올 패를 고르세요',
-  'game.think': '{name}: 고민 중', 'game.over': '판이 끝났어요', 'game.left': '({n}초)', 'game.mult': '이번 판 ×{n}',
+  'game.think': '{name}: 고민 중', 'game.over': '판이 끝났어요', 'game.mult': '이번 판 ×{n}',
   'game.soundon': '소리 켬', 'game.soundoff': '소리 끔', 'game.guest': '나', 'game.bot1': '봇 순이', 'game.bot2': '봇 돌이', 'game.bot3': '봇 영감',
   'ask.bomb': '폭탄을 던질까요?', 'ask.bomb.help': '세 장을 한꺼번에 내고 바닥 패까지 가져와요. 점수 ×2, 상대 피 한 장, 뒤집기만 하는 차례 두 번.', 'ask.bomb2.help': '두 장을 한꺼번에 내고 바닥의 두 장까지 가져와요. 점수 ×2, 상대 피 한 장, 뒤집기만 하는 차례 한 번.', 'ask.bomb.yes': '폭탄',
   'ask.shake': '흔들고 낼까요?', 'ask.shake.help': '같은 달 세 장을 모두에게 보여주면 이겼을 때 점수가 ×2가 돼요.', 'ask.shake.yes': '흔들기',
