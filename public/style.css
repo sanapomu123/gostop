@@ -147,7 +147,12 @@ dialog::backdrop{background:#1a1c1299}
 #ask .decide .row{gap:12px}#ask.mini .decide .row>*{min-height:56px;font-size:calc(var(--fs)*1.25)}
 @keyframes won{from{scale:.5;opacity:0}}
 @media(max-height:480px){.decide{padding:2px 4px}#ask.mini .decide .won{font-size:calc(var(--fs)*1.75);margin-bottom:2px}#ask.mini .decide h2{margin-bottom:8px}#ask.mini .decide .row>*{min-height:44px}}
-#ask.mini .pick{margin:4px 0 0;--w:58px}
+/* 흔들기·폭탄, 패 고르기 */
+.roomy{padding:12px 8px 10px;max-width:320px;margin:auto;text-wrap:balance}
+#ask.mini .roomy h2{font-size:calc(var(--fs)*1.375)}#ask.mini .roomy p{margin:8px 0 0}.roomy p:empty{display:none}
+#ask .roomy .row{gap:12px;margin-top:20px}#ask .roomy .row.even>*{min-height:54px}
+#ask.mini .pick{margin:18px 0 0;gap:22px;--w:68px}
+@media(max-height:480px){.roomy{padding:2px 4px;max-width:none}#ask.mini .roomy p{margin-top:2px}#ask .roomy .row{margin-top:8px}#ask .roomy .row.even>*{min-height:44px}#ask.mini .pick{margin-top:6px;--w:44px}}
 #ask .row.even{align-items:stretch}#ask .row.even>*{flex:1 1 0;min-height:48px;font-family:inherit;font-weight:700}
 .gukjin{display:flex;align-items:center;justify-content:center;gap:18px;padding:12px 8px 0;margin-bottom:20px;text-align:left;--w:52px}
 #ask.mini .gukjin h2{margin-bottom:6px}#ask.mini .gukjin p{margin:0}

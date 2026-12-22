@@ -68,9 +68,8 @@ test('정산: 가진 만큼만 내고 냥의 합은 그대로', () => {
   assert.equal(paid.length, 2);
   r.handle(r.host, { t: 'start' });
   assert.equal(r.game, null); // 냥이 모자라면 시작하지 않는다
-  a.money = 1000;
-  r.handle(r.host, { t: 'start' });
-  assert.ok(r.game);
+  // 패를 받자마자 총통으로 끝나면 '도중'이 없으니 다시 나눈다
+  do { a.money = 1000; b.money = 11500; r.handle(r.host, { t: 'start' }); assert.ok(r.game); } while (!r.playing);
   // 도중에 나가도 정산은 나간 사람 몫, 다음 판부터는 봇의 냥
   const seat = r.players.findIndex((p) => p.acct === a);
   r.leave(r.players[seat].token);

@@ -410,16 +410,17 @@ function tapCard(id) {
   if (!opt) { act({ type: 'play', card: id }); return; }
   const bomb = opt === 'bomb';
   const two = s.hand.filter((x) => CARDS[x].m === CARDS[id].m).length === 2;
-  ask(`opt${id}`, [
+  ask(`opt${id}`, [roomy(
     el('h2', '', t(bomb ? 'ask.bomb' : 'ask.shake')),
     el('p', '', t(bomb ? (two ? 'ask.bomb2.help' : 'ask.bomb.help') : 'ask.shake.help')),
     evenRow(button('plain', t('ask.one'), () => { closeAll(); act({ type: 'play', card: id }); }),
       button('main', t(bomb ? 'ask.bomb.yes' : 'ask.shake.yes'), () => { closeAll(); act({ type: 'play', card: id, mode: opt }); })),
-  ], true);
+  )], true);
 }
 
 const row = (...c) => { const r = el('div', 'row'); r.append(...c); return r; };
 const evenRow = (...c) => { const r = row(...c); r.classList.add('even'); return r; }; // 두 선택지를 같은 크기로
+const roomy = (...c) => { const r = el('div', 'roomy'); r.append(...c); return r; };
 
 let askKey = '';
 function ask(key, content, cancel) {
@@ -498,7 +499,7 @@ function prompt(s) {
       b.setAttribute('aria-label', cardName(id));
       return b;
     }));
-    ask(`choose${s.pending.card}`, [el('h2', '', t('ask.which')), el('p', '', t(s.pending.from === 'flip' ? 'ask.flipped' : 'ask.played', { card: cardName(s.pending.card) })), pick]);
+    ask(`choose${s.pending.card}`, [roomy(el('h2', '', t('ask.which')), el('p', '', t(s.pending.from === 'flip' ? 'ask.flipped' : 'ask.played', { card: cardName(s.pending.card) })), pick)]);
   } else if (s.phase === 'gukjin' && s.turn === s.you) {
     const mine = s.caps[s.you].filter((id) => id !== GUKJIN);
     const pick = (as) => () => { closeAll(); act({ type: 'gukjin', as }); };
