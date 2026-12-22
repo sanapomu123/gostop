@@ -312,7 +312,8 @@ function render({ ev, state: s }) {
   for (const [id, c] of nodes) if (c.isConnected) rects.set(id, c.getBoundingClientRect());
   const deckRect = $('deck').firstElementChild.getBoundingClientRect();
   const from = ev?.seat !== undefined && seatPanels[ev.seat]?.isConnected ? seatPanels[ev.seat].getBoundingClientRect() : null;
-  const focused = document.activeElement;
+  // 키보드로 고르던 패만 표시를 이어 간다. 손을 떠난 패까지 따라가면 먹은 패에 노란 테두리가 남는다
+  const focused = document.activeElement?.matches('#hand .card:focus-visible') ? document.activeElement : null;
   if (ev?.type === 'deal') { slots.fill(0); if (askKey) closeAll(); $('profile').close(); }
   const before = view?.phase === 'seon' ? null : view;
   view = s;
@@ -348,7 +349,7 @@ function render({ ev, state: s }) {
   $('hand').classList.toggle('on', myTurn);
   holdHand();
   for (const [id, c] of nodes) c.tabIndex = myTurn && s.hand.includes(id) ? 0 : -1;
-  if (focused?.isConnected && focused !== document.activeElement && focused.classList.contains('card')) focused.focus({ preventScroll: true });
+  if (focused && $('hand').contains(focused)) focused.focus({ preventScroll: true });
 
   // 움직인 카드는 이전 자리에서 미끄러져 온다
   if (!still.matches && !document.hidden) {
