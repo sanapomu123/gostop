@@ -376,6 +376,7 @@ function render({ ev, state: s }) {
   }
 
   warn([...alarms(s.caps), ...made(s.caps).map((k) => `${k}:made`)], !before || ev?.type === 'deal');
+  if (ev?.type === 'go' && ev.seat !== s.you && get('layout', 'alarm')) popup(ev.seat, 'go', 'rainbow', t('game.gopop', { n: s.go[ev.seat] }));
   if (ev?.type === 'shake') {
     toast(t('msg.shake', { name: room.players[ev.seat]?.name, cards: ev.cards.map(cardName).join(', ') }));
   }
@@ -573,14 +574,32 @@ function dodge() {
   const d = $('ask');
   if (!d.open || !d.classList.contains('mini')) return;
   const box = d.getBoundingClientRect();
-  let n = 0;
+  let up = 0;
   for (const b of document.querySelectorAll('.alarm')) {
     const r = b.getBoundingClientRect();
     if (r.bottom <= box.top || r.top >= box.bottom || r.right <= box.left || r.left >= box.right) continue;
-    b.style.top = `${Math.max(4, box.top - 40 - n++ * 40)}px`;
+    up += b.offsetHeight + 4;
+    b.style.top = `${Math.max(4, box.top - up)}px`;
     b.style.animation = 'none';
     if (b.matches(':popover-open')) { b.hidePopover(); b.showPopover(); }
   }
+}
+/** 그 사람 자리 옆(바닥 쪽)에 잠깐 띄우는 알림. 같은 종류가 떠 있으면 바꿔 단다 */
+function popup(seat, kind, cls, text) {
+  document.querySelectorAll(`.alarm[data-kind="${kind}"]`).forEach((x) => x.remove());
+  const off = [...document.querySelectorAll(`.alarm[data-seat="${seat}"]`)].reduce((h, x) => h + x.offsetHeight + 4, 4);
+  const b = el('div', `alarm ${cls}`, text);
+  b.dataset.seat = seat;
+  b.dataset.kind = kind;
+  b.setAttribute('role', 'status');
+  b.popover = 'manual'; // 선택 창보다 위에 그릴 수 있게
+  document.body.append(b);
+  b.showPopover?.();
+  const r = seatPanels[seat].getBoundingClientRect();
+  const down = r.top < $('middle').getBoundingClientRect().top;
+  b.style.top = `${down ? r.bottom + off : r.top - off - b.offsetHeight}px`;
+  b.style.left = `${Math.max(6, Math.min(innerWidth - b.offsetWidth - 6, r.left + (r.width - b.offsetWidth) / 2))}px`;
+  setTimeout(() => b.remove(), 2800);
 }
 let warned = [];
 /** 청단·홍단·초단·고도리 두 장을 모은 순간 그 사람 자리 옆에 잠깐 알린다. quiet: 이미 모여 있던 것은 알리지 않는다 */
@@ -589,20 +608,7 @@ function warn(now, quiet) {
   warned = now;
   for (const k of fresh) {
     const [seat, kind, done] = k.split(':');
-    document.querySelectorAll(`.alarm[data-kind="${kind}"]`).forEach((x) => x.remove()); // 달성하면 비상은 내린다
-    const i = document.querySelectorAll(`.alarm[data-seat="${seat}"]`).length;
-    const b = el('div', `alarm${done ? ' made' : ''}`, done ? t(`game.made.${kind}`) : t('game.alarm', { kind: term(kind) }));
-    b.dataset.seat = seat;
-    b.dataset.kind = kind;
-    b.setAttribute('role', 'status');
-    b.popover = 'manual'; // 선택 창보다 위에 그릴 수 있게
-    document.body.append(b);
-    b.showPopover?.();
-    const r = seatPanels[seat].getBoundingClientRect();
-    const down = r.top < $('middle').getBoundingClientRect().top; // 바닥 쪽으로 띄운다
-    b.style.top = `${down ? r.bottom + 4 + i * 40 : r.top - 40 - i * 40}px`;
-    b.style.left = `${Math.max(6, Math.min(innerWidth - b.offsetWidth - 6, r.left + (r.width - b.offsetWidth) / 2))}px`;
-    setTimeout(() => b.remove(), 2800);
+    popup(seat, kind, done ? 'made' : '', done ? t(`game.made.${kind}`) : t('game.alarm', { kind: term(kind) }));
   }
   dodge();
   if (fresh.length) sound('bonus');
