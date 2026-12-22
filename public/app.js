@@ -277,8 +277,8 @@ function seatPanel(s, i) {
   if (s.ppeoks[i]) tags.append(el('i', '', t('game.ppeok', { n: s.ppeoks[i] })));
   for (const b of baksNow(s, i)) tags.append(el('i', '', term(b)));
   if (!p.on) tags.append(el('i', '', t('game.off')));
-  who.append(tags);
   if (get('layout', 'shownet')) who.append(el('span', 'net', t('game.have', { n: have(p.total) })));
+  if (tags.childElementCount) who.append(tags); // 꼬리표는 늘 이름 아랫줄
   const caps = el('div', 'caps');
   for (const k in GROUP) {
     const ids = s.caps[i].filter((id) => (id === GUKJIN && s.gukjin === 'pi' ? 'pi' : CARDS[id].k) === k);
