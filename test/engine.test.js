@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Game, CARDS, score, botAction, alarms } from '../public/shared/engine.js';
+import { Game, CARDS, score, botAction, alarms, made } from '../public/shared/engine.js';
 
 const rngOf = (seed) => () => {
   seed = (seed + 0x6d2b79f5) | 0;
@@ -155,5 +155,7 @@ test('비상: 두 장을 모았고 나머지 한 장이 남아 있을 때만', (
     assert.deepEqual(alarms([[], [], [b, c]]), [`2:${name}`]);
     assert.deepEqual(alarms([[a, b], [c]]), []); // 남이 한 장을 먹어 완성할 수 없다
     assert.deepEqual(alarms([[a, b, c], []]), []);
+    assert.deepEqual(made([[a, b], [c]]), []);
+    assert.deepEqual(made([[], [a, b, c]]), [`1:${name}`]);
   }
 });

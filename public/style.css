@@ -162,7 +162,8 @@ td.num{text-align:right;white-space:nowrap;font-weight:700}
 #view label{font-weight:600}#view input{padding:0;border:0;background:none;accent-color:var(--red)}#view .row{margin-top:8px}
 
 /* 비상 알림 */
-.alarm{position:fixed;z-index:29;pointer-events:none;background:var(--red);color:var(--onred);border:2px solid var(--yellow);border-radius:99px;padding:4px 14px;font-weight:700;line-height:1.5;white-space:nowrap;max-width:calc(100vw - 12px);overflow:hidden;text-overflow:ellipsis;box-shadow:0 3px 8px #0007;animation:alarm .25s ease-out}
+.alarm{position:fixed;inset:auto;margin:0;z-index:29;pointer-events:none;background:var(--red);color:var(--onred);border:2px solid var(--yellow);border-radius:99px;padding:4px 14px;font-weight:700;line-height:1.5;white-space:nowrap;max-width:calc(100vw - 12px);overflow:hidden;text-overflow:ellipsis;box-shadow:0 3px 8px #0007;animation:alarm .25s ease-out}
+.alarm.made{background:#1f5fbf;color:#fff;border-color:#bfe0ff}
 @keyframes alarm{from{scale:.7;opacity:0}}
 
 /* 굳은자 · 관전 */

@@ -87,6 +87,12 @@ export function score(cap, as = null) {
 }
 
 const SETS = { cheong: '청단', hong: '홍단', cho: '초단', godori: '고도리' };
+/** 세 장을 다 모은 묶음: ['자리:이름', …] */
+export function made(caps) {
+  return caps.flatMap((cap, seat) => Object.entries(SETS)
+    .filter(([tag]) => cap.filter((id) => C(id).tag === tag).length === 3).map(([, name]) => `${seat}:${name}`));
+}
+
 /** 두 장을 모았고 남은 한 장을 아직 아무도 먹지 않은 묶음: ['자리:이름', …] */
 export function alarms(caps) {
   const out = [];

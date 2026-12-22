@@ -1,4 +1,4 @@
-import { CARDS, GUKJIN, alarms } from './shared/engine.js';
+import { CARDS, GUKJIN, alarms, made } from './shared/engine.js';
 import { Room } from './shared/room.js';
 import { CaboRoom } from './shared/cabo-room.js';
 import { createCabo } from './cabo.js';
@@ -370,7 +370,7 @@ function render({ ev, state: s }) {
     }
   }
 
-  warn(alarms(s.caps), !before || ev?.type === 'deal');
+  warn([...alarms(s.caps), ...made(s.caps).map((k) => `${k}:made`)], !before || ev?.type === 'deal');
   if (ev?.type === 'shake') {
     toast(t('msg.shake', { name: room.players[ev.seat]?.name, cards: ev.cards.map(cardName).join(', ') }));
   }
@@ -455,6 +455,7 @@ function place() {
   const roof = Math.max(0, ...[$('mine'), $('hand')].map((x) => x.getBoundingClientRect()).filter((r) => r.bottom <= mid.top + 1).map((r) => r.bottom));
   const y = Math.min(mid.top + (mid.height - d.offsetHeight) / 2, floor - d.offsetHeight - 6);
   d.style.setProperty('--top', `${Math.max(roof + 4, y)}px`);
+  dodge();
 }
 addEventListener('resize', place);
 
@@ -556,22 +557,43 @@ function showResult(s) {
 
 function leave() { link?.send({ t: 'leave' }); if (room?.code) { tab.del(`t:${room.code}`); if (!watching()) saved.del(`t:${room.code}`); } goHome(); }
 
+/** 알림이 선택 창과 겹치면 창 위쪽으로 비켜 준다 */
+function dodge() {
+  const d = $('ask');
+  if (!d.open || !d.classList.contains('mini')) return;
+  const box = d.getBoundingClientRect();
+  let n = 0;
+  for (const b of document.querySelectorAll('.alarm')) {
+    const r = b.getBoundingClientRect();
+    if (r.bottom <= box.top || r.top >= box.bottom || r.right <= box.left || r.left >= box.right) continue;
+    b.style.top = `${Math.max(4, box.top - 40 - n++ * 40)}px`;
+    b.style.animation = 'none';
+    if (b.matches(':popover-open')) { b.hidePopover(); b.showPopover(); }
+  }
+}
 let warned = [];
 /** 청단·홍단·초단·고도리 두 장을 모은 순간 그 사람 자리 옆에 잠깐 알린다. quiet: 이미 모여 있던 것은 알리지 않는다 */
 function warn(now, quiet) {
   const fresh = quiet || !get('layout', 'alarm') ? [] : now.filter((k) => !warned.includes(k));
   warned = now;
-  fresh.forEach((k, i) => {
-    const [seat, kind] = k.split(':');
-    const b = el('div', 'alarm', t('game.alarm', { kind: term(kind) }));
+  for (const k of fresh) {
+    const [seat, kind, done] = k.split(':');
+    document.querySelectorAll(`.alarm[data-kind="${kind}"]`).forEach((x) => x.remove()); // 달성하면 비상은 내린다
+    const i = document.querySelectorAll(`.alarm[data-seat="${seat}"]`).length;
+    const b = el('div', `alarm${done ? ' made' : ''}`, done ? t(`game.made.${kind}`) : t('game.alarm', { kind: term(kind) }));
+    b.dataset.seat = seat;
+    b.dataset.kind = kind;
     b.setAttribute('role', 'status');
+    b.popover = 'manual'; // 선택 창보다 위에 그릴 수 있게
     document.body.append(b);
+    b.showPopover?.();
     const r = seatPanels[seat].getBoundingClientRect();
     const down = r.top < $('middle').getBoundingClientRect().top; // 바닥 쪽으로 띄운다
     b.style.top = `${down ? r.bottom + 4 + i * 40 : r.top - 40 - i * 40}px`;
     b.style.left = `${Math.max(6, Math.min(innerWidth - b.offsetWidth - 6, r.left + (r.width - b.offsetWidth) / 2))}px`;
     setTimeout(() => b.remove(), 2800);
-  });
+  }
+  dodge();
   if (fresh.length) sound('bonus');
 }
 
