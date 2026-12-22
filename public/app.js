@@ -673,6 +673,25 @@ function draft() {
   try { return JSON.parse(saved.get('theme')); } catch { return null; }
 }
 const siteTheme = () => fetch('theme.json').then((x) => (x.ok ? x.json() : {})).catch(() => ({}));
+/** 저장하지 않은 디자인이 있으면 이어서 고친다. 서버의 디자인이 지워졌으면 이 브라우저의 사본을 되살린다. */
+async function loadDraft() {
+  if (!isAdmin() || !HAS_SERVER) return false;
+  const empty = (x) => !['text', 'color', 'layout'].some((k) => Object.keys(x?.[k] ?? {}).length);
+  let says = 'admin.unsaved';
+  if (!draft()) {
+    let last = null;
+    try { last = JSON.parse(saved.get('theme-last')); } catch { /* 깨진 저장값은 무시 */ }
+    if (empty(last)) return false;
+    const site = await fetch('theme.json').then((x) => (x.ok ? x.json() : x.status === 404 ? {} : null)).catch(() => null);
+    if (!site || !empty(site)) return false;
+    saved.set('theme', JSON.stringify(last));
+    says = 'admin.lost';
+  }
+  setTheme(draft());
+  refresh();
+  toast(t(says));
+  return true;
+}
 function askAdmin() {
   if (location.hash !== '#admin' || !HAS_SERVER) return;
   history.replaceState(null, '', location.pathname + location.search);
@@ -689,9 +708,7 @@ $('admin-form').onsubmit = async (e) => {
   $('admin-pw').value = '';
   $('admin').close();
   paintAdmin();
-  const d = draft();
-  if (d) { setTheme(d); refresh(); }
-  toast(t('admin.hello'));
+  if (!await loadDraft()) toast(t('admin.hello'));
 };
 async function logout() {
   adminPw = null;
@@ -734,4 +751,5 @@ if (!HAS_SERVER) {
   addEventListener('hashchange', fromLink);
   askAdmin();
   addEventListener('hashchange', askAdmin);
+  loadDraft();
 }

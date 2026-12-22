@@ -1,4 +1,4 @@
-// 꾸미기 편집기: 바꾸면 바로 보이고, 이 브라우저에 자동 저장된다.
+// 꾸미기 편집기: 바꾸면 내 화면에 바로 보이고, '저장'을 누르면 사이트 전체에 적용된다.
 import { COLORS, PRESETS, LAYOUT, ZONES, GROUPS, TEXT, current, get, setTheme, cleanTheme } from './theme.js';
 
 const box = document.getElementById('editor');
@@ -23,6 +23,7 @@ function store() {
   if (app.saved.get('theme') === null) app.toast('이 브라우저에는 저장할 수 없어요. ‘설정 복사’로 보관해 주세요.');
   app.refresh();
   box.querySelector('#e-undo').disabled = !undo.length;
+  paintSave();
 }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const defaultOf = (part, key) => (part === 'text' ? TEXT[key] : (part === 'color' ? COLORS : LAYOUT)[key][1]);
@@ -209,22 +210,38 @@ async function loadImage(file) {
   } catch { app.toast('이 사진은 쓸 수 없어요. 다른 사진을 골라 주세요.'); }
 }
 
-// ---------- 저장 ----------
-function saveTab() {
+// ---------- 저장: 사이트 전체에 적용한다 ----------
+const unsaved = () => app.hasServer && app.saved.get('theme') !== null;
+let sending = false;
+function paintSave() {
+  const go = box.querySelector('#e-save');
+  if (!go) return;
+  go.disabled = sending || !unsaved();
+  go.textContent = sending ? '저장 중…' : unsaved() ? '저장' : '저장됨';
+  box.querySelector('#e-close').textContent = '닫기';
+}
+async function saveAll() {
+  sending = true;
+  paintSave();
+  const body = JSON.stringify(snapshot());
+  let says;
+  try {
+    const r = await fetch('theme.json', { method: 'PUT', headers: { 'x-password': encodeURIComponent(app.password()) }, body });
+    if (r.ok) {
+      if (app.saved.get('theme') === body) app.saved.del('theme'); // 저장하는 사이 더 고쳤으면 남겨 둔다
+      app.saved.set('theme-last', body); // 서버가 지워졌을 때 되살릴 사본
+      says = r.headers.get('x-keep') === 'yes' ? '저장했어요. 모두에게 보여요.' : '저장했어요. 다만 데이터베이스가 연결되지 않아, 서버가 다시 켜지면 지워져요.';
+    } else says = { 403: '비밀번호가 달라요. 로그아웃한 뒤 다시 로그인해 주세요.', 429: '너무 여러 번 틀렸어요. 1분 뒤 다시 해 주세요.', 413: '바탕 사진이 너무 커요. 더 작은 사진을 써 주세요.' }[r.status] ?? '저장하지 못했어요. 잠시 뒤 다시 해 주세요.';
+  } catch { says = '서버에 연결하지 못했어요.'; }
+  sending = false;
+  paintSave();
+  app.toast(says);
+}
+
+// ---------- 더보기 ----------
+function moreTab() {
   const out = [];
-  if (app.hasServer) {
-    const go = btn('모두에게 적용', async () => {
-      go.disabled = true;
-      try {
-        const r = await fetch('theme.json', { method: 'PUT', headers: { 'x-password': encodeURIComponent(app.password()) }, body: JSON.stringify(snapshot()) });
-        if (r.ok) app.saved.del('theme');
-        app.toast(r.ok ? '적용했어요. 친구들은 새로고침하면 보여요.' : r.status === 403 ? '비밀번호가 달라요.' : r.status === 429 ? '너무 여러 번 틀렸어요. 1분 뒤 다시 해 주세요.' : '저장하지 못했어요. 잠시 뒤 다시 해 주세요.');
-      } catch { app.toast('서버에 연결하지 못했어요.'); }
-      go.disabled = false;
-    }, 'go');
-    out.push(el('h3', { textContent: '친구들에게도 보이게' }), el('small', { textContent: '지금까지 바꾼 것은 내 브라우저에만 보여요. 적용하면 사이트에 들어오는 모두에게 보여요.' }), go,
-      btn('관리자 로그아웃', () => { close(); app.logout(); }));
-  }
+  if (app.hasServer) out.push(btn('관리자 로그아웃', () => { hide(); app.logout(); }));
   const area = el('textarea', { rows: 5, id: 'e-code', placeholder: '복사해 둔 설정을 여기에 붙여넣으세요' });
   area.setAttribute('aria-label', '설정 붙여넣기');
   out.push(
@@ -247,7 +264,7 @@ function saveTab() {
   return out;
 }
 
-const TABS = { text: ['문구', textTab], color: ['색깔', colorTab], layout: ['레이아웃', layoutTab], save: ['저장', saveTab] };
+const TABS = { text: ['문구', textTab], color: ['색깔', colorTab], layout: ['레이아웃', layoutTab], more: ['더보기', moreTab] };
 function paint() {
   const scroll = box.querySelector('#e-body')?.scrollTop ?? 0;
   const look = el('select', { id: 'e-view' }, ...[['', '볼 화면 고르기'], ['home', '첫 화면'], ['lobby', '대기실'], ['table', '게임판'], ['result', '결과 창'], ['rules', '규칙'], ['profile', '프로필']].map(([v, n]) => el('option', { value: v, textContent: n })));
@@ -262,10 +279,14 @@ function paint() {
     return b;
   }));
   const body = el('div', { id: 'e-body' }, ...TABS[tab][1]());
-  const head = el('div', { className: 'e-row' }, el('strong', { textContent: '꾸미기' }), back, btn('닫기', close));
+  const shut = btn('닫기', close);
+  shut.id = 'e-close';
+  const head = el('div', { className: 'e-row' }, el('strong', { textContent: '꾸미기' }), back, shut);
   [...head.children].slice(1).forEach((x) => x.classList.add('x'));
+  if (app.hasServer) { const go = btn('저장', saveAll, 'go'); go.id = 'e-save'; head.append(go); }
   box.replaceChildren(el('div', { className: 'e-top' }, head, look, tabs), body);
   body.scrollTop = scroll;
+  paintSave();
 }
 
 export function openEditor(options) {
@@ -276,6 +297,15 @@ export function openEditor(options) {
   app.refresh();
 }
 function close() {
+  const b = box.querySelector('#e-close');
+  if (unsaved() && b.textContent === '닫기') {
+    b.textContent = '그냥 닫기';
+    app.toast('아직 저장하지 않았어요. ‘저장’을 눌러야 모두에게 보여요.');
+    return;
+  }
+  hide();
+}
+function hide() {
   box.hidden = true;
   document.body.classList.remove('editing');
   document.querySelectorAll('dialog[open]').forEach((d) => { d.close(); if (d.id === 'ask') d.showModal(); });

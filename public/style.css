@@ -194,7 +194,7 @@ summary{cursor:pointer;padding:10px 0;font-weight:600}
 .e-row>button{min-width:max-content}
 .e-top{padding:12px 14px;border-bottom:1px solid #ddd;display:grid;gap:8px}
 .e-row{display:flex;gap:6px;align-items:center}.e-row>*{flex:1}.e-row>.x{flex:none}
-.e-top strong{font-size:18px}
+.e-top strong{font-size:18px;white-space:nowrap}
 #e-body{flex:1;overflow:auto;padding:12px 14px;display:grid;gap:12px;align-content:start}
 #e-body h3{margin:10px 0 0;font-size:16px}
 #e-body small{color:#555;font-size:13px}

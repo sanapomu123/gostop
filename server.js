@@ -81,7 +81,7 @@ async function api(req, res) {
 }
 
 async function saveTheme(req, res) {
-  const done = (code) => { res.writeHead(code, { connection: 'close' }).end(); };
+  const done = (code) => { res.writeHead(code, { connection: 'close', 'x-keep': store.saveTheme ? 'yes' : 'no' }).end(); };
   const no = refuse(req);
   if (no) return done(no);
   const chunks = [];
