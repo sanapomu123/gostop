@@ -271,7 +271,7 @@ function seatPanel(s, i) {
   if (get('layout', 'showpi')) who.append(el('span', '', t('game.pi', { n: s.scores[i].pi })));
   if (i !== s.you && get('layout', 'showcount')) who.append(el('span', '', t('game.count', { n: s.counts[i] })));
   const tags = el('span', 'tags');
-  if (s.go[i]) tags.append(el('i', '', t('game.go', { n: s.go[i] })));
+  if (s.go[i]) tags.append(el('i', 'good', t('game.go', { n: s.go[i] })));
   if (s.ppeoks[i]) tags.append(el('i', '', t('game.ppeok', { n: s.ppeoks[i] })));
   for (const b of baksNow(s, i)) tags.append(el('i', '', term(b)));
   if (!p.on) tags.append(el('i', '', t('game.off')));
