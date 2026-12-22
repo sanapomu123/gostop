@@ -270,6 +270,9 @@ function render({ ev, state: s }) {
   // 내 다음 차례부터 순서대로
   $('opps').replaceChildren(...Array.from({ length: s.n - 1 }, (_, i) => seatPanel(s, (s.you + i + 1) % s.n)));
   $('mine').replaceChildren(seatPanel(s, s.you));
+  // 자리가 좁아 피가 아랫줄로 내려가도 오른쪽 끝에 둔다
+  const drop = [...document.querySelectorAll('.pile.pi')].filter((p) => p.offsetTop > p.parentElement.firstElementChild.offsetTop);
+  drop.forEach((p) => p.classList.add('below'));
 
   layoutSlots(s.floor);
   $('floor').replaceChildren(...slots.map((m) => {
