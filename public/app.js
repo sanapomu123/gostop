@@ -268,7 +268,7 @@ function seatPanel(s, i) {
   if (s.ppeoks[i]) tags.append(el('i', '', t('game.ppeok', { n: s.ppeoks[i] })));
   if (!p.on) tags.append(el('i', '', t('game.off')));
   who.append(tags);
-  if (get('layout', 'shownet')) who.append(el('span', 'net', have(p.total)));
+  if (get('layout', 'shownet')) who.append(el('span', 'net', t('game.have', { n: have(p.total) })));
   const caps = el('div', 'caps');
   for (const k in GROUP) {
     const ids = s.caps[i].filter((id) => (id === GUKJIN && s.gukjin === 'pi' ? 'pi' : CARDS[id].k) === k);
