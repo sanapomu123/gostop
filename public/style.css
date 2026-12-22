@@ -36,7 +36,7 @@ dialog .link{color:var(--ink)}
 .sheet{background:var(--sheet);color:var(--ink);border-radius:calc(var(--radius)*1.75);padding:18px;display:grid;gap:12px;box-shadow:0 6px 0 color-mix(in srgb,var(--wool),#000 24%)}
 .online{display:grid;gap:10px}
 .online label{font-weight:600;margin-bottom:-6px}
-#code{text-transform:uppercase}#join-row #watch{flex:none}
+#code{text-transform:uppercase}#join-row #watch,#join-row #create{flex:none}#join-row #create{width:auto;white-space:nowrap;box-shadow:none;font:inherit;font-weight:700;min-height:44px;padding:8px 14px}#join{min-height:54px;font-size:calc(var(--fs)*1.25);font-family:var(--title),"Apple SD Gothic Neo",sans-serif;font-weight:400}
 .solo{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:2px dashed var(--line);padding-top:12px}
 .solo span{grid-column:1/-1;font-weight:600}
 .me{display:flex;gap:12px;align-items:end}.me>div{flex:1;display:grid;gap:4px}.me label{font-weight:600}.me #me-show{display:flex;align-items:center;gap:8px;align-self:center}#me-show[hidden],#me-new[hidden]{display:none!important}#me-name{flex:1;font-size:calc(var(--fs)*1.25);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sheet .link{color:var(--ink)}
