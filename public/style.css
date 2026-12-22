@@ -138,7 +138,7 @@ dialog::backdrop{background:#1a1c1299}
 #ask.mini::backdrop{background:none}
 #ask.mini h2{font-size:calc(var(--fs)*1.25);margin:0}#ask.mini p{margin:0 0 4px;font-size:calc(var(--fs)*.875)}#ask.mini .main,#ask.mini .second,#ask.mini .plain{font-size:calc(var(--fs)*1);min-height:44px;padding:6px 12px}#ask.mini .link{min-height:36px;padding:2px 12px}
 #ask.mini .pick{margin:4px 0 0;--w:58px}
-#ask .gukjin+.row{align-items:stretch}#ask .gukjin+.row>*{flex:1 1 0;min-height:48px;font-family:inherit;font-weight:700}
+#ask .row.even{align-items:stretch}#ask .row.even>*{flex:1 1 0;min-height:48px;font-family:inherit;font-weight:700}
 .gukjin{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:8px;text-align:left;--w:40px}
 .seon{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 6px;margin:12px 0 4px}.seon-help{min-height:3em}.seon-cell{display:grid;justify-items:center;text-align:center;font-size:calc(var(--fs)*.8125);line-height:1.25;grid-template-rows:auto 1.25em 1.25em}.seon-cell .card{--w:100%;border-radius:6px;overflow:hidden;opacity:1}.seon-cell svg,.seon-cell .card>*{display:block;width:100%;height:100%}.seon-cell b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.seon-cell .card:enabled:hover{box-shadow:0 0 0 3px var(--red)}.seon-cell.own .card{box-shadow:0 0 0 3px var(--red)}.seon-cell.won .card{box-shadow:0 0 0 4px var(--yellow),0 4px 8px #0007;translate:0 -4px}
 .pick{display:flex;justify-content:center;gap:16px;margin:12px 0;--w:78px}

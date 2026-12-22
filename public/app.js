@@ -422,6 +422,7 @@ function tapCard(id) {
 }
 
 const row = (...c) => { const r = el('div', 'row'); r.append(...c); return r; };
+const evenRow = (...c) => { const r = row(...c); r.classList.add('even'); return r; }; // 두 선택지를 같은 크기로
 
 let askKey = '';
 function ask(key, content, cancel) {
@@ -506,14 +507,14 @@ function prompt(s) {
     const head = el('div', 'gukjin');
     head.append(img, text);
     ask('gukjin', [head,
-      row(button('second', t('ask.gukjin.yeol', { n: mine.filter((id) => CARDS[id].k === 'yeol').length + 1 }), pick('yeol')),
+      evenRow(button('second', t('ask.gukjin.yeol', { n: mine.filter((id) => CARDS[id].k === 'yeol').length + 1 }), pick('yeol')),
         button('main', t('ask.gukjin.pi', { n: mine.reduce((n, id) => n + CARDS[id].v, 2) }), pick('pi')))]);
   } else if (s.phase === 'gostop' && s.turn === s.you) {
     const sc = s.scores[s.you];
     ask(`gostop${s.go[s.you]}`, [
       el('h2', '', t('ask.score', { n: sc.total + s.go[s.you] })),
       el('p', '', [...sc.parts, ...(s.go[s.you] ? [[`${s.go[s.you]}고`, s.go[s.you]]] : [])].map(([n, p]) => `${term(n)} ${t('game.points', { n: p })}`).join(', ')),
-      row(button('second', t('ask.go', { n: s.go[s.you] + 1 }), () => { closeAll(); act({ type: 'go' }); }),
+      evenRow(button('second', t('ask.go', { n: s.go[s.you] + 1 }), () => { closeAll(); act({ type: 'go' }); }),
         button('main', t('ask.stop'), () => { closeAll(); act({ type: 'stop' }); })),
     ]);
   } else if (s.phase === 'over') {
