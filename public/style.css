@@ -82,8 +82,8 @@ dialog .link{color:var(--ink)}
 .pile .card+.card{margin-left:calc(min(var(--s)*var(--step),(100% - var(--s))/var(--n)) - var(--s))}
 .pile .none{align-self:center;opacity:.5;font-size:calc(var(--fs)*.8125);white-space:nowrap}
 @container app (max-width:640px){.three #opps .caps{grid-template-columns:repeat(2,minmax(0,1fr))}
-/* 좁은 자리에서는 고·뻑 표시를 테두리 위에 얹어 줄 수가 늘지 않게 한다 */
-.three #opps .who{column-gap:5px}.three #opps .tags{display:flex;gap:3px;position:absolute;top:-10px;right:6px}}
+/* 좁은 자리에서는 고·뻑·박 표시를 테두리 위에 얹어 줄 수가 늘지 않게 한다 */
+.seat .tags{display:flex;gap:3px;position:absolute;top:-10px;right:6px;white-space:nowrap}.three #opps .who{column-gap:5px}.three #opps .tags{gap:2px;right:4px}.three #opps .tags i{font-size:calc(var(--fs)*.75);padding:0 4px}}
 .three .seat:not(#mine .seat) .caps{--s:calc(clamp(20px,min(5cqw,3.6cqh),36px)*var(--caps-k))}
 .bubble{position:fixed;z-index:30;background:var(--paper);color:var(--ink);padding:6px 12px;border-radius:12px 12px 12px 2px;font-weight:600;max-width:min(320px,80vw);overflow-wrap:anywhere;box-shadow:0 2px 6px #0006}
 #table>#middle{position:relative;container-type:size;flex:1 0 150px}

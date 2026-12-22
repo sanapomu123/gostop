@@ -1,4 +1,4 @@
-import { CARDS, GUKJIN, alarms, made } from './shared/engine.js';
+import { CARDS, GUKJIN, alarms, made, bakOf } from './shared/engine.js';
 import { Room } from './shared/room.js';
 import { CaboRoom } from './shared/cabo-room.js';
 import { createCabo } from './cabo.js';
@@ -256,6 +256,12 @@ function face(i) {
 
 const GROUP = { gwang: '광', yeol: '열끗', tti: '띠', pi: '피' };
 const seatPanels = [];
+/** 지금 지면 쓰게 될 피박·광박. 판이 끝나면 실제로 쓴 것만 */
+function baksNow(s, i) {
+  const all = s.phase === 'over' ? s.result?.losers?.find((l) => l.seat === i)?.baks ?? []
+    : s.scores.flatMap((x, o) => (o === i ? [] : bakOf(x, s.caps[i], s.caps.length, s.gukjin)));
+  return ['피박', '광박'].filter((b) => all.includes(b));
+}
 function seatPanel(s, i) {
   const p = room.players[i] ?? { name: '', on: true, total: 0 };
   const box = el('div', `seat${s.turn === i && s.phase !== 'over' ? ' turn' : ''}`);
@@ -268,6 +274,7 @@ function seatPanel(s, i) {
   if (s.go[i]) tags.append(el('i', '', t('game.go', { n: s.go[i] })));
   if (s.shakes[i]) tags.append(el('i', '', `×${2 ** s.shakes[i]}`));
   if (s.ppeoks[i]) tags.append(el('i', '', t('game.ppeok', { n: s.ppeoks[i] })));
+  for (const b of baksNow(s, i)) tags.append(el('i', '', term(b)));
   if (!p.on) tags.append(el('i', '', t('game.off')));
   who.append(tags);
   if (get('layout', 'shownet')) who.append(el('span', 'net', t('game.have', { n: have(p.total) })));

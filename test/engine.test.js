@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Game, CARDS, score, botAction, alarms, made, GUKJIN } from '../public/shared/engine.js';
+import { Game, CARDS, score, botAction, alarms, made, bakOf, GUKJIN } from '../public/shared/engine.js';
 
 const rngOf = (seed) => () => {
   seed = (seed + 0x6d2b79f5) | 0;
@@ -201,4 +201,24 @@ test('피 가져오기: 홑피 먼저, 쌍피만 남으면 쌍피, 마지막으�
   assert.deepEqual([g.score(0).pi, g.score(1).pi], [2, 0]);
   assert.deepEqual(take([GUKJIN], 'yeol').caps, [[], [GUKJIN]]);
   assert.deepEqual(take([single, doubles[0]], null, 2).caps, [[single, doubles[0]], []]);
+});
+
+test('광 알림: 삼광·사광·오광, 비삼광은 알리지 않는다', () => {
+  const g = CARDS.filter((c) => c.k === 'gwang');
+  const dry = g.filter((c) => c.tag !== 'bi').map((c) => c.id), rain = g.find((c) => c.tag === 'bi').id;
+  assert.deepEqual(made([dry.slice(0, 2), []]), []);
+  assert.deepEqual(made([[], dry.slice(0, 3)]), ['1:삼광']);
+  assert.deepEqual(made([[...dry.slice(0, 2), rain]]), []);
+  assert.deepEqual(made([[...dry.slice(0, 3), rain]]), ['0:사광']);
+  assert.deepEqual(made([dry]), ['0:사광']);
+  assert.deepEqual(made([[...dry, rain]]), ['0:오광']);
+});
+
+test('박 표시: 피박은 피가 있을 때만, 광박은 광이 없을 때', () => {
+  const g3 = [id(1, 'gwang'), id(3, 'gwang'), id(8, 'gwang')], win = score([...g3, ...pis(10)]);
+  assert.deepEqual(bakOf(win, [id(12, 'pi')], 2, null), ['피박', '광박']);
+  assert.deepEqual(bakOf(win, [], 2, null), ['광박']);
+  assert.deepEqual(bakOf(win, [id(11, 'gwang'), ...pis(7)], 2, null), ['피박']);
+  assert.deepEqual(bakOf(win, [id(11, 'gwang'), ...pis(6)], 3, null), []);
+  assert.deepEqual(bakOf(score(pis(9)), [id(12, 'pi')], 2, null), []);
 });

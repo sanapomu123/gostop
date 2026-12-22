@@ -86,11 +86,25 @@ export function score(cap, as = null) {
   return b.total > a.total ? b : a;
 }
 
+/** 점수가 s인 사람에게 지면 cap을 가진 사람이 쓰는 박: ['피박', '광박'] */
+export function bakOf(s, cap, n, gukjin) {
+  const small = (v) => v > 0 && v <= (n === 2 ? 7 : 5);
+  const pis = gukjin ? [piCount(cap, gukjin === 'pi')] : [piCount(cap), piCount(cap, true)];
+  const out = [];
+  if (s.pi >= 10 && pis.every(small)) out.push('피박');
+  if (s.gwang >= 3 && !cap.some((id) => C(id).k === 'gwang')) out.push('광박');
+  return out;
+}
+
 const SETS = { cheong: '청단', hong: '홍단', cho: '초단', godori: '고도리' };
-/** 세 장을 다 모은 묶음: ['자리:이름', …] */
+/** 다 모은 묶음과 광(삼광·사광·오광, 비삼광은 빼고): ['자리:이름', …] */
 export function made(caps) {
-  return caps.flatMap((cap, seat) => Object.entries(SETS)
-    .filter(([tag]) => cap.filter((id) => C(id).tag === tag).length === 3).map(([, name]) => `${seat}:${name}`));
+  return caps.flatMap((cap, seat) => {
+    const names = Object.entries(SETS).filter(([tag]) => cap.filter((id) => C(id).tag === tag).length === 3).map(([, name]) => name);
+    const g = cap.map(C).filter((c) => c.k === 'gwang');
+    if (g.length > 3 || (g.length === 3 && !g.some((c) => c.tag === 'bi'))) names.push(['삼광', '사광', '오광'][g.length - 3]);
+    return names.map((name) => `${seat}:${name}`);
+  });
 }
 
 /** 두 장을 모았고 남은 한 장을 아직 아무도 먹지 않은 묶음: ['자리:이름', …] */
@@ -449,12 +463,8 @@ export class Game {
       let lk = k;
       const baks = [];
       if (!instant) {
-        const limit = this.n === 2 ? 7 : 5;
-        const small = (v) => v > 0 && v <= limit;
-        const cap = this.caps[l];
-        const pis = this.gukjin ? [piCount(cap, this.gukjin === 'pi')] : [piCount(cap), piCount(cap, true)];
-        if (s.pi >= 10 && pis.every(small)) { lk *= 2; baks.push('피박'); }
-        if (s.gwang >= 3 && !cap.some((id) => C(id).k === 'gwang')) { lk *= 2; baks.push('광박'); }
+        baks.push(...bakOf(s, this.caps[l], this.n, this.gukjin));
+        lk *= 2 ** baks.length;
         if (this.n === 2 && this.go[l]) { lk *= 2; baks.push('고박'); }
       }
       losers.push({ seat: l, points: base * lk, baks });
