@@ -509,8 +509,7 @@ function warn(now, quiet) {
   warned = now;
   fresh.forEach((k, i) => {
     const [seat, kind] = k.split(':');
-    const mine = Number(seat) === view.you;
-    const b = el('div', 'alarm', t(mine ? 'game.alarm.me' : 'game.alarm', { name: room.players[seat]?.name, kind: term(kind) }));
+    const b = el('div', 'alarm', t('game.alarm', { kind: term(kind) }));
     b.setAttribute('role', 'status');
     document.body.append(b);
     const r = seatPanels[seat].getBoundingClientRect();
