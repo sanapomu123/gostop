@@ -32,9 +32,11 @@ test('방: 첫 판만 선을 정하고, 고른 사람이 먼저 친다', () => {
     const seon = r.game;
     r.handle(a.token, { t: 'act', a: { type: 'pick', i: 1 } });
     const m = seon.cards.map((id) => CARDS[id].m);
-    assert.equal(r.first, m[1] > m[0] ? 0 : 1);
+    assert.equal(seon.winner, m[1] > m[0] ? 0 : 1);
     assert.equal(last.frames[0].ev.type, 'seon');
-    if (r.playing) assert.equal(r.game.turn, r.first);
+    // 패를 받자마자 총통으로 끝나면 다음 선은 그 판을 이긴 사람이다
+    if (r.playing) assert.equal(r.game.turn, seon.winner);
+    else assert.equal(r.first, r.game.result.winner < 0 ? seon.winner : r.game.result.winner);
     while (r.playing) { r.game.act(r.game.turn, botAction(r.game)); r.afterAct(); }
     r.handle(r.host, { t: 'start' });
     assert.notEqual(last.frames.at(-1).state.phase, 'seon');
