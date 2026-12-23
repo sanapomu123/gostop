@@ -543,8 +543,8 @@ function prompt(s) {
     box.append(
       el('p', 'won', t('ask.score', { n: s.scores[s.you].total + s.go[s.you] })),
       el('h2', '', t('game.gostop')),
-      evenRow(button('second', t('ask.go', { n: s.go[s.you] + 1 }), () => { closeAll(); act({ type: 'go' }); }),
-        button('main', t('ask.stop'), () => { closeAll(); act({ type: 'stop' }); })));
+      evenRow(button('main', t('ask.go', { n: s.go[s.you] + 1 }), () => { closeAll(); act({ type: 'go' }); }),
+        button('second', t('ask.stop'), () => { closeAll(); act({ type: 'stop' }); })));
     ask(`gostop${s.go[s.you]}`, [box]);
   } else if (s.phase === 'over') {
     showResult(s);
