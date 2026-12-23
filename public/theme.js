@@ -53,7 +53,7 @@ export const LAYOUT = {
   solo: ['첫 화면 혼자 연습하기', true, 'check'],
   border: ['자리 테두리', true, 'check'],
   sure: ['굳은자 표시', true, 'check'],
-  alarm: ['청단·홍단·초단·고도리 비상·달성, 광, 상대 고 알림', true, 'check'],
+  alarm: ['청단·홍단·초단·고도리 비상·달성, 광, 고 알림', true, 'check'],
   hint: ['낼 수 있는 패 강조', true, 'check'],
   showavatar: ['게임판 아바타', true, 'check'],
   showpi: ['피 장수', false, 'check'],

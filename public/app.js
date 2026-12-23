@@ -379,7 +379,7 @@ function render({ ev, state: s }) {
   }
 
   warn([...alarms(s.caps), ...made(s.caps).map((k) => `${k}:made`)], !before || ev?.type === 'deal');
-  if (ev?.type === 'go' && ev.seat !== s.you && get('layout', 'alarm')) { popup(ev.seat, 'go', 'rainbow', t('game.gopop', { n: s.go[ev.seat] })); dodge(); }
+  if (ev?.type === 'go' && get('layout', 'alarm')) { popup(ev.seat, 'go', 'rainbow', t('game.gopop', { n: s.go[ev.seat] })); dodge(); }
   if (ev?.type === 'shake') {
     toast(t('msg.shake', { name: room.players[ev.seat]?.name, cards: ev.cards.map(cardName).join(', ') }));
   }
