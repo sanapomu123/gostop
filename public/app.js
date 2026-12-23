@@ -419,10 +419,8 @@ function tapCard(id) {
   const opt = s.options[CARDS[id].m];
   if (!opt) { act({ type: 'play', card: id }); return; }
   const bomb = opt === 'bomb';
-  const two = s.hand.filter((x) => CARDS[x].m === CARDS[id].m).length === 2;
   ask(`opt${id}`, [roomy(
     el('h2', '', t(bomb ? 'ask.bomb' : 'ask.shake')),
-    el('p', '', t(bomb ? (two ? 'ask.bomb2.help' : 'ask.bomb.help') : 'ask.shake.help')),
     evenRow(button('plain', t('ask.one'), () => { closeAll(); act({ type: 'play', card: id }); }),
       button('main', t(bomb ? 'ask.bomb.yes' : 'ask.shake.yes'), () => { closeAll(); act({ type: 'play', card: id, mode: opt }); })),
   )], true);
@@ -495,7 +493,7 @@ function showSeon(s) {
   if (done) quit.style.visibility = 'hidden'; // 창 높이가 바뀌지 않게 자리는 남긴다
   ask(`seon${room.round}${s.by}${room.players.map((p) => p.name)}`, [
     el('h2', '', done ? t('ask.seon.won', { name: name(s.winner) }) : t('ask.seon')),
-    el('p', 'seon-help', t(done ? 'ask.seon.done' : s.you < 0 || mine >= 0 ? 'ask.seon.wait' : 'ask.seon.help')), grid, quit,
+    el('p', 'seon-help', done ? '' : t(s.you < 0 || mine >= 0 ? 'ask.seon.wait' : 'ask.seon.help')), grid, quit,
   ]);
   $('ask').setAttribute('aria-live', 'polite');
 }
@@ -533,7 +531,7 @@ function prompt(s) {
     const img = el('div', 'card');
     img.innerHTML = cardFace(GUKJIN);
     const text = el('div', '');
-    text.append(el('h2', '', t('ask.gukjin')), el('p', '', t('ask.gukjin.help')));
+    text.append(el('h2', '', t('ask.gukjin')));
     const head = el('div', 'gukjin');
     head.append(img, text);
     ask('gukjin', [head,
@@ -760,8 +758,8 @@ function profileChanged(tell) {
   shown = now;
 }
 
-let lead = HAS_SERVER ? ['home.lead'] : ['home.lead.solo'];
-const paintLead = () => { $('lead').textContent = t(...lead); };
+let lead = HAS_SERVER ? null : ['home.lead.solo']; // 초대 링크로 오면 안내가 생긴다
+const paintLead = () => { $('lead').textContent = lead ? t(...lead) : ''; };
 let sample = false; // 꾸미기용 가짜 대기실
 
 /** 설정이 바뀌면 지금 화면을 새 설정으로 다시 그린다. */

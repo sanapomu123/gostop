@@ -30,7 +30,7 @@ dialog .link{color:var(--ink)}
 /* 첫 화면 · 대기실 */
 .screen{min-height:100%;max-width:var(--homew);margin:auto;padding:24px 16px;display:flex;flex-direction:column;justify-content:var(--homey);gap:14px}
 .screen>.link{align-self:center}
-.lead{text-align:center;text-wrap:balance}
+.lead{text-align:center;text-wrap:balance}.lead:empty{display:none}
 .fan{margin-bottom:clamp(20px,4cqh,36px);height:clamp(150px,27cqh,220px);position:relative}
 .fan .card{position:absolute;left:50%;bottom:0;width:clamp(78px,13.5cqh,112px);margin-left:calc(clamp(78px,13.5cqh,112px)/-2);transform-origin:50% 150%;transform:rotate(calc((var(--i) - 2)*15deg));box-shadow:-3px 3px 0 #0004}
 .sheet{background:var(--sheet);color:var(--ink);border-radius:calc(var(--radius)*1.75);padding:18px;display:grid;gap:12px;box-shadow:0 6px 0 color-mix(in srgb,var(--wool),#000 24%)}

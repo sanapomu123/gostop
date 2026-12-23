@@ -4,7 +4,7 @@
 export const COLORS = {
   wool: ['바탕', '#4d5439'], onwool: ['바탕 위 글씨', '#f8f1de'], stitch: ['자리 점선', '#a9a67c'],
   seat: ['자리 바탕', '#0000001a'], turn: ['차례인 자리 바탕', '#00000040'],
-  menubar: ['게임 중 메뉴 줄', '#1f1c1a'], onmenubar: ['게임 중 메뉴 줄 글씨', '#ffffff'],
+  menubar: ['게임 중 메뉴 줄', '#1f1c1a1a'], onmenubar: ['게임 중 메뉴 줄 글씨', '#ffffff'],
   yellow: ['강조 (내 차례, 점수)', '#f2b82e'],
   red: ['주요 버튼', '#c4212b'], onred: ['주요 버튼 글씨', '#ffffff'],
   dark: ['검은 버튼·알림', '#1f1c1a'], ondark: ['검은 버튼·알림 글씨', '#ffffff'],
@@ -42,9 +42,9 @@ export const LAYOUT = {
   homey: ['첫 화면·대기실 위치', 'center', 'select', { start: '위', center: '가운데', end: '아래' }],
   radius: ['버튼·창 둥글기', 8, 'range', [0, 28, 'px']],
   fs: ['글자 크기', 16, 'range', [13, 22, 'px']],
-  title: ['제목 글꼴', 'Do Hyeon', 'select', FONTS],
-  body: ['본문 글꼴', 'IBM Plex Sans KR', 'select', FONTS],
-  pattern: ['바탕 무늬', 'wool', 'select', { wool: '담요 결', check: '체크', dots: '물방울', none: '없음' }],
+  title: ['제목 글꼴', 'Jua', 'select', FONTS],
+  body: ['본문 글꼴', 'Jua', 'select', FONTS],
+  pattern: ['바탕 무늬', 'none', 'select', { wool: '담요 결', check: '체크', dots: '물방울', none: '없음' }],
   image: ['바탕 사진', '', 'image'],
   imagea: ['바탕 사진 진하기', 100, 'range', [0, 100, '%']],
   carda: ['카드 진하기', 100, 'range', [20, 100, '%']],
@@ -56,9 +56,9 @@ export const LAYOUT = {
   alarm: ['청단·홍단·초단·고도리 비상·달성, 광, 상대 고 알림', true, 'check'],
   hint: ['낼 수 있는 패 강조', true, 'check'],
   showavatar: ['게임판 아바타', true, 'check'],
-  showpi: ['피 장수', true, 'check'],
-  showcount: ['상대 손패 장수', true, 'check'],
-  shownet: ['보유 냥', true, 'check'],
+  showpi: ['피 장수', false, 'check'],
+  showcount: ['상대 손패 장수', false, 'check'],
+  shownet: ['보유 냥', false, 'check'],
 };
 
 export const GROUPS = {
@@ -68,27 +68,26 @@ export const GROUPS = {
 
 // 화면에 따라 바뀌는 문구. 고정 문구는 index.html 의 data-t 에서 읽어 더한다.
 export const TEXT = {
-  'home.lead': '방을 만들고 링크를 보내면 바로 한 판. 둘이면 맞고, 셋이면 고스톱.',
-  'home.lead.solo': '컴퓨터와 치는 연습판이에요. 둘이면 맞고, 셋이면 고스톱.',
-  'home.lead.invite': '{code} 방에 초대받았어요. 이름을 적고 입장하세요.',
+  'home.lead.solo': 'AI와 치는 연습판이에요.',
+  'home.lead.invite': '{code} 방에 초대받았어요.',
   'lobby.me': '{name} (나)', 'lobby.host': '방장', 'lobby.kick': '내보내기',
-  'lobby.wait': '친구를 기다리는 중', 'lobby.empty': '빈자리 (셋이면 고스톱)',
+  'lobby.wait': '기다리는 중...', 'lobby.empty': '기다리는 중...',
   'lobby.start2': '맞고 시작', 'lobby.start3': '고스톱 시작', 'lobby.more': '한 명 더 필요해요', 'lobby.waithost': '방장이 시작하길 기다려요',
-  'game.off': '연결 끊김', 'game.points': '{n}점', 'game.pi': '피 {n}', 'game.count': '손패 {n}', 'game.deck': '{n}장', 'game.money': '{n}냥',
+  'game.off': '연결이 끊겼습니다', 'game.points': '{n}점', 'game.pi': '피 {n}', 'game.count': '손패 {n}', 'game.deck': '{n}장', 'game.money': '{n}냥',
   'game.go': '{n}고', 'game.gopop': '🌈 {n}고! 🌈', 'game.ppeok': '{n}뻑', 'game.pass': '뒤집기만 ({n})',
   'game.myturn': '내 차례예요', 'game.turn': '{name} 차례', 'game.gostop': '고 할까요, 스톱 할까요?', 'game.choose': '가져올 패를 고르세요',
   'game.think': '{name}: 고민 중', 'game.over': '판이 끝났어요', 'game.mult': '이번 판 ×{n}',
-  'game.soundon': '소리 켬', 'game.soundoff': '소리 끔', 'game.guest': '나', 'game.bot1': '봇 순이', 'game.bot2': '봇 돌이', 'game.bot3': '봇 영감',
-  'ask.bomb': '폭탄을 던질까요?', 'ask.bomb.help': '세 장을 한꺼번에 내고 바닥 패까지 가져와요. 점수 ×2, 상대 피 한 장, 뒤집기만 하는 차례 두 번.', 'ask.bomb2.help': '두 장을 한꺼번에 내고 바닥의 두 장까지 가져와요. 점수 ×2, 상대 피 한 장, 뒤집기만 하는 차례 한 번.', 'ask.bomb.yes': '폭탄',
-  'ask.shake': '흔들고 낼까요?', 'ask.shake.help': '같은 달 세 장을 모두에게 보여주면 이겼을 때 점수가 ×2가 돼요.', 'ask.shake.yes': '흔들기',
-  'ask.seon': '선 정하기', 'ask.seon.help': '패를 한 장 고르세요. 가장 높은 월을 고른 사람이 선이에요.', 'ask.seon.wait': '모두 고를 때까지 기다려요.', 'ask.seon.done': '가장 높은 월이 나왔어요. 곧 시작해요.', 'ask.seon.won': '{name} 선!', 'ask.seon.month': '{n}월', 'ask.seon.card': '{n}번째 패',
+  'game.soundon': '소리 켬', 'game.soundoff': '소리 끔', 'game.guest': '나', 'game.bot1': '[봇] 고순이', 'game.bot2': '[봇] 고돌이', 'game.bot3': '[봇] 고영감',
+  'ask.bomb': '폭탄을 던질까요?', 'ask.bomb.yes': '폭탄',
+  'ask.shake': '흔들고 낼까요?', 'ask.shake.yes': '흔들기',
+  'ask.seon': '선 정하기', 'ask.seon.help': '패를 한 장 고르세요. 가장 높은 월을 고른 사람이 선이에요.', 'ask.seon.wait': '모두 고를 때까지 기다려요.', 'ask.seon.won': '{name} 선!', 'ask.seon.month': '{n}월', 'ask.seon.card': '{n}번째 패',
   'ask.one': '한 장만 내기',
   'ask.which': '어느 패를 가져올까요?', 'ask.flipped': '뒤집은 패: {card}', 'ask.played': '낸 패: {card}',
   'ask.score': '{n}점 났어요', 'ask.go': '{n}고!', 'ask.stop': '스톱', 'game.deciding': '고/스톱 고르는 중', 'game.stopped': '스톱!',
   'result.win': '이겼어요!', 'result.lose': '{name} 승리', 'result.draw': '나가리', 'result.draw.help': '아무도 나지 못했어요. 다음 판은 점수가 두 배예요.',
-  'result.total': '{money} (보유 {total})', 'result.practice': '연습 냥이라 내 보유 냥은 그대로예요.', 'result.short': '가진 만큼만 냈어요.', 'result.draw.go': '패 고르러 가기',
-  'ask.gukjin': '국진을 무엇으로 쓸까요?', 'ask.gukjin.help': '이 판에서는 바꿀 수 없어요.', 'ask.gukjin.yeol': '열끗 {n}장째', 'ask.gukjin.pi': '쌍피 (피 {n}장)',
-  'game.have': '보유 {n}', 'game.sure': '굳은자', 'game.alarm': '{kind} 비상!', 'game.made.고도리': '🕊️ 고도리 🕊️', 'game.made.청단': '💙 청단 💙', 'game.made.홍단': '❤️ 홍단 ❤️', 'game.made.초단': '🩶 초단 🩶', 'game.made.삼광': '🎴 삼광 🎴', 'game.made.사광': '🎴 사광 🎴', 'game.made.오광': '🎴 오광 🎴', 'game.gukjin': '국진을 고르세요', 'game.watching': '관전 중이에요. 손패는 보이지 않아요.', 'game.watchers': '관전 {n}명', 'lobby.watching': '관전 중', 'lobby.watchers': '관전: {names}',
+  'result.total': '{money} (보유 {total})', 'result.practice': '연습 냥이라 내 보유 냥은 그대로예요.', 'result.short': '가진 만큼만 냈어요.', 'result.draw.go': '냥 벌러 가기',
+  'ask.gukjin': '국진을 무엇으로 쓸까요?', 'ask.gukjin.yeol': '열끗', 'ask.gukjin.pi': '쌍피',
+  'game.have': '보유 {n}', 'game.sure': '굳은자', 'game.alarm': '{kind} 비상!', 'game.made.고도리': '🕊️ 고도리 🕊️', 'game.made.청단': '🟦 청단 🟦', 'game.made.홍단': '🟥 홍단 🟥', 'game.made.초단': '⬜️ 초단 ⬜️', 'game.made.삼광': '🎴 삼광 🎴', 'game.made.사광': '🎴 사광 🎴', 'game.made.오광': '🎴 오광 🎴', 'game.gukjin': '국진을 고르세요', 'game.watching': '관전 중이에요. 손패는 보이지 않아요.', 'game.watchers': '관전 {n}명', 'lobby.watching': '관전 중', 'lobby.watchers': '관전: {names}',
   'cabo.points': '{n}점', 'cabo.called': '카보!', 'cabo.deck': '더미 {n}', 'cabo.peek': '내 카드 보기', 'cabo.spy': '훔쳐보기', 'cabo.trade': '맞바꾸기',
   'cabo.card': '{name} {n}번째 카드', 'cabo.cardv': '{name} {n}번째 카드, {v}', 'cabo.start': '카드를 외우는 중', 'cabo.lobby.start': '{n}명으로 시작', 'cabo.lobby.empty': '빈자리',
   'cabo.ready': '외웠어요', 'cabo.ok': '확인했어요', 'cabo.draw': '더미에서 뽑기', 'cabo.take': '버린 {v} 가져오기', 'cabo.call': '카보!', 'cabo.swap': '고른 카드와 바꾸기 ({n})', 'cabo.back': '도로 놓기',
@@ -106,7 +105,7 @@ export const TEXT = {
   'friend.playing': '게임 중', 'friend.lobby': '대기실', 'friend.online': '접속 중', 'friend.offline': '오프라인', 'friend.watch': '관전', 'friend.join': '같이 치기', 'friend.cut': '끊기', 'friend.cut.sure': '정말 끊기',
   'friend.sent': '친구 요청을 보냈어요.', 'friend.now': '친구가 됐어요!', 'friend.keycopied': '이어하기 코드를 복사했어요.',
   'msg.nofriend': '그런 친구 코드가 없어요.', 'msg.self': '내 코드예요. 친구의 코드를 적어 주세요.', 'msg.already': '이미 친구예요.', 'msg.manyfriends': '친구나 요청이 꽉 찼어요.', 'msg.nokey': '그런 이어하기 코드가 없어요.', 'msg.rich': '아직 냥이 넉넉해요.', 'msg.bad': '처리하지 못했어요.',
-  'msg.poor': '{name}님 냥이 부족해요. {n}이 있어야 시작할 수 있어요.', 'msg.manywatch': '관전자가 꽉 찼어요.', 'msg.gone': '방이 닫혔어요.', 'result.all': '전부 부담', 'result.again': '한 판 더', 'result.lobby': '대기실로',
+  'msg.poor': '{name}님 냥이 부족해요. {n}이 있어야 시작할 수 있어요.', 'msg.manywatch': '관전자가 꽉 찼어요.', 'msg.gone': '방이 닫혔어요.', 'result.all': '전부 부담', 'result.again': '한 판 더!', 'result.lobby': '대기실로',
   'result.home': '처음으로', 'result.leave': '방 나가기', 'result.wait': '방장이 다음 판을 시작하길 기다려요.',
   'chat.emoji': '😁🤔🤭🤣😑😪😱😭🤬🤪',
   'chat.q1': '안녕하세요!', 'chat.q2': '빨리 치세요~', 'chat.q3': '아싸!', 'chat.q4': '아이고…', 'chat.q5': '못 먹어도 고!', 'chat.q6': '한 판 더!', 'chat.q7': '잘 쳤어요',
@@ -202,5 +201,4 @@ export function applyTheme() {
 
   each('data-t', (e, k) => { e.textContent = t(k); });
   each('data-t-ph', (e, k) => { e.placeholder = t(k); });
-  document.title = t('home.title');
 }
