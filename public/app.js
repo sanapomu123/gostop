@@ -498,11 +498,12 @@ function showSeon(s) {
   $('ask').setAttribute('aria-live', 'polite');
 }
 
-/** 남이 고/스톱을 고르는 동안 바닥 가운데에 창을 띄우고, 스톱이면 결과가 나오기 전에 알려 준다 */
+/** 남이 고/스톱을 고르는 동안 바닥 가운데에 창을 띄우고, 누구든 스톱하면 결과가 나오기 전에 모두에게 알린다 */
 function deciding(ev, s) {
   const name = room.players[s.turn]?.name ?? '';
-  const stop = ev?.type === 'win' && ev.text === '스톱' && ev.seat !== s.you;
+  const stop = ev?.type === 'win' && ev.text === '스톱';
   const wait = s.phase === 'gostop' && s.turn !== s.you;
+  if ((stop || ev?.type === 'go') && askKey.startsWith('gostop')) closeAll(); // 시간이 지나 대신 골라졌을 때
   const key = stop ? 'stop' : wait ? `wait${s.turn}` : '';
   const old = $('middle').querySelector('.deciding');
   if ((old?.dataset.key ?? '') === key) return;
