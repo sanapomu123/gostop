@@ -157,15 +157,15 @@ async function manageGifts(req, res, id) {
       for await (const c of req) { size += c.length; if (size > 5_000_000) { res.writeHead(413, { connection: 'close' }).end(); return; } chunks.push(c); }
       let m;
       try { m = JSON.parse(Buffer.concat(chunks).toString()); } catch { m = null; }
-      const name = cleanText(m?.name, 20), price = m?.price, photo = fix && !m?.photo ? undefined : jpeg(m?.photo, MAX_PHOTO), pic = m?.pic ? jpeg(m.pic, MAX_PIC) : undefined, until = cleanDate(m?.until);
+      const name = cleanText(m?.name, 20), price = m?.price, photo = fix && !m?.photo ? undefined : jpeg(m?.photo, MAX_PHOTO), pic = m?.pic ? jpeg(m.pic, MAX_PIC) : undefined, until = cleanDate(m?.until), place = m?.place === undefined ? undefined : cleanText(m.place, 40);
       if (until === undefined || !name || !Number.isInteger(price) || price < 1 || price > 1e9 || photo === null || pic === null) { res.writeHead(400).end(); return; }
-      if (fix) { res.writeHead(await gifts.edit(id, { name, price, until, pic, photo }) ? 204 : 404).end(); return; }
+      if (fix) { res.writeHead(await gifts.edit(id, { name, price, until, place, pic, photo }) ? 204 : 404).end(); return; }
       if ((await gifts.list()).length >= MAX_GIFTS) { res.writeHead(409).end(); return; }
-      await gifts.add({ id: randomBytes(9).toString('hex'), name, price, until, at: Date.now(), pic, photo });
+      await gifts.add({ id: randomBytes(9).toString('hex'), name, price, until, place, at: Date.now(), pic, photo });
       res.writeHead(204).end();
       return;
     }
-    const list = (await gifts.list()).filter((g) => !g.hidden).map((g) => ({ id: g.id, name: g.name, price: g.price, until: g.until ?? null, pic: g.pic, rev: g.rev, buyer: g.buyer ? g.buyerName : null, bought: g.bought }));
+    const list = (await gifts.list()).filter((g) => !g.hidden).map((g) => ({ id: g.id, name: g.name, price: g.price, until: g.until ?? null, place: g.place ?? '', pic: g.pic, rev: g.rev, buyer: g.buyer ? g.buyerName : null, bought: g.bought }));
     res.writeHead(200, { 'content-type': TYPES['.json'], 'cache-control': 'no-store', ...KEEP }).end(JSON.stringify(list));
   } catch (e) { console.error('기프티콘 관리 오류:', e.message); if (!res.headersSent) res.writeHead(500, { connection: 'close' }).end(); }
 }

@@ -204,13 +204,15 @@
       <div id="match"></div><p id="match-left"></p><div id="match-out" role="status" hidden><b></b><strong></strong><span></span></div></div>
     <p id="match-help"></p><button type="button" id="match-go" class="main"></button></section>
   <button type="button" class="second wide" data-close data-t="shop.close">닫기</button></dialog>
+<dialog id="gift-info"><h2></h2><span class="gift-pic"></span><dl><div><dt data-t="gift.place">사용처</dt><dd></dd></div><div><dt data-t="gift.until">유효 기간</dt><dd></dd></div></dl><button type="button" class="plain wide" data-close data-t="gift.close">닫기</button></dialog>
 <dialog id="gift-got"><h2></h2><div class="ticket"><img alt=""><b></b><small></small></div><a class="button main" id="gift-save" data-t="gift.save">이미지 저장</a><button type="button" class="plain wide" data-close data-t="gift.close">닫기</button><p class="tip" data-t="gift.tip">‘내 기프티콘’에서 언제든 다시 볼 수 있어요.</p></dialog>
 <dialog id="gift-new"><h2 data-t="gift.new">기프티콘 등록</h2><p id="gift-warn" class="soon" data-t="gift.warn" hidden>아직 데이터베이스가 연결되지 않았어요. 지금 등록하면 재배포할 때 기프티콘과 구매 기록이 지워져요.</p>
   <form id="gift-form"><p id="gift-keep" data-t="gift.edit.help" hidden>바꿀 것만 고치세요. 사진은 새로 고르지 않으면 그대로예요.</p><div class="drops"><label><span class="see"></span><b data-t="gift.pic">진열용 그림</b><small data-t="gift.pic.help">모두에게 보여요</small><input type="file" accept="image/*" id="gift-pic"></label><label><span class="see"></span><b data-t="gift.photo">진짜 기프티콘</b><small data-t="gift.photo.help">산 사람만 봐요</small><input type="file" accept="image/*" id="gift-photo"></label></div>
   <b id="art-title" data-t="gift.art">진열용 그림으로 쓸 일러스트 고르기</b><div id="art-kinds" role="group" aria-labelledby="art-title"></div><div id="arts" role="group" aria-labelledby="art-title"></div>
   <label for="gift-name" data-t="gift.name">상품 이름</label><input id="gift-name" maxlength="20" autocomplete="off" required>
   <label for="gift-price" data-t="gift.price">가격(냥)</label><input id="gift-price" type="number" inputmode="numeric" min="1" max="1000000000" step="1" required>
-  <label for="gift-until" data-t="gift.until">유효 기간</label><input id="gift-until" type="date">
+  <label for="gift-place" data-t="gift.place">사용처</label><input id="gift-place" maxlength="40" autocomplete="off">
+  <label for="gift-until" data-t="gift.until">유효 기간</label><input id="gift-until" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="예: 20270131" data-t-ph="gift.until.ex">
   <button class="main" id="gift-add" data-t="gift.add">진열하기</button><button type="button" class="plain" id="gift-stop" data-t="gift.edit.stop" hidden>수정 취소</button></form>
   <h3 data-t="gift.listed">진열 중</h3><div id="gift-list"></div>
   <button type="button" class="second wide" data-close data-t="gift.done">닫기</button></dialog>

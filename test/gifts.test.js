@@ -4,6 +4,7 @@ import { mkdtemp } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { openGifts, giftShop, jpeg, today, cleanDate } from '../gifts.js';
+import { typedDate } from '../public/gifts.js';
 import { openStore } from '../store.js';
 
 const photo = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.alloc(200, 7)]);
@@ -12,13 +13,13 @@ const who = (code, money) => ({ code, name: code, money });
 async function check(open) {
   const tag = Math.random().toString(36).slice(2, 10), id = (n) => `${tag}${n}`;
   const [gifts, other] = [await open(), await open()];
-  await gifts.add({ id: id(1), name: '커피', price: 3000, at: 1, until: today(), pic: photo, photo });
+  await gifts.add({ id: id(1), name: '커피', price: 3000, at: 1, until: today(), place: '별다방', pic: photo, photo });
   await gifts.add({ id: id(2), name: '치킨', price: 9000, at: 2, photo });
   // 고치기: 사진은 새로 준 것만 바뀌고, 없는 것은 못 고친다
   const next = Buffer.concat([photo, Buffer.from([1])]);
-  assert.ok(await gifts.edit(id(2), { name: '왕치킨', price: 9500, until: '2099-01-01', pic: next }));
+  assert.ok(await gifts.edit(id(2), { name: '왕치킨', price: 9500, until: '2099-01-01', place: '왕치킨집', pic: next }));
   const two2 = (await gifts.list()).find((g) => g.id === id(2));
-  assert.deepEqual([two2.name, two2.price, two2.until, two2.pic, two2.rev], ['왕치킨', 9500, '2099-01-01', true, 1]);
+  assert.deepEqual([two2.name, two2.price, two2.until, two2.place, two2.pic, two2.rev], ['왕치킨', 9500, '2099-01-01', '왕치킨집', true, 1]);
   assert.deepEqual(Buffer.from(await gifts.pic(id(2))), next);
   assert.equal(await gifts.edit('없음', { name: 'x', price: 1, until: null }), false);
   assert.equal(await gifts.claim(id(2), 'z', 'z', 9000), false); // 가격이 바뀌면 옛 가격으로 못 산다
@@ -36,12 +37,13 @@ async function check(open) {
   assert.deepEqual([got.filter((r) => !r.error).length, got.filter((r) => r.error === 'sold').length], [1, 7]);
   assert.deepEqual(people.map((a) => a.money).sort(), [2000, ...Array(7).fill(5000)]);
   assert.equal(got[won].photo, photo.toString('base64'));
+  assert.equal(got[won].place, '별다방');
   assert.deepEqual(saved, [people[won].code]);
   // 진짜 사진과 산 사람은 남에게 보이지 않는다
   const loser = people[(won + 1) % 8];
   assert.equal((await shop.photo(loser, id(1))).error, 'nogift');
   const view = await shop.shelf(loser), mine = view.shelf.filter((g) => g.id.startsWith(tag));
-  assert.deepEqual(mine.map((g) => [g.name, g.sold, g.pic]), [['치킨', false, true], ['커피', true, true]]);
+  assert.deepEqual(mine.map((g) => [g.name, g.sold, g.pic, g.place]), [['치킨', false, true, '왕치킨집'], ['커피', true, true, '별다방']]);
   assert.ok(!JSON.stringify(view).includes(people[won].code));
   assert.equal(view.mine.length, 0);
   // 같은 사람이 냥 하나로 두 개를 한꺼번에 사지 못한다
@@ -104,4 +106,11 @@ test('기프티콘: 기간이 같으면 싼 것부터 보인다', async () => {
   const g = (id, until, price, buyer = null) => ({ id, name: id, price, buyer, until });
   const gifts = { list: async () => [g('비쌈', '2099-01-01', 900), g('무기한비쌈', null, 50), g('쌈', '2099-01-01', 100), g('무기한쌈', null, 5), g('먼저', '2098-01-01', 9999)] };
   assert.deepEqual((await giftShop({ gifts, save() {} }).shelf(who('A', 1))).shelf.map((x) => x.id), ['먼저', '쌈', '비쌈', '무기한쌈', '무기한비쌈']);
+});
+
+test('유효 기간을 직접 쳐서 적기', () => {
+  for (const s of ['20270131', '270131', '2027.1.31', '27-01-31', '2027. 1. 31.', '2027년 1월 31일', ' 2027.01.31 ']) assert.equal(typedDate(s), '2027-01-31', s);
+  assert.equal(typedDate(' '), '');
+  for (const s of ['20270230', '20271301', '2027', '내일', '2027013']) assert.equal(typedDate(s), null, s);
+  assert.equal(cleanDate(typedDate('280229')), '2028-02-29');
 });

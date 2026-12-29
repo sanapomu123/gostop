@@ -107,7 +107,7 @@ export const TEXT = {
   'shop.start': '시작하기', 'shop.retry': '한 판 더', 'shop.left': '남은 기회 {n}번', 'shop.pairs': '{n}/{all}', 'shop.card': '{n}번째 패', 'shop.open': '{n}번째 패, {card}',
   'shop.clear': '모두 맞혔어요!', 'shop.done': '기회를 다 썼어요', 'shop.timeup': '시간이 다 됐어요', 'shop.got': '{n}쌍 성공',
   'gift.get': '획득하기', 'gift.sure': '한 번 더 누르면 획득', 'gift.short': '냥 부족', 'gift.sold': '매진', 'gift.soldout': '판매 완료', 'gift.late': '기간 만료', 'gift.got': '🎁 획득했어요!', 'gift.look': '보기',
-  'gift.valid': '{d}까지', 'gift.when': '{d} 획득', 'gift.none': '아직 진열된 기프티콘이 없어요.', 'gift.mine.none': '아직 획득한 기프티콘이 없어요.',
+  'gift.info': '{name} 사용처와 유효 기간 보기', 'gift.baddate': '유효 기간을 20270131처럼 적어 주세요.', 'gift.noplace': '아직 적혀 있지 않아요', 'gift.nountil': '적혀 있지 않아요', 'gift.valid': '{d}까지', 'gift.when': '{d} 획득', 'gift.none': '아직 진열된 기프티콘이 없어요.', 'gift.mine.none': '아직 획득한 기프티콘이 없어요.',
   'gift.edit': '수정', 'gift.edit.title': '기프티콘 수정', 'gift.edit.save': '수정 저장', 'gift.edit.kept': '등록된 사진 그대로', 'gift.edited': '수정했어요.', 'msg.changed': '방금 가격이 바뀌었어요. 다시 확인해 주세요.',
   'gift.added': '진열했어요.', 'gift.needphoto': '진짜 기프티콘 사진을 골라 주세요.', 'gift.badphoto': '이 사진은 읽을 수 없어요. 화면을 캡처한 사진으로 해 보세요.', 'gift.drop': '치우기', 'gift.drop.sure': '정말 치우기', 'gift.buyer': '{name}님이 획득', 'gift.onsale': '판매 중',
   'msg.nogift': '없어진 기프티콘이에요.', 'msg.sold': '방금 다른 사람이 획득했어요.', 'msg.expired': '유효 기간이 지난 기프티콘이에요.', 'msg.inplay': '게임 중에는 획득할 수 없어요. 판이 끝난 뒤에 해 주세요.', 'msg.nomoney': '냥이 부족해요.', 'msg.giftfail': '처리하지 못했어요. 잠시 뒤 다시 해 주세요.',

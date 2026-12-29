@@ -7,15 +7,33 @@ const btn = (textContent, onclick, className) => el('button', { type: 'button', 
 const BOX = '<svg viewBox="0 0 80 80" aria-hidden="true"><path d="M12 36h56v34H12z" fill="#c4212b"/><path d="M8 24h64v14H8z" fill="#de4846"/><path d="M34 24h12v46H34z" fill="#f2b82e"/><path d="M40 24c-6-14-22-14-20-5 1 5 12 5 20 5zm0 0c6-14 22-14 20-5-1 5-12 5-20 5z" fill="none" stroke="#f2b82e" stroke-width="5"/></svg>';
 const PAGE = 4; // 한 쪽에 보이는 기프티콘. 더 있으면 옆으로 넘긴다
 const dot = (d) => d.replaceAll('-', '.');
+/** 직접 친 날짜(20270131, 270131, 2027.1.31)를 2027-01-31 로. 비었으면 '', 없는 날짜면 null */
+export function typedDate(s) {
+  const text = s.trim();
+  if (!text) return '';
+  const m = text.match(/^(\d{4}|\d{2})(\d{2})(\d{2})$/) ?? text.match(/^(\d{4}|\d{2})\D+(\d{1,2})\D+(\d{1,2})\D*$/);
+  if (!m) return null;
+  const iso = [m[1].padStart(4, '20'), m[2].padStart(2, '0'), m[3].padStart(2, '0')].join('-'), d = new Date(`${iso}T00:00:00Z`);
+  return !Number.isNaN(+d) && d.toISOString().slice(0, 10) === iso ? iso : null;
+}
 
 export function createGifts({ ask, again, nyang, money, toast, openDialog, password }) {
   let view = { shelf: [], mine: [] };
-  const picture = (g) => {
-    const box = el('span', { className: 'gift-pic' });
+  const picture = (g, onclick) => {
+    const box = onclick ? el('button', { type: 'button', className: 'gift-pic', onclick, ariaLabel: t('gift.info', { name: g.name }) }) : el('span', { className: 'gift-pic' });
     if (g.pic) box.append(el('img', { src: `gifts/${g.id}?v=${g.rev ?? 0}`, alt: '', loading: 'lazy' })); else box.innerHTML = BOX;
     return box;
   };
   const valid = (g) => (g.until ? [el('small', { textContent: t('gift.valid', { d: dot(g.until) }) })] : []);
+  /** 진열대의 그림을 누르면 사용처와 유효 기간을 보여 준다 */
+  function info(g) {
+    const d = $('gift-info'), [place, until] = d.querySelectorAll('dd');
+    d.querySelector('h2').textContent = g.name;
+    d.querySelector('.gift-pic').replaceWith(picture(g));
+    place.textContent = g.place || t('gift.noplace');
+    until.textContent = g.until ? t('gift.valid', { d: dot(g.until) }) : t('gift.nountil');
+    openDialog(d);
+  }
   /** 두 번 눌러야 하는 버튼 */
   const twice = (text, sure, fn, cls) => {
     const b = btn(text, () => {
@@ -33,7 +51,7 @@ export function createGifts({ ask, again, nyang, money, toast, openDialog, passw
       const get = off || have < g.price
         ? el('button', { type: 'button', disabled: true, className: 'plain', textContent: t(g.sold ? 'gift.soldout' : g.late ? 'gift.late' : 'gift.short') })
         : twice(t('gift.get'), t('gift.sure'), () => buy(g), 'get');
-      return el('article', { className: off ? 'gift off' : 'gift' }, picture(g), el('b', { textContent: g.name }), el('i', { textContent: nyang(g.price) }), ...valid(g), get,
+      return el('article', { className: off ? 'gift off' : 'gift' }, picture(g, () => info(g)), el('b', { textContent: g.name }), el('i', { textContent: nyang(g.price) }), get,
         ...(off ? [el('span', { className: 'stamp', textContent: t(g.sold ? 'gift.sold' : 'gift.late') })] : []));
     });
     const shelf = $('shelf'), at = shelf.scrollLeft, pages = [];
@@ -81,7 +99,7 @@ export function createGifts({ ask, again, nyang, money, toast, openDialog, passw
     d.querySelector('h2').textContent = title;
     Object.assign(img, { src, alt: g.name });
     name.textContent = g.name;
-    until.textContent = g.until ? t('gift.valid', { d: dot(g.until) }) : '';
+    until.textContent = [g.place, g.until && t('gift.valid', { d: dot(g.until) })].filter(Boolean).join(' · ');
     Object.assign($('gift-save'), { href: src, download: `${g.name}.jpg` });
     openDialog(d);
   }
@@ -148,7 +166,7 @@ export function createGifts({ ask, again, nyang, money, toast, openDialog, passw
     if (!r.ok) { toast(t(r.status === 403 ? 'admin.wrong' : 'msg.giftfail')); return; }
     $('gift-warn').hidden = r.headers.get('x-keep') === 'yes';
     $('gift-list').replaceChildren(...(await r.json()).map((g) => el('article', { className: 'my-gift' }, picture(g),
-      el('div', {}, el('b', { textContent: g.name }), el('small', { textContent: nyang(g.price) }), ...valid(g), el('small', { textContent: g.buyer === null ? t('gift.onsale') : t('gift.buyer', { name: g.buyer }) })),
+      el('div', {}, el('b', { textContent: g.name }), el('small', { textContent: nyang(g.price) }), ...(g.place ? [el('small', { textContent: g.place })] : []), ...valid(g), el('small', { textContent: g.buyer === null ? t('gift.onsale') : t('gift.buyer', { name: g.buyer }) })),
       el('span', { className: 'acts' }, btn(t('gift.edit'), () => fix(g), 'second'), twice(t('gift.drop'), t('gift.drop.sure'), async () => { if (!(await manage('DELETE', g.id)).ok) toast(t('msg.giftfail')); if (fixing?.id === g.id) clear(); listed(); open(); }, 'plain')))));
   }
   /** 새로 등록하는 빈 화면으로, g 를 주면 그 기프티콘을 고치는 화면으로 */
@@ -165,18 +183,22 @@ export function createGifts({ ask, again, nyang, money, toast, openDialog, passw
     clear(g);
     $('gift-name').value = g.name;
     $('gift-price').value = g.price;
-    $('gift-until').value = g.until ?? '';
+    $('gift-place').value = g.place ?? '';
+    $('gift-until').value = g.until ? dot(g.until) : '';
     if (g.pic) $('gift-pic').parentElement.querySelector('.see').replaceChildren(el('img', { src: `gifts/${g.id}?v=${g.rev}`, alt: '' }));
     $('gift-photo').parentElement.querySelector('.see').replaceChildren(el('small', { textContent: t('gift.edit.kept') }));
     $('gift-new').scrollTop = 0;
   }
   $('gift-stop').onclick = () => clear();
   $('gift-admin').onclick = () => { clear(); drawArts().catch(() => toast(t('msg.giftfail'))); $('gift-list').replaceChildren(); openDialog($('gift-new')); listed(); };
+  $('gift-until').onchange = (e) => { const d = typedDate(e.target.value); if (d) e.target.value = dot(d); }; // 다 치면 2027.01.31 로 보여 준다
   $('gift-form').onsubmit = async (e) => {
     e.preventDefault();
+    const until = typedDate($('gift-until').value);
+    if (until === null) { toast(t('gift.baddate')); $('gift-until').focus(); return; }
     if (!files.photo && !fixing) { toast(t('gift.needphoto')); return; }
     $('gift-add').disabled = true;
-    const was = fixing, r = await manage(was ? 'PUT' : 'POST', was?.id, JSON.stringify({ name: $('gift-name').value, price: Number($('gift-price').value), until: $('gift-until').value, ...files }));
+    const was = fixing, r = await manage(was ? 'PUT' : 'POST', was?.id, JSON.stringify({ name: $('gift-name').value, price: Number($('gift-price').value), until, place: $('gift-place').value, ...files }));
     $('gift-add').disabled = false;
     if (!r.ok) { toast(t(r.status === 403 ? 'admin.wrong' : 'msg.giftfail')); return; }
     clear();
