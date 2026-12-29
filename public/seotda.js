@@ -6,6 +6,9 @@ import { rank, bestPair } from './shared/seotda.js';
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
+/** 공개된 패 가운데 광땡을 쥔 자리. 없으면 -1 (1·3·8월 광은 한 장씩이라 한 판에 하나뿐이다) */
+export const gwangSeat = (s) => s.open.findIndex((o, i) => o && s.picks[i]?.length === 2 && rank(s.picks[i]).name.endsWith('광땡'));
+
 /** hooks: { room(), act, face(i), panels, button, ask, closeAll, overButtons(out), have(n), won(n), paid(n) } */
 export function createSeotda(hooks) {
   let s = null; // 지금 보이는 상태
@@ -111,6 +114,18 @@ export function createSeotda(hooks) {
     $('sd-middle').append(box);
   }
 
+  /** 광땡이 공개되면 패를 잠깐 보여 준 뒤 빛살과 함께 크게 띄운다 */
+  function gwang(ev) {
+    $('seotda').querySelector('.gwang')?.remove();
+    const i = ev?.type === 'open' ? gwangSeat(s) : -1;
+    if (i < 0) return;
+    const kind = rank(s.picks[i]).name, box = el('div', `gwang${kind === '38광땡' ? ' top' : ''}`), cards = el('div', 'cards');
+    box.setAttribute('role', 'status');
+    cards.append(...s.picks[i].map((id) => card(id)));
+    box.append(el('i', 'rays'), cards, el('p', 'won', `${kind}!`), el('p', 'who-is', name(i)));
+    $('seotda').append(box);
+  }
+
   function showOver() {
     const r = s.result, room = hooks.room();
     if (!room.local && s.you >= 0) hooks.paid(room.players[s.you].total);
@@ -142,6 +157,7 @@ export function createSeotda(hooks) {
       else if (!picked.length) picked = bestPair(s.hands[s.you]);
       draw();
       again(ev);
+      gwang(ev);
       if (s.phase === 'over') showOver();
     },
     status() {

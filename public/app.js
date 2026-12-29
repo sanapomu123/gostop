@@ -2,7 +2,7 @@ import { CARDS, GUKJIN, alarms, made, bakOf, score } from './shared/engine.js';
 import { Room } from './shared/room.js';
 import { SeotdaRoom } from './shared/seotda-room.js';
 import { createCabo } from './cabo.js';
-import { createSeotda } from './seotda.js';
+import { createSeotda, gwangSeat } from './seotda.js';
 import { cardFace, backSVG, cardName } from './cards.js';
 import { t, term, get, setTheme, collectText, applyTheme } from './theme.js';
 import { openEditor } from './editor.js';
@@ -136,7 +136,7 @@ function receive(m) {
 }
 
 const WAIT = { pick: 700, seon: 2600, deal: 700, special: 600, bomb: 700, shake: 2200, go: 800, win: 1400, nagari: 1000, bonus: 600, take: 420, steal: 650 };
-const SEOTDA_WAIT = { deal: 600, second: 600, open: 2600, again: 2200, win: 900 };
+const SEOTDA_WAIT = { deal: 600, second: 600, open: 2600, gwang: 4000, again: 2200, win: 900 };
 const CABO_WAIT = { cabo: 1300, fail: 2400, reveal: 3000, trade: 1100, deal: 500 };
 async function run(e) {
   running = true;
@@ -144,8 +144,9 @@ async function run(e) {
     const f = queue.shift();
     render(f);
     if (f.ev) {
-      sound(f.ev.type);
-      await new Promise((r) => setTimeout(r, (isCabo() ? CABO_WAIT : isSeotda() ? SEOTDA_WAIT : WAIT)[f.ev.type] ?? (isCabo() || isSeotda() ? 650 : 480)));
+      const gwang = isSeotda() && f.ev.type === 'open' && gwangSeat(f.state) >= 0;
+      sound(gwang ? 'gwang' : f.ev.type);
+      await new Promise((r) => setTimeout(r, (isCabo() ? CABO_WAIT : isSeotda() ? SEOTDA_WAIT : WAIT)[gwang ? 'gwang' : f.ev.type] ?? (isCabo() || isSeotda() ? 650 : 480)));
     }
   }
   if (e === epoch) running = false;
@@ -760,6 +761,7 @@ function sound(type) {
   else if (type === 'allin') { slap(1); tone(520, 0, 0.15); tone(780, 0.12, 0.3); }
   else if (type === 'bomb') { slap(1); tone(70, 0, 0.4, 'sine', 0.5); }
   else if (type === 'special' || type === 'bonus' || type === 'shake' || type === 'again') { tone(660, 0, 0.15); tone(880, 0.1, 0.2); }
+  else if (type === 'gwang') { tone(70, 0.8, 0.6, 'sine', 0.5); [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, 0.8 + i * 0.09, 0.5)); [1047, 1319, 1568].forEach((f) => tone(f, 1.45, 1.2, 'triangle', 0.09)); }
   else if (type === 'go') { tone(520, 0, 0.15); tone(780, 0.12, 0.3); }
   else if (type === 'win') [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.3));
 }
