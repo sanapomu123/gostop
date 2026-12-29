@@ -927,7 +927,7 @@ document.querySelectorAll('[data-edit]').forEach((b) => {
 
 // ---------- 시작 ----------
 document.querySelectorAll('.card.back').forEach((c) => { c.innerHTML = backSVG; });
-$('fan').innerHTML = '<img src="home.webp" width="900" height="760" alt="">';
+$('fan').innerHTML = '<img src="home.webp" width="378" height="440" alt="">';
 collectText();
 paintAdmin();
 const theme = draft() ?? await siteTheme();

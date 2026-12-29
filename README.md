@@ -77,7 +77,7 @@ WebSocket을 지원하는 Node 호스팅이면 됩니다.
 | `public/shared/accounts.js`, `hub.js` | 계정, 냥, 패 고르기, 친구, 랭킹 |
 | `server.js`, `store.js` | 정적 파일, WebSocket, 계정 저장 |
 | `public/app.js`, `cards.js`, `style.css` | 화면 |
-| `public/home.webp` | 첫 화면의 동물 그림 |
+| `public/home.webp` | 첫 화면의 화투 네잎클로버 |
 | `public/theme.js`, `editor.js` | 꾸미기 설정과 편집기 |
 | `public/profile.js`, `avatars.js`, `shared/profile.js` | 프로필, 그림판, 전적 |
 | `public/hwatu.webp` | 화투 그림. `tools/make-sprite.py`가 `tools/hwatu-source.webp`에서 만듦 |
