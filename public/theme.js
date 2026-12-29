@@ -75,7 +75,7 @@ export const TEXT = {
   'lobby.wait': '기다리는 중...', 'lobby.empty': '기다리는 중...',
   'lobby.start2': '맞고 시작', 'lobby.start3': '고스톱 시작', 'lobby.more': '한 명 더 필요해요', 'lobby.waithost': '방장이 시작하길 기다려요',
   'game.off': '연결이 끊겼습니다', 'game.points': '{n}점', 'game.pi': '피 {n}', 'game.count': '손패 {n}', 'game.deck': '{n}장', 'game.money': '{n}냥',
-  'game.go': '{n}고', 'game.gopop': '🌈 {n}고! 🌈', 'game.ppeok': '{n}뻑', 'game.pass': '뒤집기만 ({n})',
+  'game.go': '{n}고', 'game.gopop': '🌈 {n}고! 🌈', 'game.ppeok': '{n}뻑', 'game.pass': '뒤집기만',
   'game.myturn': '내 차례예요', 'game.turn': '{name} 차례', 'game.gostop': '고 할까요, 스톱 할까요?', 'game.choose': '가져올 패를 고르세요',
   'game.think': '{name}: 고민 중', 'game.over': '판이 끝났어요', 'game.mult': '이번 판 ×{n}',
   'game.soundon': '소리 켬', 'game.soundoff': '소리 끔', 'game.guest': '나', 'game.bot1': '[봇] 짼', 'game.bot2': '[봇] 징징', 'game.bot3': '[봇] 세린', 'game.bot4': '[봇] 카푹',

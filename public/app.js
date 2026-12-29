@@ -389,10 +389,10 @@ function render({ ev, state: s }) {
     c.toggleAttribute('data-shake', opt === 'shake');
     if (opt) c.dataset.tag = t(`game.${opt}`); else delete c.dataset.tag;
   }
-  if (s.passes[s.you] > 0) {
+  for (let k = 0; k < (s.passes[s.you] ?? 0); k++) { // 뒤집기만 하는 차례는 남은 만큼 뒷면 패로 보여 준다
     const b = button('flip-btn', '', () => act({ type: 'pass' }));
     b.innerHTML = backSVG;
-    b.append(el('span', '', t('game.pass', { n: s.passes[s.you] })));
+    b.append(el('span', '', t('game.pass')));
     b.disabled = !myTurn;
     hand.push(b);
   }
