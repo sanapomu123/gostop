@@ -170,7 +170,7 @@ test('섯다 방: 두 장·세 장, 냥 정산, 나간 사람은 더 걸지 않�
   r.close();
 });
 
-test('섯다 방: 봇에게 딴 냥은 쌓이지 않는다', () => {
+test('섯다 방: 봇과 주고받은 냥은 쌓이지도 나가지도 않는다', () => {
   const settle = (pay, play) => {
     const r = new SeotdaRoom('ABCD'), res = { pay };
     r.players = play.map((p) => ({ acct: { money: 10000, play: p } }));
@@ -179,8 +179,10 @@ test('섯다 방: 봇에게 딴 냥은 쌓이지 않는다', () => {
   };
   assert.deepEqual(settle([500, -500], [false, true]), [[0, -500], [500, 0]]); // 봇만 상대
   assert.deepEqual(settle([500, -200, -300], [false, false, true]), [[200, -200, -300], [300, 0, 0]]); // 사람에게 딴 것만
-  assert.deepEqual(settle([-500, 500], [false, true]), [[-500, 500], [0, 0]]); // 잃은 것은 그대로
-  assert.deepEqual(settle([300, 300, -300, -300], [false, true, false, true])[0], [150, 300, -300, -300]); // 여럿이 나눠 딸 때
+  assert.deepEqual(settle([-500, 500], [false, true]), [[0, 500], [-500, 0]]); // 봇에게 잃은 것
+  assert.deepEqual(settle([-300, 700, -400], [false, false, true]), [[-300, 300, -400], [0, 400, 0]]);
+  assert.deepEqual(settle([-300, -400, 700], [false, false, true])[0], [0, 0, 700]);
+  assert.deepEqual(settle([300, 300, -300, -300], [false, true, false, true])[0], [150, 300, -150, -300]); // 여럿이 나눠 딸 때
   assert.deepEqual(settle([500, -500], [false, false]), [[500, -500], [0, 0]]);
   assert.deepEqual(settle([500, -500], [true, true]), [[500, -500], [0, 0]]); // 혼자 연습하는 냥은 그대로
   const solo = new SeotdaRoom('', { local: true }), res = { pay: [500, -500] };
@@ -190,7 +192,7 @@ test('섯다 방: 봇에게 딴 냥은 쌓이지 않는다', () => {
   assert.deepEqual(settle([0, 0], [false, true]), [[0, 0], [0, 0]]);
 });
 
-test('섯다 방: 봇만 상대하면 이겨도 냥이 늘지 않는다', () => {
+test('섯다 방: 봇만 상대하면 냥이 그대로다', () => {
   const r = new SeotdaRoom('ABCD', { botMs: 1e6 });
   const A = { money: 10000 };
   const a = r.join({ name: '가' }, () => {}, A).player;
@@ -205,9 +207,25 @@ test('섯다 방: 봇만 상대하면 이겨도 냥이 늘지 않는다', () => 
       r.afterAct();
     }
     const { pay, bots } = r.game.result;
-    if (pay[0] > 0) { won++; assert.equal(A.money, 10000); assert.equal(bots[0], pay[0]); }
-    else assert.equal(A.money, 10000 + pay[0]);
+    if (pay[0] > 0) won++;
+    assert.equal(A.money, 10000);
+    assert.equal(bots[0], pay[0]);
   }
-  assert.ok(won > 0);
+  assert.ok(won > 0 && won < 60);
   r.close();
+});
+
+test('섯다 방: 사람끼리는 준 만큼 받고, 냥이 새로 생기지 않는다', () => {
+  for (let k = 0; k < 500; k++) {
+    const n = 2 + (k % 3), r = new SeotdaRoom('ABCD'), pay = Array.from({ length: n }, () => Math.floor(Math.random() * 2001) - 1000);
+    pay[0] -= pay.reduce((a, b) => a + b, 0);
+    r.players = pay.map((_, i) => ({ acct: { play: i > 0 && Math.random() < 0.5 } }));
+    const res = { pay };
+    r.settle(res);
+    const real = res.money.filter((_, i) => !r.players[i].acct.play);
+    assert.ok(real.every(Number.isInteger));
+    const total = real.reduce((a, b) => a + b, 0);
+    assert.ok(total <= 0 && total > -n, `${total}`); // 끝자리만 버린다
+    res.money.forEach((v, i) => assert.ok(Math.abs(v) <= Math.abs(pay[i]) && v * pay[i] >= 0));
+  }
 });

@@ -132,7 +132,7 @@ export function createSeotda(hooks) {
     const sign = (n) => (n > 0 ? 'plus' : n < 0 ? 'minus' : '');
     const mineWon = r.money[s.you < 0 ? r.winner : s.you];
     const out = [el('h2', '', r.winner === s.you ? t('result.win') : t('result.lose', { name: name(r.winner) })), el('p', `big ${sign(mineWon)}`, hooks.won(mineWon))];
-    if (r.bots[s.you]) out.push(el('p', 'sd-bots', t('sd.bots', { n: hooks.have(r.bots[s.you]) })));
+    if (r.bots[s.you]) out.push(el('p', 'sd-bots', t(r.bots[s.you] > 0 ? 'sd.bots' : 'sd.bots.lost', { n: hooks.have(Math.abs(r.bots[s.you])) })));
     const pots = el('div', 'pots');
     room.players.forEach((p, i) => {
       const row = el('div', `pot${i === r.winner ? ' won' : ''}`), nm = el('span', 'nm', p.name), sums = el('span', 'sums');

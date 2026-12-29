@@ -25,13 +25,14 @@ export class SeotdaRoom extends Room {
     this.first = g.result.winner;
   }
 
-  /** 판을 시작할 때 가진 냥 안에서만 걸었으니 그대로 주고받는다. 다만 봇에게 딴 냥(r.bots)은 쌓이지 않는다 */
+  /** 판을 시작할 때 가진 냥 안에서만 걸었으니 그대로 주고받는다. 다만 봇과 주고받은 냥(r.bots)은 쌓이지도 나가지도 않는다 */
   settle(r) {
-    const play = this.players.map((p) => this.local || !!p.acct.play); // 혼자 연습은 연습용 냥이라 그대로 쌓는다
-    const lost = (seats) => r.pay.reduce((a, v, i) => a + (v < 0 && seats(i) ? -v : 0), 0);
-    const all = lost(() => true), real = lost((i) => !play[i]);
-    // 딴 사람이 여럿이면 저마다 딴 만큼의 비율로 나눠 본다
-    r.money = r.pay.map((v, i) => (v > 0 && !play[i] ? Math.floor((v * real) / all) : v));
+    const play = this.players.map((p) => this.local || !!p.acct.play); // 혼자 연습은 연습용 냥이라 그대로 주고받는다
+    const sum = (sign, seats) => r.pay.reduce((a, v, i) => a + (v * sign > 0 && seats(i) ? v * sign : 0), 0);
+    const all = sum(1, () => true); // 딴 냥의 합 = 잃은 냥의 합
+    // 여럿이 얽히면 사람이 딴(잃은) 몫의 비율로 나눠 본다. 끝자리는 냥이 새로 생기지 않는 쪽으로 맞춘다
+    const won = sum(1, (i) => !play[i]), lost = sum(-1, (i) => !play[i]);
+    r.money = r.pay.map((v, i) => (!v || play[i] ? v : Math.floor((v * (v > 0 ? lost : won)) / all) || 0));
     r.bots = r.pay.map((v, i) => v - r.money[i]);
   }
 
