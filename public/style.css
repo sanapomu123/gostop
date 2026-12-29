@@ -321,3 +321,5 @@ summary{cursor:pointer;padding:10px 0;font-weight:600}
 /* 로그인 전: 아바타는 이름 줄 옆에, 비밀번호 줄은 전체 너비로 */
 .me:has(#me-new:not([hidden])){display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px}.me #me-new:not([hidden]){display:contents}.me:has(#me-new:not([hidden])) #me{grid-row:1/3;align-self:end}.me #me-new>.needs-server{grid-column:1/-1}.me #me-new>label.needs-server{margin-top:8px}
 #give-form{display:grid;gap:6px}#give-form label{font-weight:600;margin-top:6px}#give-form .row{margin-top:10px}#give-form .row>*{flex:1 1 0}#give-see{margin:8px 0 0;padding:10px 12px;border-radius:var(--radius);background:var(--plain);color:var(--onplain);font-weight:600;overflow-wrap:anywhere}
+.my-gift .acts{display:grid;gap:6px;flex:none}.my-gift .acts button{min-height:38px;padding:4px 12px}#gift-keep{margin:0 0 4px}#gift-form [hidden]{display:none}
+.see small{font-size:calc(var(--fs)*.9375);font-weight:600}

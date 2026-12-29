@@ -12,7 +12,7 @@ export function createGifts({ ask, again, nyang, money, toast, openDialog, passw
   let view = { shelf: [], mine: [] };
   const picture = (g) => {
     const box = el('span', { className: 'gift-pic' });
-    if (g.pic) box.append(el('img', { src: `gifts/${g.id}`, alt: '', loading: 'lazy' })); else box.innerHTML = BOX;
+    if (g.pic) box.append(el('img', { src: `gifts/${g.id}?v=${g.rev ?? 0}`, alt: '', loading: 'lazy' })); else box.innerHTML = BOX;
     return box;
   };
   const valid = (g) => (g.until ? [el('small', { textContent: t('gift.valid', { d: dot(g.until) }) })] : []);
@@ -88,6 +88,7 @@ export function createGifts({ ask, again, nyang, money, toast, openDialog, passw
 
   // ---------- 관리자 ----------
   const files = { pic: null, photo: null };
+  let fixing = null; // 고치는 중인 기프티콘
   const manage = (method, id = '', body) => fetch(`gifts${id && `/${id}`}`, { method, body, headers: { 'x-password': encodeURIComponent(password() ?? '') } }).catch(() => ({ ok: false, status: 0 }));
   /** 긴 변을 max 로 줄인 JPEG(base64). 다시 그리므로 사진에 적힌 위치 정보도 빠진다. */
   async function shrink(file, max, quality) {
@@ -148,19 +149,38 @@ export function createGifts({ ask, again, nyang, money, toast, openDialog, passw
     $('gift-warn').hidden = r.headers.get('x-keep') === 'yes';
     $('gift-list').replaceChildren(...(await r.json()).map((g) => el('article', { className: 'my-gift' }, picture(g),
       el('div', {}, el('b', { textContent: g.name }), el('small', { textContent: nyang(g.price) }), ...valid(g), el('small', { textContent: g.buyer === null ? t('gift.onsale') : t('gift.buyer', { name: g.buyer }) })),
-      twice(t('gift.drop'), t('gift.drop.sure'), async () => { if (!(await manage('DELETE', g.id)).ok) toast(t('msg.giftfail')); listed(); open(); }, 'plain'))));
+      el('span', { className: 'acts' }, btn(t('gift.edit'), () => fix(g), 'second'), twice(t('gift.drop'), t('gift.drop.sure'), async () => { if (!(await manage('DELETE', g.id)).ok) toast(t('msg.giftfail')); if (fixing?.id === g.id) clear(); listed(); open(); }, 'plain')))));
   }
-  const clear = () => { art = null; named = ''; mark(); drop('pic', null); drop('photo', null); $('gift-form').reset(); };
+  /** 새로 등록하는 빈 화면으로, g 를 주면 그 기프티콘을 고치는 화면으로 */
+  function clear(g = null) {
+    fixing = g; art = null; named = '';
+    mark(); drop('pic', null); drop('photo', null);
+    $('gift-form').reset();
+    $('gift-new').querySelector('h2').textContent = t(g ? 'gift.edit.title' : 'gift.new');
+    $('gift-add').textContent = t(g ? 'gift.edit.save' : 'gift.add');
+    $('gift-stop').hidden = $('gift-keep').hidden = !g;
+    $('gift-price').disabled = !!g?.buyer; // 이미 팔린 가격은 바꾸지 않는다
+  }
+  function fix(g) {
+    clear(g);
+    $('gift-name').value = g.name;
+    $('gift-price').value = g.price;
+    $('gift-until').value = g.until ?? '';
+    if (g.pic) $('gift-pic').parentElement.querySelector('.see').replaceChildren(el('img', { src: `gifts/${g.id}?v=${g.rev}`, alt: '' }));
+    $('gift-photo').parentElement.querySelector('.see').replaceChildren(el('small', { textContent: t('gift.edit.kept') }));
+    $('gift-new').scrollTop = 0;
+  }
+  $('gift-stop').onclick = () => clear();
   $('gift-admin').onclick = () => { clear(); drawArts().catch(() => toast(t('msg.giftfail'))); $('gift-list').replaceChildren(); openDialog($('gift-new')); listed(); };
   $('gift-form').onsubmit = async (e) => {
     e.preventDefault();
-    if (!files.photo) { toast(t('gift.needphoto')); return; }
+    if (!files.photo && !fixing) { toast(t('gift.needphoto')); return; }
     $('gift-add').disabled = true;
-    const r = await manage('POST', '', JSON.stringify({ name: $('gift-name').value, price: Number($('gift-price').value), until: $('gift-until').value, ...files }));
+    const was = fixing, r = await manage(was ? 'PUT' : 'POST', was?.id, JSON.stringify({ name: $('gift-name').value, price: Number($('gift-price').value), until: $('gift-until').value, ...files }));
     $('gift-add').disabled = false;
     if (!r.ok) { toast(t(r.status === 403 ? 'admin.wrong' : 'msg.giftfail')); return; }
     clear();
-    toast(t('gift.added'));
+    toast(t(was ? 'gift.edited' : 'gift.added'));
     listed(); open();
   };
   return { open };

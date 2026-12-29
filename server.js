@@ -143,26 +143,28 @@ async function api(req, res) {
   done(out);
 }
 
-/** 관리자: 기프티콘 목록 보기(GET), 등록(POST), 치우기(DELETE) */
+/** 관리자: 기프티콘 목록 보기(GET), 등록(POST), 고치기(PUT), 치우기(DELETE) */
 async function manageGifts(req, res, id) {
   const no = refuse(req);
   if (no) { res.writeHead(no, { connection: 'close' }).end(); return; }
   try {
     if (req.method === 'DELETE') { await gifts.drop(id); res.writeHead(204).end(); return; }
-    if (req.method === 'POST') {
+    if (req.method === 'POST' || req.method === 'PUT') {
+      const fix = req.method === 'PUT'; // 고칠 때는 사진을 다시 올리지 않아도 된다
       const chunks = [];
       let size = 0;
       for await (const c of req) { size += c.length; if (size > 5_000_000) { res.writeHead(413, { connection: 'close' }).end(); return; } chunks.push(c); }
       let m;
       try { m = JSON.parse(Buffer.concat(chunks).toString()); } catch { m = null; }
-      const name = cleanText(m?.name, 20), price = m?.price, photo = jpeg(m?.photo, MAX_PHOTO), pic = m?.pic ? jpeg(m.pic, MAX_PIC) : undefined, until = cleanDate(m?.until);
-      if (until === undefined || !name || !Number.isInteger(price) || price < 1 || price > 1e9 || !photo || pic === null) { res.writeHead(400).end(); return; }
+      const name = cleanText(m?.name, 20), price = m?.price, photo = fix && !m?.photo ? undefined : jpeg(m?.photo, MAX_PHOTO), pic = m?.pic ? jpeg(m.pic, MAX_PIC) : undefined, until = cleanDate(m?.until);
+      if (until === undefined || !name || !Number.isInteger(price) || price < 1 || price > 1e9 || photo === null || pic === null) { res.writeHead(400).end(); return; }
+      if (fix) { res.writeHead(await gifts.edit(id, { name, price, until, pic, photo }) ? 204 : 404).end(); return; }
       if ((await gifts.list()).length >= MAX_GIFTS) { res.writeHead(409).end(); return; }
       await gifts.add({ id: randomBytes(9).toString('hex'), name, price, until, at: Date.now(), pic, photo });
       res.writeHead(204).end();
       return;
     }
-    const list = (await gifts.list()).filter((g) => !g.hidden).map((g) => ({ id: g.id, name: g.name, price: g.price, until: g.until ?? null, pic: g.pic, buyer: g.buyer ? g.buyerName : null, bought: g.bought }));
+    const list = (await gifts.list()).filter((g) => !g.hidden).map((g) => ({ id: g.id, name: g.name, price: g.price, until: g.until ?? null, pic: g.pic, rev: g.rev, buyer: g.buyer ? g.buyerName : null, bought: g.bought }));
     res.writeHead(200, { 'content-type': TYPES['.json'], 'cache-control': 'no-store', ...KEEP }).end(JSON.stringify(list));
   } catch (e) { console.error('기프티콘 관리 오류:', e.message); if (!res.headersSent) res.writeHead(500, { connection: 'close' }).end(); }
 }
@@ -218,7 +220,7 @@ const server = http.createServer(async (req, res) => {
   if (p === '/admin' && req.method === 'POST') { res.writeHead(refuse(req) || 204).end(); return; }
   if (p === '/give' && req.method === 'POST') { await give(req, res); return; }
   if (p === '/api' && req.method === 'POST') { await api(req, res); return; }
-  if (p === '/gifts' || (p.startsWith('/gifts/') && req.method === 'DELETE')) { await manageGifts(req, res, p.slice(7)); return; }
+  if (p === '/gifts' || (p.startsWith('/gifts/') && ['DELETE', 'PUT'].includes(req.method))) { await manageGifts(req, res, p.slice(7)); return; }
   if (p.startsWith('/gifts/')) { // 진열용 그림
     const pic = await gifts.pic(p.slice(7)).catch(() => null);
     if (!pic) { res.writeHead(404).end(); return; }

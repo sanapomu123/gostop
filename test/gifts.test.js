@@ -14,6 +14,16 @@ async function check(open) {
   const [gifts, other] = [await open(), await open()];
   await gifts.add({ id: id(1), name: '커피', price: 3000, at: 1, until: today(), pic: photo, photo });
   await gifts.add({ id: id(2), name: '치킨', price: 9000, at: 2, photo });
+  // 고치기: 사진은 새로 준 것만 바뀌고, 없는 것은 못 고친다
+  const next = Buffer.concat([photo, Buffer.from([1])]);
+  assert.ok(await gifts.edit(id(2), { name: '왕치킨', price: 9500, until: '2099-01-01', pic: next }));
+  const two2 = (await gifts.list()).find((g) => g.id === id(2));
+  assert.deepEqual([two2.name, two2.price, two2.until, two2.pic, two2.rev], ['왕치킨', 9500, '2099-01-01', true, 1]);
+  assert.deepEqual(Buffer.from(await gifts.pic(id(2))), next);
+  assert.equal(await gifts.edit('없음', { name: 'x', price: 1, until: null }), false);
+  assert.equal(await gifts.claim(id(2), 'z', 'z', 9000), false); // 가격이 바뀌면 옛 가격으로 못 산다
+  await gifts.edit(id(2), { name: '치킨', price: 9000, until: null });
+  assert.deepEqual(Buffer.from(await gifts.pic(id(2))), next);
   const saved = [];
   const shop = giftShop({ gifts, save: (a) => saved.push(a.code), playing: (a) => a.busy });
   const people = Array.from({ length: 8 }, (_, i) => who(`${tag}u${i}`, 5000));
@@ -31,7 +41,7 @@ async function check(open) {
   const loser = people[(won + 1) % 8];
   assert.equal((await shop.photo(loser, id(1))).error, 'nogift');
   const view = await shop.shelf(loser), mine = view.shelf.filter((g) => g.id.startsWith(tag));
-  assert.deepEqual(mine.map((g) => [g.name, g.sold, g.pic]), [['치킨', false, false], ['커피', true, true]]);
+  assert.deepEqual(mine.map((g) => [g.name, g.sold, g.pic]), [['치킨', false, true], ['커피', true, true]]);
   assert.ok(!JSON.stringify(view).includes(people[won].code));
   assert.equal(view.mine.length, 0);
   // 같은 사람이 냥 하나로 두 개를 한꺼번에 사지 못한다
@@ -39,6 +49,10 @@ async function check(open) {
   await gifts.add({ id: id(3), name: '빵', price: 9000, at: 3, photo });
   const two = await Promise.all([shop.buy(rich, id(2)), shop.buy(rich, id(3))]);
   assert.deepEqual([two.filter((r) => !r.error).length, rich.money], [1, 0]);
+  // 팔린 것은 가격만 빼고 고칠 수 있다
+  assert.ok(await gifts.edit(id(1), { name: '커피', price: 1, until: null, photo: next }));
+  assert.equal((await gifts.list()).find((g) => g.id === id(1)).price, 3000);
+  assert.equal((await shop.photo(people[won], id(1))).photo, next.toString('base64'));
   // 팔린 것을 치워도 산 사람은 계속 본다. 안 팔린 것은 지워진다
   await gifts.drop(id(1));
   await gifts.drop(two[0].error ? id(2) : id(3));
@@ -60,7 +74,7 @@ test('기프티콘: PostgreSQL에 저장', { skip: !process.env.TEST_DATABASE_UR
   // 배포 중 겹친 두 서버에서 함께 사도 한 명만 산다
   await other.add({ id: id(9), name: '우유', price: 1, at: 9, photo });
   const again = await openGifts({ db });
-  const r = await Promise.all([again.claim(id(9), 'a', 'a'), other.claim(id(9), 'b', 'b')]);
+  const r = await Promise.all([again.claim(id(9), 'a', 'a', 1), other.claim(id(9), 'b', 'b', 1)]);
   assert.equal(r.filter(Boolean).length, 1);
 });
 test('기프티콘: 저장에 실패하면 냥을 돌려준다', async () => {
@@ -85,4 +99,9 @@ test('기프티콘: JPEG 사진만 받는다', () => {
   assert.equal(jpeg(Buffer.from('<svg onload=alert(1)>'.repeat(20)).toString('base64'), 1000), null);
   assert.equal(jpeg(photo.toString('base64'), 150), null);
   assert.equal(jpeg(undefined, 1000), null);
+});
+test('기프티콘: 기간이 같으면 싼 것부터 보인다', async () => {
+  const g = (id, until, price, buyer = null) => ({ id, name: id, price, buyer, until });
+  const gifts = { list: async () => [g('비쌈', '2099-01-01', 900), g('무기한비쌈', null, 50), g('쌈', '2099-01-01', 100), g('무기한쌈', null, 5), g('먼저', '2098-01-01', 9999)] };
+  assert.deepEqual((await giftShop({ gifts, save() {} }).shelf(who('A', 1))).shelf.map((x) => x.id), ['먼저', '쌈', '비쌈', '무기한쌈', '무기한비쌈']);
 });

@@ -134,7 +134,7 @@
 <dialog id="shop"><div class="awning"></div>
   <header><h2 data-t="shop.title">상점</h2><span class="coin" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#f2b92f" stroke="#8a5d0a" stroke-width="1.5"/><rect x="7" y="7" width="6" height="6" fill="#8a5d0a"/></svg><b></b></span></header>
   <div class="tabs"><button type="button" data-tab="gifts" data-t="gift.tab">기프티콘</button><button type="button" data-tab="mine" data-t="gift.mine">내 기프티콘</button><button type="button" data-tab="match" data-t="shop.draw">냥 획득하기</button></div>
-  <section id="tab-gifts"><button type="button" id="gift-admin" class="plain wide" data-t="gift.manage">기프티콘 등록</button><div id="shelf"></div><div id="pager" hidden><button type="button" class="plain" aria-label="이전 기프티콘">‹</button><span role="status"></span><button type="button" class="plain" aria-label="다음 기프티콘">›</button></div></section>
+  <section id="tab-gifts"><button type="button" id="gift-admin" class="plain wide" data-t="gift.manage">기프티콘 등록·수정</button><div id="shelf"></div><div id="pager" hidden><button type="button" class="plain" aria-label="이전 기프티콘">‹</button><span role="status"></span><button type="button" class="plain" aria-label="다음 기프티콘">›</button></div></section>
   <section id="tab-mine"><div id="my-gifts"></div></section>
   <section id="tab-match">
     <div id="match-intro"><div class="pair" aria-hidden="true"></div><h3 data-t="shop.intro">같은 달끼리 짝을 맞춰 보세요</h3><dl id="match-rules"></dl></div>
@@ -144,12 +144,12 @@
   <button type="button" class="second wide" data-close data-t="shop.close">닫기</button></dialog>
 <dialog id="gift-got"><h2></h2><div class="ticket"><img alt=""><b></b><small></small></div><a class="button main" id="gift-save" data-t="gift.save">이미지 저장</a><button type="button" class="plain wide" data-close data-t="gift.close">닫기</button><p class="tip" data-t="gift.tip">‘내 기프티콘’에서 언제든 다시 볼 수 있어요.</p></dialog>
 <dialog id="gift-new"><h2 data-t="gift.new">기프티콘 등록</h2><p id="gift-warn" class="soon" data-t="gift.warn" hidden>아직 데이터베이스가 연결되지 않았어요. 지금 등록하면 재배포할 때 기프티콘과 구매 기록이 지워져요.</p>
-  <form id="gift-form"><div class="drops"><label><span class="see"></span><b data-t="gift.pic">진열용 그림</b><small data-t="gift.pic.help">모두에게 보여요</small><input type="file" accept="image/*" id="gift-pic"></label><label><span class="see"></span><b data-t="gift.photo">진짜 기프티콘</b><small data-t="gift.photo.help">산 사람만 봐요</small><input type="file" accept="image/*" id="gift-photo"></label></div>
+  <form id="gift-form"><p id="gift-keep" data-t="gift.edit.help" hidden>바꿀 것만 고치세요. 사진은 새로 고르지 않으면 그대로예요.</p><div class="drops"><label><span class="see"></span><b data-t="gift.pic">진열용 그림</b><small data-t="gift.pic.help">모두에게 보여요</small><input type="file" accept="image/*" id="gift-pic"></label><label><span class="see"></span><b data-t="gift.photo">진짜 기프티콘</b><small data-t="gift.photo.help">산 사람만 봐요</small><input type="file" accept="image/*" id="gift-photo"></label></div>
   <b id="art-title" data-t="gift.art">진열용 그림으로 쓸 일러스트 고르기</b><div id="art-kinds" role="group" aria-labelledby="art-title"></div><div id="arts" role="group" aria-labelledby="art-title"></div>
   <label for="gift-name" data-t="gift.name">상품 이름</label><input id="gift-name" maxlength="20" autocomplete="off" required>
   <label for="gift-price" data-t="gift.price">가격(냥)</label><input id="gift-price" type="number" inputmode="numeric" min="1" max="1000000000" step="1" required>
   <label for="gift-until" data-t="gift.until">유효 기간</label><input id="gift-until" type="date">
-  <button class="main" id="gift-add" data-t="gift.add">진열하기</button></form>
+  <button class="main" id="gift-add" data-t="gift.add">진열하기</button><button type="button" class="plain" id="gift-stop" data-t="gift.edit.stop" hidden>수정 취소</button></form>
   <h3 data-t="gift.listed">진열 중</h3><div id="gift-list"></div>
   <button type="button" class="second wide" data-close data-t="gift.done">닫기</button></dialog>
 <dialog id="rank"><h2 data-t="rank.title">랭킹</h2><p id="rank-mine"></p><ol id="rank-list" class="people"></ol><button type="button" class="second wide" data-close data-t="rank.close">닫기</button></dialog>

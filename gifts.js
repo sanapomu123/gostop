@@ -7,15 +7,19 @@ export async function openGifts({ db, file }) {
   if (db) {
     await db.query(`create table if not exists gostop_gifts (id text primary key, name text not null, price integer not null, at bigint not null, until text,
       buyer text, buyer_name text, bought bigint, hidden boolean not null default false, pic bytea, photo bytea not null)`);
+    await db.query('alter table gostop_gifts add column if not exists rev integer not null default 0');
     const one = async (sql, args) => (await db.query(sql, args)).rows[0];
     return {
-      list: async () => (await db.query('select id, name, price, at, until, buyer, buyer_name as "buyerName", bought, hidden, pic is not null as pic from gostop_gifts order by at desc')).rows
+      list: async () => (await db.query('select id, name, price, at, until, buyer, buyer_name as "buyerName", bought, hidden, rev, pic is not null as pic from gostop_gifts order by at desc')).rows
         .map((g) => ({ ...g, at: Number(g.at), bought: g.bought && Number(g.bought) })),
       pic: async (id) => (await one('select pic from gostop_gifts where id = $1', [id]))?.pic,
       photo: async (id, buyer) => (await one('select photo from gostop_gifts where id = $1 and buyer = $2', [id, buyer]))?.photo,
       add: (g) => db.query('insert into gostop_gifts (id, name, price, at, until, pic, photo) values ($1, $2, $3, $4, $5, $6, $7)', [g.id, g.name, g.price, g.at, g.until, g.pic, g.photo]),
-      /** 아직 안 팔렸을 때만 산다. 여럿이 한꺼번에 눌러도 한 사람만 true */
-      claim: async (id, buyer, name) => (await db.query('update gostop_gifts set buyer = $2, buyer_name = $3, bought = $4 where id = $1 and buyer is null', [id, buyer, name, Date.now()])).rowCount === 1,
+      /** 고친다. 사진은 새로 준 것만 바꾸고, 팔린 것의 가격은 그대로 둔다. rev 가 바뀌면 브라우저가 그림을 새로 받는다 */
+      edit: async (id, g) => (await db.query(`update gostop_gifts set name = $2, price = case when buyer is null then $3 else price end, until = $4,
+        pic = coalesce($5, pic), photo = coalesce($6, photo), rev = rev + 1 where id = $1 and not hidden`, [id, g.name, g.price, g.until, g.pic ?? null, g.photo ?? null])).rowCount === 1,
+      /** 아직 안 팔렸고 가격이 그대로일 때만 산다. 여럿이 한꺼번에 눌러도 한 사람만 true */
+      claim: async (id, buyer, name, price) => (await db.query('update gostop_gifts set buyer = $2, buyer_name = $3, bought = $4 where id = $1 and buyer is null and price = $5', [id, buyer, name, Date.now(), price])).rowCount === 1,
       /** 안 팔린 것은 지우고, 팔린 것은 산 사람이 계속 볼 수 있게 진열대에서만 치운다 */
       async drop(id) {
         const gone = await db.query('delete from gostop_gifts where id = $1 and buyer is null', [id]);
@@ -38,13 +42,21 @@ export async function openGifts({ db, file }) {
     return next;
   };
   return {
-    list: async () => all.map(({ photo, pic, ...g }) => ({ buyer: null, hidden: false, ...g, pic: !!pic })).sort((a, b) => b.at - a.at),
+    list: async () => all.map(({ photo, pic, ...g }) => ({ buyer: null, hidden: false, rev: 0, ...g, pic: !!pic })).sort((a, b) => b.at - a.at),
     pic: async (id) => bytes(find(id)?.pic),
     photo: async (id, buyer) => { const g = find(id); return g?.buyer === buyer ? bytes(g?.photo) : undefined; },
     add: (g) => { all.push({ ...g, pic: g.pic?.toString('base64'), photo: g.photo.toString('base64') }); return save(); },
-    async claim(id, buyer, buyerName) {
+    async edit(id, { name, price, until, pic, photo }) {
       const g = find(id);
-      if (!g || g.buyer) return false;
+      if (!g || g.hidden) return false;
+      const old = { ...g };
+      Object.assign(g, { name, until, rev: (g.rev ?? 0) + 1 }, !g.buyer && { price }, pic && { pic: pic.toString('base64') }, photo && { photo: photo.toString('base64') });
+      try { await save(); } catch (e) { Object.assign(g, old); throw e; }
+      return true;
+    },
+    async claim(id, buyer, buyerName, price) {
+      const g = find(id);
+      if (!g || g.buyer || g.price !== price) return false;
       Object.assign(g, { buyer, buyerName, bought: Date.now() });
       try { await save(); } catch (e) { delete g.buyer; delete g.buyerName; delete g.bought; throw e; }
       return true;
@@ -75,13 +87,13 @@ export function cleanDate(s) {
 
 /** 진열대 장사: 냥을 먼저 빼 두고 사며, 못 사면 돌려준다 */
 export function giftShop({ gifts, save, playing = () => false }) {
-  const face = (g) => ({ id: g.id, name: g.name, price: g.price, pic: g.pic, sold: !!g.buyer, until: g.until ?? null, late: !!g.until && g.until < today() });
+  const face = (g) => ({ id: g.id, name: g.name, price: g.price, pic: g.pic, rev: g.rev, sold: !!g.buyer, until: g.until ?? null, late: !!g.until && g.until < today() });
   return {
-    /** 살 수 있는 것 먼저, 그중 유효 기간이 임박한 것부터 */
+    /** 살 수 있는 것 먼저, 그중 유효 기간이 임박한 것부터, 기간이 같으면 싼 것부터 */
     async shelf(a) {
       const all = await gifts.list();
       return {
-        shelf: all.filter((g) => !g.hidden).map(face).sort((x, y) => (x.sold || x.late) - (y.sold || y.late) || (x.until ?? '9').localeCompare(y.until ?? '9')),
+        shelf: all.filter((g) => !g.hidden).map(face).sort((x, y) => (x.sold || x.late) - (y.sold || y.late) || (x.until ?? '9').localeCompare(y.until ?? '9') || x.price - y.price),
         mine: all.filter((g) => g.buyer === a.code).sort((x, y) => y.bought - x.bought).map((g) => ({ ...face(g), bought: g.bought })),
         money: a.money,
       };
@@ -99,8 +111,8 @@ export function giftShop({ gifts, save, playing = () => false }) {
       if (a.money < g.price) return { error: 'nomoney' };
       a.money -= g.price;
       let mine = false;
-      try { mine = await gifts.claim(id, a.code, a.name); } finally { if (!mine) a.money += g.price; }
-      if (!mine) return { error: 'sold' };
+      try { mine = await gifts.claim(id, a.code, a.name, g.price); } finally { if (!mine) a.money += g.price; }
+      if (!mine) return { error: (await gifts.list()).some((x) => x.id === id && !x.buyer && !x.hidden) ? 'changed' : 'sold' }; // 그새 관리자가 가격을 고쳤거나 팔렸다
       save(a);
       return { id, name: g.name, until: g.until ?? null, money: a.money, ...await this.photo(a, id).catch(() => ({})) };
     },
