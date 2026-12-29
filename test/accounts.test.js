@@ -3,10 +3,9 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { ODDS } from '../public/shared/odds.js';
-import { Accounts, newKey, pickPrize, KEY, NO } from '../public/shared/accounts.js';
+import { Accounts, newKey, KEY, NO, MATCH } from '../public/shared/accounts.js';
 import { Room } from '../public/shared/room.js';
-import { Game, GUKJIN, botAction, score } from '../public/shared/engine.js';
+import { CARDS, Game, GUKJIN, botAction, score } from '../public/shared/engine.js';
 import { openStore } from '../store.js';
 
 test('새 계정은 1만 냥, 같은 열쇠는 같은 계정', () => {
@@ -19,17 +18,53 @@ test('새 계정은 1만 냥, 같은 열쇠는 같은 계정', () => {
   assert.equal(b.open('짧음'), null);
 });
 
-test('패 고르기: 정한 확률대로, 1만 냥보다 적을 때만', () => {
-  assert.equal(ODDS.reduce((s, o) => s + o.pct, 0), 100);
-  assert.deepEqual([0, 0.2999, 0.3, 0.7499, 0.75, 0.9499, 0.95, 0.9999].map((x) => pickPrize(ODDS, () => x)), [0, 0, 1000, 1000, 10000, 10000, 100000, 100000]);
-  const hits = {};
-  for (let i = 0; i < 100000; i++) { const p = pickPrize(ODDS); hits[p] = (hits[p] || 0) + 1; }
-  for (const o of ODDS) assert.ok(Math.abs(hits[o.prize] / 1000 - o.pct) < 1, `${o.prize}: ${hits[o.prize] / 1000}%`);
-  const b = new Accounts([], { odds: ODDS, rng: () => 0.8 });
+test('짝 맞추기: 1만 냥보다 적을 때만, 뒤집은 패만 알려 준다', () => {
+  let saves = 0;
+  const b = new Accounts([], { save: () => saves++ });
   const a = b.open(newKey());
-  assert.equal(b.run(a, { op: 'draw' }).error, 'rich');
+  const flip = (i) => b.run(a, { op: 'flip', i });
+  assert.equal(b.run(a, { op: 'match', start: true }).error, 'rich');
+  assert.equal(flip(0).error, 'nomatch');
   a.money = 9999;
-  assert.deepEqual(b.run(a, { op: 'draw' }), { prize: 10000, money: 19999 });
+  assert.equal(b.run(a, { op: 'match' }).game, null);
+  const { ms, ...first } = b.run(a, { op: 'match', start: true }).game;
+  assert.deepEqual(first, { open: [], up: null, left: MATCH.tries, won: 0, pairs: 0 });
+  assert.ok(ms > 29000 && ms <= 30000);
+  const { cards } = b.games.get(a);
+  assert.equal(new Set(cards).size, 24);
+  const months = cards.map((id) => CARDS[id].m);
+  for (let m = 1; m <= 12; m++) assert.equal(months.filter((x) => x === m).length, 2);
+  const mate = (i) => months.findIndex((m, j) => j !== i && m === months[i]);
+  const wrong = months.findIndex((m) => m !== months[0]);
+  const one = flip(0);
+  assert.deepEqual([one.card, one.hit, one.game.open, one.game.up, one.game.left, one.money], [cards[0], undefined, [[0, cards[0]]], 0, 25, 9999]);
+  for (const i of [0, -1, 24, 1.5, '1', undefined]) assert.equal(flip(i).error, 'bad');
+  assert.deepEqual(b.run(a, { op: 'match', start: true }).game.open, [[0, cards[0]]]); // 새로 시작해도 하던 판 그대로
+  const miss = flip(wrong);
+  assert.deepEqual([miss.card, miss.hit, miss.over, miss.money, miss.game.open, miss.game.left], [cards[wrong], false, false, 9999, [], 24]);
+  let last;
+  saves = 0;
+  for (let i = 0; i < 24; i++) if (i < mate(i)) { flip(i); last = flip(mate(i)); if (i === 0) assert.deepEqual([last.hit, last.money, flip(0).error], [true, 10999, 'bad']); }
+  assert.deepEqual([last.over, last.game.won, last.game.pairs, last.money, a.money, saves], [true, 20000, 12, 29999, 29999, 12]);
+  assert.equal(flip(1).error, 'nomatch');
+  assert.equal(b.run(a, { op: 'match', start: true }).error, 'rich');
+});
+
+test('짝 맞추기: 기회나 시간을 다 쓰면 끝나고 다시 시작할 수 있다', () => {
+  const b = new Accounts([]);
+  const a = b.open(newKey());
+  a.money = 0;
+  b.run(a, { op: 'match', start: true });
+  const months = b.games.get(a).cards.map((id) => CARDS[id].m), wrong = months.findIndex((m) => m !== months[0]);
+  let r;
+  for (let n = 0; n < MATCH.tries; n++) { assert.ok(!r?.over); b.run(a, { op: 'flip', i: 0 }); r = b.run(a, { op: 'flip', i: wrong }); }
+  assert.deepEqual([r.over, r.game.left, a.money, b.run(a, { op: 'match' }).game], [true, 0, 0, null]);
+  assert.equal(b.run(a, { op: 'match', start: true }).game.left, MATCH.tries);
+  b.run(a, { op: 'flip', i: 0 });
+  b.games.get(a).end = Date.now(); // 30초가 지났다
+  assert.equal(b.run(a, { op: 'flip', i: 1 }).error, 'nomatch');
+  assert.deepEqual([b.run(a, { op: 'match' }).game, a.money], [null, 0]);
+  assert.deepEqual(b.run(a, { op: 'match', start: true }).game.open, []);
 });
 
 test('친구: 요청, 수락, 끊기', () => {

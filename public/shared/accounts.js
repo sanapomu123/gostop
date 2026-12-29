@@ -1,9 +1,10 @@
-// 계정: 고유번호, 보유 냥, 전적, 친구, 패 고르기, 랭킹. 서버가 들고 있고, 연습판에서는 브라우저가 들고 있다.
-import { cryptoRandom } from './engine.js';
+// 계정: 고유번호, 보유 냥, 전적, 친구, 짝 맞추기, 랭킹. 서버가 들고 있고, 연습판에서는 브라우저가 들고 있다.
+import { CARDS, cryptoRandom, shuffle } from './engine.js';
 import { cleanText, cleanStats, AVATAR } from './profile.js';
 
 export const START_MONEY = 10000;
-export const DRAW_BELOW = 10000; // 이보다 적을 때만 패를 고를 수 있다
+export const DRAW_BELOW = 10000; // 이보다 적을 때만 짝 맞추기를 시작할 수 있다
+export const MATCH = { pairs: 12, tries: 25, ms: 30000, pay: 1000, bonus: 8000 }; // 짝 맞추기: 쌍, 기회, 제한 시간, 한 쌍의 냥, 모두 맞히면 더 주는 냥
 export const KEY = /^[a-z2-9]{20}$/; // 브라우저마다 하나씩 간직하는 열쇠. 한 계정에 여러 기기의 열쇠가 붙는다
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MAX_KEYS = 20, MAX_ACCOUNTS = 5000, MAX_FRIENDS = 100, NEW_PER_MIN = 60, ONLINE_MS = 45000;
@@ -29,15 +30,17 @@ function convertNo(code) {
 
 export const newKey = () => Array.from(globalThis.crypto.getRandomValues(new Uint8Array(20)), (b) => 'abcdefghijklmnopqrstuvwxyz234567'[b % 32]).join('');
 
-export function pickPrize(odds, rng = cryptoRandom) {
-  let x = rng() * 100;
-  return (odds.find((o) => (x -= o.pct) < 0) ?? odds[0]).prize;
+/** 짝 맞추기 한 판. 달마다 두 장씩 24장. 어디에 무슨 패가 있는지는 뒤집은 것만 알려 준다. */
+function newMatch(rng) {
+  const cards = [];
+  for (let m = 1; m <= MATCH.pairs; m++) cards.push(...shuffle(CARDS.filter((c) => c.m === m).map((c) => c.id), rng).slice(0, 2));
+  return { cards: shuffle(cards, rng), got: [], up: null, left: MATCH.tries, won: 0, end: Date.now() + MATCH.ms };
 }
 
 export class Accounts {
   /** save(계정): 바뀐 계정을 저장. where(계정): 지금 있는 방 { code, playing } */
-  constructor(list = [], { save = () => {}, remove = () => {}, hash = (k) => k, where = () => null, odds = [{ prize: 0, pct: 100 }], rng = cryptoRandom } = {}) {
-    Object.assign(this, { save, remove, hash, where, odds, rng });
+  constructor(list = [], { save = () => {}, remove = () => {}, hash = (k) => k, where = () => null, rng = cryptoRandom } = {}) {
+    Object.assign(this, { save, remove, hash, where, rng });
     this.byCode = new Map();
     this.byKey = new Map();
     this.fresh = [];
@@ -202,13 +205,14 @@ export class Accounts {
       case 'dress': { const free = this.dress(a, m); return { ...this.me(a), taken: !free }; }
       case 'rank': return this.rank(a);
       case 'reset': a.stats = cleanStats(); this.save(a); return this.me(a); // 전적 지우기
-      case 'draw': {
-        if (a.money >= DRAW_BELOW) return { error: 'rich' };
-        const prize = pickPrize(this.odds, this.rng);
-        a.money += prize;
-        this.save(a);
-        return { prize, money: a.money };
+      case 'match': { // 하던 짝 맞추기를 이어 하거나 새로 시작한다
+        if (m.start && !this.playing(a)) {
+          if (a.money >= DRAW_BELOW) return { error: 'rich' };
+          this.games.set(a, newMatch(this.rng));
+        }
+        return { game: this.table(a), money: a.money };
       }
+      case 'flip': return this.flip(a, m.i);
       case 'ask': // 친구 요청. 상대가 이미 나에게 요청했으면 바로 친구가 된다
         if (!other) return { error: 'nofriend' };
         if (other === a) return { error: 'self' };
@@ -229,6 +233,47 @@ export class Accounts {
         return this.me(a);
       default: return { error: 'bad' };
     }
+  }
+
+  games = new WeakMap(); // 하고 있는 짝 맞추기. 저장하지 않는다
+  playing(a) {
+    const g = this.games.get(a);
+    if (g && Date.now() < g.end) return g;
+    this.games.delete(a); // 시간이 다 됐다
+    return null;
+  }
+
+  /** 화면에 보내는 짝 맞추기 판: 뒤집힌 패만 담는다 */
+  table(a) {
+    const g = this.playing(a);
+    if (!g) return null;
+    const open = [...g.got, ...(g.up === null ? [] : [g.up])].map((i) => [i, g.cards[i]]);
+    return { open, up: g.up, left: g.left, won: g.won, pairs: g.got.length / 2, ms: g.end - Date.now() };
+  }
+
+  /** i 번째 패를 뒤집는다. 두 장째면 짝인지 보고, 맞으면 바로 냥을 준다. */
+  flip(a, i) {
+    const g = this.playing(a);
+    if (!g) return { error: 'nomatch' };
+    if (!Number.isInteger(i) || i < 0 || i >= g.cards.length || g.up === i || g.got.includes(i)) return { error: 'bad' };
+    const out = { card: g.cards[i] };
+    if (g.up === null) g.up = i;
+    else {
+      out.hit = CARDS[g.cards[i]].m === CARDS[g.cards[g.up]].m;
+      g.left--;
+      if (out.hit) {
+        g.got.push(g.up, i);
+        const pay = MATCH.pay + (g.got.length === g.cards.length ? MATCH.bonus : 0);
+        g.won += pay;
+        a.money += pay;
+        this.save(a);
+      }
+      g.up = null;
+      out.over = !g.left || g.got.length === g.cards.length;
+    }
+    Object.assign(out, { game: this.table(a), money: a.money });
+    if (out.over) this.games.delete(a);
+    return out;
   }
 
   accept(a, b) {

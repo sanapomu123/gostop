@@ -129,8 +129,9 @@
   <p data-t="cabo.rule21">카드는 52장이에요. 0과 13은 두 장씩, 1부터 12는 네 장씩 있어요. 더미가 떨어지면 버린 카드를 섞어 다시 써요.</p>
   <button type="button" class="main" data-close data-t="mini.close">닫기</button></dialog>
 <dialog id="shop"><h2 data-t="shop.title">상점</h2><p class="have"><span data-t="home.have">보유</span> <b data-money></b></p>
-  <h3 data-t="shop.draw">냥 획득하기</h3><p id="draw-help"></p>
-  <div id="picks"></div><p id="draw-out" role="status"></p><button type="button" id="draw-again" class="main" data-t="shop.again" hidden>다시 고르기</button>
+  <h3 data-t="shop.draw">냥 획득하기</h3><p id="match-help"></p>
+  <div id="match-bar" hidden><span id="match-time"></span><span id="match-left"></span><span id="match-pairs"></span><span id="match-won"></span></div>
+  <div id="match" hidden></div><p id="match-out" role="status"></p><button type="button" id="match-go" class="main wide"></button>
   <h3 data-t="shop.gift">기프티콘 교환소</h3><p class="soon" data-t="shop.soon">준비 중이에요. 아직 등록된 기프티콘이 없어요.</p>
   <button type="button" class="second wide" data-close data-t="shop.close">닫기</button></dialog>
 <dialog id="rank"><h2 data-t="rank.title">랭킹</h2><p id="rank-mine"></p><ol id="rank-list" class="people"></ol><button type="button" class="second wide" data-close data-t="rank.close">닫기</button></dialog>
@@ -174,7 +175,7 @@
   </tbody></table>
   <p data-t="rules.35">같은 달 네 장(총통)이나 세 번 뻑은 즉시 승리: 맞고 10점, 3인 5점.</p>
   <h3 data-t="rules.37">냥</h3>
-  <p data-t="rules.38">처음에 1만 냥을 가지고 시작해요. 점당 금액의 10배는 있어야 판을 시작할 수 있고, 질 때는 가진 만큼만 내요. 1만 냥보다 적어지면 상점에서 패 고르기로 냥을 얻을 수 있어요.</p>
+  <p data-t="rules.38">처음에 1만 냥을 가지고 시작해요. 점당 금액의 10배는 있어야 판을 시작할 수 있고, 질 때는 가진 만큼만 내요. 1만 냥보다 적어지면 상점의 짝 맞추기로 냥을 얻을 수 있어요.</p>
   <p data-t="rules.39">‘굳은자’는 남이 가져갈 수 없는 내 패예요.</p>
   <button type="button" class="main" data-close data-t="rules.36">닫기</button>
 </dialog>

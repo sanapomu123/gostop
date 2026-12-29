@@ -1,8 +1,9 @@
 // 상점(냥 획득하기·기프티콘), 랭킹, 친구, 계정. 냥은 서버가 관리하고 연습판에서는 브라우저가 관리한다.
 import { t } from './theme.js';
-import { Accounts, KEY, newKey, DRAW_BELOW } from './shared/accounts.js';
+import { Accounts, KEY, newKey, DRAW_BELOW, MATCH } from './shared/accounts.js';
+import { CARDS } from './shared/engine.js';
 import { avatarImg } from './profile.js';
-import { backSVG } from './cards.js';
+import { backSVG, cardFace, cardName } from './cards.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -24,14 +25,13 @@ export async function loadHub(h) {
   key = h.saved.get('key') ?? '';
   if (!KEY.test(key)) { key = newKey(); h.saved.set('key', key); }
   if (!h.hasServer) {
-    const { ODDS } = await import('./shared/odds.js');
     let list = [];
     try { list = JSON.parse(h.saved.get('bank')) ?? []; } catch { /* 깨진 저장값은 무시 */ }
-    bank = new Accounts(Array.isArray(list) ? list : [], { odds: ODDS, save: () => queueMicrotask(keepBank) });
+    bank = new Accounts(Array.isArray(list) ? list : [], { save: () => queueMicrotask(keepBank) });
   }
   refresh();
   if (h.hasServer) setInterval(() => { if (!document.hidden) refresh(); }, 20000);
-  $('draw-again').onclick = deal;
+  $('match-go').onclick = startMatch;
   $('friend-form').onsubmit = (e) => { e.preventDefault(); act('ask', $('friend-code').value); };
 }
 
@@ -106,46 +106,97 @@ async function load(what) {
 }
 
 // ---------- 상점 ----------
-const PICKS = 8;
-let drawing = false;
-function openShop() { deal(); return load('shop'); }
+const LOOK = 600; // 틀린 두 장을 보여 주는 시간
+const game = { now: null, over: false, busy: false, end: 0, timer: 0 }; // 화면에 깔린 짝 맞추기 판
+async function openShop() {
+  if (!await load('shop') || game.busy) return;
+  const r = await ask({ op: 'match' }, () => openHub('shop'));
+  if (r && !game.busy) lay(r);
+}
+async function startMatch() {
+  if (game.busy) return;
+  game.busy = true;
+  const r = await ask({ op: 'match', start: true }, () => openHub('shop'));
+  game.busy = false;
+  if (r) lay(r);
+}
 
-/** 뒤집힌 패를 새로 깐다 */
-function deal() {
-  if (drawing) return;
-  $('draw-out').textContent = '';
-  $('draw-again').hidden = true;
-  $('picks').replaceChildren(...Array.from({ length: PICKS }, (_, i) => {
-    const b = btn('', () => draw(b), 'pick-card');
-    b.setAttribute('aria-label', t('shop.card', { n: i + 1 }));
-    const back = el('span', { className: 'back' }); back.innerHTML = backSVG;
-    b.append(back, el('span', { className: 'front' }));
-    return b;
-  }));
-  if (info) paintShop();
+/** 판을 깐다. 하던 판이면 뒤집힌 패까지 그대로 보여 준다. */
+function lay(r) {
+  Object.assign(game, { now: r.game, over: false });
+  clearInterval(game.timer);
+  if (r.game) {
+    game.end = performance.now() + r.game.ms;
+    game.timer = setInterval(tick, 200);
+    $('match').replaceChildren(...Array.from({ length: MATCH.pairs * 2 }, (_, i) => {
+      const b = btn('', () => flip(i), 'pick-card');
+      const back = el('span', { className: 'back' }); back.innerHTML = backSVG;
+      b.append(back, el('span', { className: 'front' }));
+      return b;
+    }));
+    for (let i = 0; i < MATCH.pairs * 2; i++) turn(i);
+    for (const [i, card] of r.game.open) { turn(i, card); if (i !== r.game.up) spot(i).classList.add('won'); }
+  }
+  info.money = r.money;
+  paint();
+}
+/** 남은 시간을 보여 주고, 다 되면 판을 끝낸다. 시간은 서버도 따로 잰다. */
+function tick() {
+  const ms = game.over ? 0 : Math.max(0, game.end - performance.now()), s = Math.ceil(ms / 1000);
+  if (!game.over) {
+    $('match-time').textContent = t('shop.time', { n: s });
+    $('match-bar').classList.toggle('hurry', s <= 10);
+    $('match-bar').style.setProperty('--left', ms / MATCH.ms);
+  }
+  if (ms || game.busy) return;
+  clearInterval(game.timer);
+  if (!game.over) { game.over = true; paint(); }
+}
+const spot = (i) => $('match').children[i];
+function turn(i, card) {
+  const b = spot(i), up = card !== undefined;
+  if (up) { b.lastChild.innerHTML = cardFace(card); b.lastChild.append(el('b', { textContent: CARDS[card].m })); }
+  b.classList.toggle('open', up);
+  b.setAttribute('aria-label', up ? t('shop.open', { n: i + 1, card: cardName(card) }) : t('shop.card', { n: i + 1 }));
 }
 function paintShop() {
-  const rich = info.money >= DRAW_BELOW;
-  const done = !!$('picks').querySelector('.open');
-  for (const b of $('picks').children) b.disabled = drawing || rich || done;
-  $('draw-again').hidden = drawing || rich || !done;
-  $('draw-help').textContent = t(rich ? 'shop.rich' : 'shop.can', { n: nyang(DRAW_BELOW) });
+  const g = game.now, rich = info.money >= DRAW_BELOW;
+  $('match').hidden = $('match-bar').hidden = !g;
+  $('match-help').hidden = !!g && !(game.over && rich);
+  $('match-help').textContent = t('shop.how', { pay: nyang(MATCH.pay), pairs: MATCH.pairs, bonus: nyang(MATCH.bonus), tries: MATCH.tries, sec: MATCH.ms / 1000 });
+  if (rich && (!g || game.over)) $('match-help').textContent = `${g ? '' : `${$('match-help').textContent} `}${t('shop.rich', { n: nyang(DRAW_BELOW) })}`;
+  $('match-go').hidden = !!g && !(game.over && !rich);
+  $('match-go').disabled = rich;
+  $('match-go').textContent = t(g ? 'shop.retry' : 'shop.start');
+  $('match-out').hidden = !game.over;
+  if (!g) return;
+  tick();
+  $('match-left').textContent = t('shop.left', { n: g.left });
+  $('match-pairs').textContent = t('shop.pairs', { n: g.pairs, all: MATCH.pairs });
+  $('match-won').textContent = `+${nyang(g.won)}`;
+  $('match-out').textContent = game.over ? t(g.pairs === MATCH.pairs ? 'shop.clear' : g.left ? 'shop.timeup' : 'shop.done', { n: nyang(g.won), pairs: g.pairs }) : '';
 }
-async function draw(b) {
-  if (drawing) return;
-  drawing = true;
-  paintShop();
-  const r = await ask({ op: 'draw' }, () => openHub('shop'));
-  if (r) {
-    const text = r.prize ? nyang(r.prize) : t('shop.miss');
-    b.lastChild.textContent = text;
-    b.classList.add('open', r.prize ? 'won' : 'lost');
-    b.setAttribute('aria-label', text);
-    await new Promise((done) => setTimeout(done, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 600));
-    info.money = r.money;
-    $('draw-out').textContent = r.prize ? t('shop.won', { n: text }) : t('shop.lost');
+async function flip(i) {
+  if (game.busy || game.over || spot(i).classList.contains('open')) return;
+  game.busy = true;
+  const first = game.now.up;
+  const r = await call({ op: 'flip', i });
+  if (r.error) { // 다른 기기에서 뒤집었으면 판을 다시 맞추고, 시간이 다 됐으면 끝낸다
+    game.busy = false;
+    if (r.error === 'bad') openShop(); else if (r.error === 'nomatch') { game.over = true; paint(); } else hooks.toast(t(`msg.${r.error}`));
+    return;
   }
-  drawing = false;
+  turn(i, r.card);
+  if (r.hit) for (const x of [first, i]) spot(x)?.classList.add('won');
+  game.now = r.game;
+  info.money = r.money;
+  paint();
+  if (r.hit === false) {
+    await new Promise((done) => setTimeout(done, LOOK));
+    for (const x of [first, i]) if (x !== null) turn(x);
+  }
+  game.over = !!r.over;
+  game.busy = false;
   paint();
 }
 

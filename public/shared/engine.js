@@ -34,8 +34,8 @@ export function cryptoRandom() {
   return globalThis.crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32;
 }
 
-function shuffled(rng) {
-  const a = CARDS.map((c) => c.id);
+const shuffled = (rng) => shuffle(CARDS.map((c) => c.id), rng);
+export function shuffle(a, rng) {
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
     [a[i], a[j]] = [a[j], a[i]];
