@@ -171,6 +171,7 @@ function openDialog(d) {
   if (document.body.classList.contains('editing')) d.show(); else d.showModal();
   // 브라우저가 첫 버튼을 골라 두면 노란 테두리가 생겨 추천처럼 보인다. 창 자체를 고른 상태로 둔다
   if (document.activeElement?.matches('dialog button')) { d.tabIndex = -1; d.focus(); }
+  d.scrollTop = 0; // 긴 창에서 아래쪽 버튼을 먼저 골라 두면 맨 아래부터 보인다
 }
 function closeAll() { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); askKey = ''; }
 
