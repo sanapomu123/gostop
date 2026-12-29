@@ -47,6 +47,8 @@
 </main>
 
 <main id="lobby" class="screen" hidden>
+  <button type="button" class="round more" aria-label="더 보기" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/></svg></button>
+  <div class="more-list" hidden><button type="button" data-open="rules"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9 9h6M9 13h6"/></svg><span data-t="home.rules">규칙 보기</span></button><button type="button" data-open="view"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></svg><span data-t="view.open">투명도</span></button><button type="button" data-hub="shop"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14l-1 11H6zM9 9V7a3 3 0 0 1 6 0v2"/></svg><span data-t="home.shop">상점</span></button></div>
   <h1 data-t="lobby.title">대기실</h1>
   <p class="lead" id="lobby-game" data-t="lobby.cabo" hidden>미니게임 · 카보</p>
   <div class="sheet">
@@ -62,7 +64,7 @@
     <button type="button" id="start" class="main"></button>
     <button type="button" id="sit" class="second" data-t="lobby.sit" hidden>자리에 앉기</button>
   </div>
-  <div class="row links"><button type="button" class="link" data-open="rules" data-t="home.rules">규칙 보기</button><button type="button" class="link" data-open="view" data-t="view.open">투명도</button><button type="button" class="link" data-hub="shop" data-t="home.shop">상점</button><button type="button" class="link" data-leave data-t="lobby.leave">방 나가기</button></div>
+  <button type="button" class="link" data-leave data-t="lobby.leave">방 나가기</button>
 </main>
 
 <main id="table" hidden>
@@ -159,7 +161,7 @@
 <dialog id="profile"></dialog>
 <dialog id="draw"></dialog>
 <dialog id="quit"><h2 data-t="quit.title">게임에서 나갈까요?</h2><p id="quit-text"></p><button type="button" id="quit-book" class="main" data-t="quit.book">이번 판 끝나고 나가기</button><div class="row"><button type="button" class="plain" data-close data-t="quit.stay">계속 치기</button><button type="button" class="plain" data-leave data-t="quit.leave">지금 나가기</button></div></dialog>
-<dialog id="chat"><h2 data-t="chat.title">한마디</h2><div id="emoji"></div><div id="quick"></div><form id="chat-form" class="row"><input id="chat-text" maxlength="60" autocomplete="off" aria-label="보낼 말" data-t-ph="chat.hint" placeholder="직접 쓰기"><button class="second" data-t="chat.send">보내기</button></form><button type="button" class="link" data-close data-t="chat.close">닫기</button></dialog>
+<dialog id="chat" aria-label="채팅"><div id="emoji"></div><div id="quick"></div><form id="chat-form" class="row"><input id="chat-text" maxlength="60" autocomplete="off" aria-label="보낼 말" data-t-ph="chat.hint" placeholder="직접 쓰기"><button class="second" data-t="chat.send">보내기</button></form><button type="button" class="link" data-close data-t="chat.close">닫기</button></dialog>
 <dialog id="rules">
   <h2 data-t="rules.01">규칙</h2>
   <p data-t="rules.02">손패 한 장을 내고 더미에서 한 장을 뒤집어, 같은 달끼리 가져옵니다. 맞고는 7점, 3인 고스톱은 3점부터 ‘고’나 ‘스톱’을 부를 수 있어요.</p>
