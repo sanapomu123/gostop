@@ -116,10 +116,12 @@ function receive(m) {
   if (m.t === 'replaced') { goHome(t('msg.replaced')); return; }
   if (m.t !== 'state') return;
   room = m.room;
+  ended = m.frames.at(-1)?.state.phase === 'over';
+  if (leaving && ended) depart();
   if (!room.local && room.you >= 0) me.online = room.players[room.you].stats; // 전적은 서버가 센다
   nameBots();
   document.body.classList.toggle('watching', watching());
-  if (!m.frames.length) { epoch++; queue = []; running = false; view = null; showLobby(); return; }
+  if (!m.frames.length) { epoch++; queue = []; running = false; view = null; if (leaving) leave(); else showLobby(); return; }
   show(isCabo() ? 'cabo' : 'table');
   queue.push(...m.frames);
   // 창이 가려져 밀렸으면 최신 상태로 건너뛴다
@@ -151,6 +153,7 @@ const inGame = () => !$('table').hidden || !$('cabo').hidden;
 
 function goHome(msg) {
   const l = link;
+  leaving = departed = false; paintQuit();
   link = null; room = null; view = null; queue = []; running = false; epoch++;
   l?.close();
   closeAll();
@@ -558,6 +561,12 @@ function prompt(s) {
 }
 
 function overButtons(out, again = 'result.again') {
+  if (departed) {
+    const e = epoch;
+    setTimeout(() => { if (e === epoch) goHome(); }, 8000);
+    out.push(el('p', '', t('quit.bye')), button('main', t('result.home'), () => goHome()));
+    return;
+  }
   if (!watching() && room.host === room.you) {
     out.push(button('main', t(again), () => link.send({ t: 'start' })));
     if (!room.local) out.push(button('link', t('result.lobby'), () => link.send({ t: 'lobby' })));
@@ -599,7 +608,15 @@ function showResult(s) {
   ask(`over${room.round}${room.host}${room.players.map((p) => p.name + p.total)}`, out);
 }
 
-function leave() { link?.send({ t: 'leave' }); if (room?.code) { tab.del(`t:${room.code}`); if (!watching()) saved.del(`t:${room.code}`); } goHome(); }
+function signOut() { link?.send({ t: 'leave' }); if (room?.code) { tab.del(`t:${room.code}`); if (!watching()) saved.del(`t:${room.code}`); } }
+function leave() { signOut(); goHome(); }
+
+// 나가기 예약: 판이 끝나면 자리는 바로 비우고, 결과는 마저 보여 준 뒤 처음 화면으로 간다
+let leaving = false, departed = false, ended = false;
+function depart() { leaving = false; departed = true; signOut(); link.close(); paintQuit(); }
+function book(on) { if (on && ended) { depart(); return; } leaving = on; paintQuit(); toast(t(on ? 'quit.booked' : 'quit.unbooked')); }
+function paintQuit() { $('quit-btn').lastElementChild.textContent = t(leaving ? 'game.quit.booked' : 'game.quit'); $('quit-btn').lastElementChild.classList.toggle('sr', !leaving); $('quit-btn').classList.toggle('booked', leaving); }
+$('quit-book').onclick = () => { $('quit').close(); book(true); };
 
 /** 알림이 선택 창과 겹치면 창 위쪽으로 비켜 준다 */
 function dodge() {
@@ -685,7 +702,7 @@ function sound(type) {
   else if (type === 'go') { tone(520, 0, 0.15); tone(780, 0.12, 0.3); }
   else if (type === 'win') [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.3));
 }
-const paintSound = () => { $('sound').textContent = t(soundOn ? 'game.soundon' : 'game.soundoff'); $('sound').setAttribute('aria-pressed', soundOn); };
+const paintSound = () => { $('sound').lastElementChild.textContent = t(soundOn ? 'game.soundon' : 'game.soundoff'); $('sound').setAttribute('aria-pressed', soundOn); };
 addEventListener('pointerdown', () => { audio ??= window.AudioContext ? new AudioContext() : null; audio?.resume(); });
 
 // ---------- 화면 투명도 (이 브라우저에만) ----------
@@ -789,10 +806,20 @@ document.querySelectorAll('[data-hub]').forEach((b) => { b.onclick = () => openH
 document.querySelectorAll('[data-solo]').forEach((b) => { b.onclick = () => solo(Number(b.dataset.solo)); });
 document.querySelectorAll('[data-open]').forEach((b) => {
   b.onclick = () => {
+    if (b.dataset.open === 'quit' && leaving) { book(false); return; }
+    if (b.dataset.open === 'quit') $('quit-book').hidden = watching();
     if (b.dataset.open === 'quit') $('quit-text').textContent = t(watching() ? 'quit.watch' : room?.local ? 'quit.solo' : 'quit.online');
     openDialog($(b.dataset.open === 'rules' && isCabo() ? 'cabo-rules' : b.dataset.open));
   };
 });
+// ⋯ 메뉴: 고르거나 바깥을 누르면 닫힌다
+const closeMore = () => document.querySelectorAll('.more').forEach((b) => { b.nextElementSibling.hidden = true; b.setAttribute('aria-expanded', false); });
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.more'), open = b?.nextElementSibling.hidden;
+  closeMore();
+  if (open) { b.nextElementSibling.hidden = false; b.setAttribute('aria-expanded', true); }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMore(); });
 document.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => b.closest('dialog').close(); });
 document.querySelectorAll('[data-leave]').forEach((b) => { b.onclick = leave; });
 $('add-bot').onclick = () => link.send({ t: 'addBot' });
@@ -830,7 +857,7 @@ let sample = false; // 꾸미기용 가짜 대기실
 /** 설정이 바뀌면 지금 화면을 새 설정으로 다시 그린다. */
 function refresh() {
   applyTheme();
-  paintLead(); paintSound(); paintQuick(); paintEmoji(); profileChanged(false);
+  paintLead(); paintSound(); paintQuit(); paintQuick(); paintEmoji(); profileChanged(false);
   for (const [id, c] of nodes) { c.title = cardName(id); c.setAttribute('aria-label', c.title); }
   if (!room) return;
   nameBots();

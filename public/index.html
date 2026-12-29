@@ -15,12 +15,14 @@
 <span class="coin home-coin" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#f2b92f" stroke="#8a5d0a" stroke-width="1.5"/><rect x="7" y="7" width="6" height="6" fill="#8a5d0a"/></svg><b></b></span>
 <div id="app">
 <main id="home" class="screen">
+  <button type="button" class="round more" aria-label="더 보기" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/></svg></button>
+  <div class="more-list" hidden><button type="button" data-open="rules"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9 9h6M9 13h6"/></svg><span data-t="home.rules">규칙 보기</span></button><button type="button" data-open="view"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></svg><span data-t="view.open">투명도</span></button><button type="button" data-edit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4L16 5l3 3L9 18z"/></svg><span data-t="home.edit">꾸미기</span></button></div>
   <div class="fan" id="fan" aria-hidden="true"></div>
   <p class="lead" id="lead"></p>
   <form id="enter" class="sheet">
     <div class="me">
       <button type="button" id="me" class="p-pick"></button>
-      <div id="me-show" hidden><b id="me-name"></b><button type="button" class="link" id="me-edit" data-t="profile.modify">수정하기</button></div>
+      <div id="me-show" hidden><div class="me-id"><b id="me-name"></b><button type="button" class="link" data-profile data-t="home.profile">프로필·전적</button></div><button type="button" class="link" id="me-edit" data-t="profile.modify">수정하기</button></div>
       <div id="me-new"><label for="name" data-t="home.name">내 이름</label>
       <input id="name" maxlength="10" autocomplete="nickname" data-t-ph="home.name.hint" placeholder="친구들이 볼 이름">
       <label for="login-pw" class="needs-server" data-t="login.pw">비밀번호</label>
@@ -42,7 +44,6 @@
     </div>
     <button type="button" class="second" data-open="mini" data-t="home.mini">미니게임</button>
   </form>
-  <div class="row links"><button type="button" class="link" data-open="rules" data-t="home.rules">규칙 보기</button><button type="button" class="link" data-profile data-t="home.profile">프로필·전적</button><button type="button" class="link" data-open="view" data-t="view.open">투명도</button><button type="button" class="link" data-edit data-t="home.edit">꾸미기</button></div>
 </main>
 
 <main id="lobby" class="screen" hidden>
@@ -65,18 +66,13 @@
 </main>
 
 <main id="table" hidden>
-  <span class="coin row-coin" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#f2b92f" stroke="#8a5d0a" stroke-width="1.5"/><rect x="7" y="7" width="6" height="6" fill="#8a5d0a"/></svg><b></b></span>
   <header id="menu">
     <span id="status" role="status" aria-live="polite"></span>
-    <span class="tools">
-      <button type="button" id="chat-btn" data-t="game.chat">채팅</button>
-      <button type="button" id="sound" aria-pressed="true">소리 켬</button>
-      <button type="button" data-open="rules" data-t="game.rules">규칙</button>
-      <button type="button" data-open="view" data-t="view.open">투명도</button>
-      <button type="button" data-edit data-t="game.edit">꾸미기</button>
-      <button type="button" data-open="quit" data-t="game.quit">나가기</button>
-    </span>
+    <button type="button" class="round more" aria-label="더 보기" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/></svg></button>
+    <div class="more-list" hidden><button type="button" id="sound" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 9c2 2 2 4 0 6"/></svg><span>소리 켬</span></button><button type="button" data-open="rules"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9 9h6M9 13h6"/></svg><span data-t="game.rules">규칙</span></button><button type="button" data-open="view"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></svg><span data-t="view.open">투명도</span></button><button type="button" data-edit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4L16 5l3 3L9 18z"/></svg><span data-t="game.edit">꾸미기</span></button></div>
+    <button type="button" class="round" id="chat-btn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg><span class="sr" data-t="game.chat">채팅</span></button>
     <span class="coin menu-coin" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#f2b92f" stroke="#8a5d0a" stroke-width="1.5"/><rect x="7" y="7" width="6" height="6" fill="#8a5d0a"/></svg><b></b></span>
+    <button type="button" class="round" id="quit-btn" data-open="quit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H5v16h9M10 12h10m-4-4l4 4-4 4"/></svg><span class="sr" data-t="game.quit">나가기</span></button>
   </header>
   <section id="opps"></section>
   <section id="middle" aria-label="바닥">
@@ -156,7 +152,7 @@
 <dialog id="newuser"><h2 id="newuser-title"></h2><p data-t="login.new.help">다른 기기에서도 이 이름과 비밀번호로 들어오면 같은 유저로 이어져요. 비밀번호를 꼭 기억해 주세요.</p><div class="row"><button type="button" class="plain" data-close data-t="login.new.no">다시 입력</button><button type="button" class="main" id="newuser-ok" data-t="login.new.ok">새로 만들기</button></div></dialog>
 <dialog id="profile"></dialog>
 <dialog id="draw"></dialog>
-<dialog id="quit"><h2 data-t="quit.title">게임에서 나갈까요?</h2><p id="quit-text"></p><div class="row"><button type="button" class="plain" data-close data-t="quit.stay">계속 치기</button><button type="button" class="main" data-leave data-t="quit.leave">나가기</button></div></dialog>
+<dialog id="quit"><h2 data-t="quit.title">게임에서 나갈까요?</h2><p id="quit-text"></p><button type="button" id="quit-book" class="main" data-t="quit.book">이번 판 끝나고 나가기</button><div class="row"><button type="button" class="plain" data-close data-t="quit.stay">계속 치기</button><button type="button" class="plain" data-leave data-t="quit.leave">지금 나가기</button></div></dialog>
 <dialog id="chat"><h2 data-t="chat.title">한마디</h2><div id="emoji"></div><div id="quick"></div><form id="chat-form" class="row"><input id="chat-text" maxlength="60" autocomplete="off" aria-label="보낼 말" data-t-ph="chat.hint" placeholder="직접 쓰기"><button class="second" data-t="chat.send">보내기</button></form><button type="button" class="link" data-close data-t="chat.close">닫기</button></dialog>
 <dialog id="rules">
   <h2 data-t="rules.01">규칙</h2>

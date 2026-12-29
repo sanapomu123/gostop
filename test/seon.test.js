@@ -55,3 +55,41 @@ test('방: 선을 정하다 나가면 냥을 잃지 않고 대기실로', () => 
   assert.deepEqual(accts.map((x) => x.money), [5000, 5000]);
   r.close();
 });
+
+test('방: 판이 끝난 뒤 나가도 남은 사람은 결과를 보고, 다음 판에서 자리가 빠진다', () => {
+  const make = (n) => {
+    const r = new Room('ABCD', { seon: false }), last = [];
+    const accts = Array.from({ length: n }, () => ({ money: 50000 }));
+    const ps = accts.map((x, i) => r.join({ name: `${i}` }, (m) => { if (m.t === 'state') last[i] = m; }, x).player);
+    r.handle(r.host, { t: 'start' });
+    for (let i = 0; i < 40 && r.game?.phase !== 'over'; i++) while (r.playing) { r.game.act(r.game.turn, botAction(r.game)); r.afterAct(); }
+    return { r, ps, last, accts };
+  };
+  const { r, ps, last, accts } = make(3);
+  const money = accts.map((x) => x.money);
+  const old = ps[0].token;
+  r.handle(old, { t: 'leave' }); // 방장이 나간다
+  assert.equal(last[1].frames.at(-1).state.phase, 'over');
+  assert.equal(last[1].room.players.length, 3);
+  assert.equal(r.host, ps[1].token);
+  assert.equal(r.find(old), undefined);
+  assert.deepEqual(accts.map((x) => x.money), money);
+  r.handle(ps[1].token, { t: 'start' });
+  assert.deepEqual(r.players.map((p) => p.acct), [accts[1], accts[2]]);
+  assert.ok(r.game);
+  r.close();
+  // 둘 중 하나가 나갔으면 대기실로
+  const two = make(2);
+  two.r.handle(two.ps[1].token, { t: 'leave' });
+  two.r.handle(two.r.host, { t: 'start' });
+  assert.deepEqual([two.r.game, two.r.players.length], [null, 1]);
+  two.r.close();
+  // 나갔던 사람이 결과 화면 중에 돌아오면 제자리로, 새 사람이 오면 빈자리로
+  const back = make(2);
+  back.r.handle(back.ps[1].token, { t: 'leave' });
+  assert.equal(back.r.join({ name: '1' }, () => {}, back.accts[1]).player, back.ps[1]);
+  back.r.handle(back.ps[1].token, { t: 'leave' });
+  assert.ok(back.r.join({ name: '새' }, () => {}, { money: 50000 }).player);
+  assert.equal(back.r.players.length, 2);
+  back.r.close();
+});

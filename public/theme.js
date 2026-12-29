@@ -4,7 +4,7 @@
 export const COLORS = {
   wool: ['바탕', '#4d5439'], onwool: ['바탕 위 글씨', '#f8f1de'], stitch: ['자리 점선', '#a9a67c'],
   seat: ['자리 바탕', '#0000001a'], turn: ['차례인 자리 바탕', '#00000040'],
-  menubar: ['게임 중 메뉴 줄', '#1f1c1a1a'], onmenubar: ['게임 중 메뉴 줄 글씨', '#ffffff'],
+  menubar: ['위쪽 메뉴 버튼·냥 배지', '#1f1c1a59'], onmenubar: ['위쪽 메뉴 버튼·냥 배지 글씨', '#ffffff'],
   yellow: ['강조 (내 차례, 점수)', '#f2b82e'],
   red: ['주요 버튼', '#c4212b'], onred: ['주요 버튼 글씨', '#ffffff'],
   dark: ['검은 버튼·알림', '#1f1c1a'], ondark: ['검은 버튼·알림 글씨', '#ffffff'],
@@ -129,7 +129,8 @@ export const TEXT = {
   'avatar.1': '호랑이', 'avatar.2': '고양이', 'avatar.3': '멧돼지', 'avatar.4': '두꺼비', 'avatar.5': '할머니', 'avatar.6': '선비', 'avatar.7': '도깨비', 'avatar.8': '팔광', 'avatar.9': '매화', 'avatar.10': '학',
   'pass.wrong': '입장 비밀번호가 달라요.', 'msg.passmany': '너무 여러 번 틀렸어요. 1분 뒤 다시 해 주세요.',
   'admin.hello': '관리자로 로그인했어요. ‘꾸미기’를 쓸 수 있어요.', 'admin.wrong': '비밀번호가 달라요.', 'admin.unsaved': '저장하지 않은 디자인이 있어요. 꾸미기에서 ‘저장’을 눌러야 모두에게 보여요.', 'admin.lost': '서버가 다시 켜지면서 디자인이 지워졌어요. 이 브라우저에 남은 것을 불러왔으니 꾸미기에서 ‘저장’을 눌러 주세요.', 'admin.many': '너무 여러 번 틀렸어요. 1분 뒤 다시 해 주세요.',
-  'quit.solo': '이번 판은 저장되지 않아요.', 'quit.watch': '관전을 그만둬요.', 'quit.online': '남은 판은 봇이 이어서 쳐요.',
+  'game.quit.booked': '예약됨', 'quit.booked': '이번 판이 끝나면 나가요. 취소하려면 다시 누르세요.', 'quit.unbooked': '나가기 예약을 취소했어요.', 'quit.bye': '예약한 대로 방에서 나왔어요.',
+  'quit.solo': '이번 판은 저장되지 않아요.', 'quit.watch': '관전을 그만둬요.', 'quit.online': '지금 나가면 남은 판은 봇이 이어서 쳐요.',
   'msg.again': '다시 연결됐어요.', 'msg.noserver': '서버에 연결하지 못했어요.', 'msg.retry': '연결이 끊겨 다시 잇는 중이에요…',
   'msg.kicked': '방장이 자리를 비웠어요. 다른 방에 들어가 주세요.', 'msg.replaced': '다른 창에서 이 자리로 들어왔어요.',
   'msg.name': '이름을 먼저 적어 주세요.', 'msg.code': '방 코드 네 글자를 적어 주세요.', 'msg.copied': '초대 링크를 복사했어요.', 'msg.copyfail': '아래 링크를 길게 눌러 복사해 주세요.',

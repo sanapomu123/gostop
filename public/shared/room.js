@@ -65,10 +65,12 @@ export class Room {
     if (p) {
       const old = p.send;
       p.send = send;
+      p.gone = false;
       if (msg.avatar) Object.assign(p, cleanProfile(msg));
       if (old && old !== send) old({ t: 'replaced' });
     } else {
       p = { name: this.uniqueName(clean(name, 10) || '손님'), token: newToken(), bot: false, send, acct, ...cleanProfile(msg) };
+      if (!this.playing) this.prune();
       const i = this.players.findIndex((x) => x.bot);
       const canAdd = this.players.length < this.max && !this.game;
       if (canAdd) this.players.push(p);
@@ -112,6 +114,8 @@ export class Room {
     if (i < 0) return;
     if (this.playing && !(this.game instanceof Seon)) { // 선을 정하는 중이면 아직 시작 전이라 대기실로 돌아간다
       this.players[i] = { ...this.makeBot(), acct: this.players[i].acct, match: this.players[i].match }; // 나가도 이 판의 정산은 나간 사람 몫이다
+    } else if (this.game?.phase === 'over') { // 남은 사람은 결과를 마저 본다. 자리는 다음 판을 시작할 때 비운다
+      Object.assign(this.players[i], { gone: true, send: null, token: newToken() });
     } else {
       this.players.splice(i, 1);
       this.toLobby();
@@ -120,6 +124,13 @@ export class Room {
     if (!this.online.length) this.emptySince = Date.now();
     this.sync();
     this.schedule();
+  }
+
+  /** 판이 끝난 뒤 나간 사람의 자리를 비우고 대기실로 돌아간다 */
+  prune() {
+    if (!this.players.some((p) => p.gone)) return;
+    this.players = this.players.filter((p) => !p.gone);
+    this.toLobby();
   }
 
   passHost() {
@@ -177,8 +188,12 @@ export class Room {
         if (![10, 100, 500, 1000].includes(msg.unit) || this.game) return;
         this.unit = msg.unit;
         break;
-      case 'lobby': this.toLobby(); break;
-      case 'start': if (this.players.length >= 2) this.start(); return;
+      case 'lobby': this.prune(); this.toLobby(); break;
+      case 'start':
+        this.prune();
+        if (this.players.length < 2) break;
+        this.start();
+        return;
       default: return;
     }
     this.sync();
