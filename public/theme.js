@@ -6,11 +6,11 @@ export const COLORS = {
   seat: ['자리 바탕', '#0000001a'], turn: ['차례인 자리 바탕', '#00000040'],
   menubar: ['위쪽 메뉴 버튼·냥 배지', '#1f1c1a59'], onmenubar: ['위쪽 메뉴 버튼·냥 배지 글씨', '#ffffff'],
   yellow: ['강조 (내 차례, 점수)', '#f2b82e'],
-  red: ['주요 버튼', '#c4212b'], onred: ['주요 버튼 글씨', '#ffffff'],
+  red: ['주요 버튼', '#ab4a3c'], onred: ['주요 버튼 글씨', '#ffffff'],
   sub: ['방 만들기·관전·미니게임 버튼', '#5a6b3c'], onsub: ['방 만들기·관전·미니게임 버튼 글씨', '#ffffff'],
   dark: ['알림 바탕', '#1f1c1a'], ondark: ['알림 글씨', '#ffffff'],
-  plain: ['보조 버튼', '#e6dabb'], onplain: ['보조 버튼 글씨', '#1f1c1a'],
-  sheet: ['첫 화면·대기실 상자', '#f8f1de'], paper: ['창 바탕', '#f8f1de'], ink: ['창 글씨', '#1f1c1a'], line: ['입력칸·구분선', '#cbbf9b'],
+  plain: ['보조 버튼', '#e6dabb'], onplain: ['보조 버튼 글씨', '#2f3a1c'],
+  sheet: ['첫 화면·대기실 상자', '#f8f1de'], paper: ['창 바탕', '#f8f1de'], ink: ['창 글씨', '#2f3a1c'], line: ['입력칸·구분선', '#cbbf9b'],
   field: ['입력칸 바탕', '#ffffff'], back: ['카드 뒷면', '#de4846'],
 };
 

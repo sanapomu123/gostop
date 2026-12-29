@@ -316,3 +316,4 @@ summary{cursor:pointer;padding:10px 0;font-weight:600}
 .editing #app{margin-right:360px}.editing dialog[open]{right:360px;max-width:calc(100vw - 384px);z-index:50}
 .picking #app,.picking #app *,.picking dialog *{cursor:crosshair!important}
 @media(max-width:760px){#editor{inset:auto 0 0 0;width:auto;height:48dvh}.editing #app{margin:0;height:52dvh}.editing dialog[open]{right:0;bottom:48dvh;max-width:calc(100vw - 24px);max-height:calc(52dvh - 16px)}.e-top{padding:8px 14px}}
+.sheet .coin,dialog .coin{background:var(--sub);color:var(--onsub)}
