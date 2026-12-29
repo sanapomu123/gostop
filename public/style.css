@@ -184,7 +184,7 @@ td.num{text-align:right;white-space:nowrap;font-weight:700}
 .big{font-family:var(--title),sans-serif;font-size:calc(var(--fs)*2.5);line-height:1.1;margin:0}
 #ask table{margin:10px 0 14px}
 /* 판 결과: 승패·금액·버튼은 가운데, 점수 내역과 사람별 금액은 따로 */
-#ask.end{text-align:center;padding:26px 22px 14px}#ask.end>h2{font-size:calc(var(--fs)*1.5);margin:0 0 6px}#ask.end>p{margin:8px 0}#ask.end>.big{margin:0 0 20px;font-size:calc(var(--fs)*2.625)}#ask.end>.link{display:block;min-width:140px;margin:10px auto 0}#ask.end>.main{width:100%;margin-top:4px}
+#ask.end{text-align:center;padding:26px 22px 22px}#ask.end>h2{font-size:calc(var(--fs)*1.5);margin:0 0 6px}#ask.end>p{margin:8px 0}#ask.end>.big{margin:0 0 20px;font-size:calc(var(--fs)*2.625)}#ask.end>.link{display:block;min-width:140px;margin:22px auto 0}#ask.end>.main{width:100%;margin-top:4px}
 .plus{color:var(--red)}.minus{color:#2c5a9e}
 #ask .bill{margin:0 0 16px;font-size:calc(var(--fs)*1)}.bill td{padding:8px 4px;border-bottom-color:color-mix(in srgb,var(--line),transparent 45%)}.bill td:first-child{text-align:left;font-weight:400;white-space:normal;overflow-wrap:anywhere}.bill tr:last-child td{border:0}.bill .mult .num{color:var(--red)}
 .pots{display:grid;gap:6px;margin:0 0 16px}.pot{display:flex;align-items:center;gap:10px;padding:8px 12px 8px 8px;border-radius:var(--radius);background:color-mix(in srgb,var(--line),transparent 72%)}.pot.won{background:color-mix(in srgb,var(--yellow),transparent 62%)}
@@ -207,7 +207,8 @@ td.num{text-align:right;white-space:nowrap;font-weight:700}
 @keyframes alarm{from{scale:.7;opacity:0}}
 
 /* 굳은자 · 관전 */
-#hand .card[data-sure]::after{content:attr(data-sure);position:absolute;left:0;right:0;bottom:0;padding:.35em 0 .07em;background:var(--yellow);color:#211;font-size:clamp(10px,calc(var(--w)*.2),14px);line-height:1;font-weight:700;text-align:center;border-radius:0 0 calc(var(--w)*var(--cardr)) calc(var(--w)*var(--cardr))}
+/* 글자 위치가 1px 단위로 반올림돼 기기마다 치우치므로, 네 배로 그려서 줄인다 */
+#hand .card[data-sure]::after{content:attr(data-sure);position:absolute;left:-.5px;bottom:-.5px;width:calc(400% + 4px);transform:scale(.25);transform-origin:0 100%;box-sizing:border-box;padding:.288em 0 .132em;background:var(--yellow);color:#211;font-size:calc(clamp(10px,calc(var(--w)*.2),14px)*4);line-height:1;font-weight:700;text-align:center;white-space:nowrap;--r:calc(var(--w)*var(--cardr)*4);border-radius:0 0 var(--r) var(--r)}
 .watch-note{align-self:center;margin:0}
 .watching #chat-btn,.watching #start{display:none}
 
