@@ -212,6 +212,7 @@ td.num{text-align:right;white-space:nowrap;font-weight:700}
 /* 굳은자 · 관전 */
 /* 글자 위치가 1px 단위로 반올림돼 기기마다 치우치므로, 네 배로 그려서 줄인다 */
 #hand .card[data-sure]::after{content:attr(data-sure);position:absolute;left:-.5px;bottom:-.5px;width:calc(400% + 4px);transform:scale(.25);transform-origin:0 100%;box-sizing:border-box;padding:.288em 0 .132em;background:var(--yellow);color:#211;font-size:calc(clamp(10px,calc(var(--w)*.2),14px)*4);line-height:1;font-weight:700;text-align:center;white-space:nowrap;--r:calc(var(--w)*var(--cardr)*4);border-radius:0 0 var(--r) var(--r)}
+#hand .card[data-shake]::after{background:#fff1a6;box-shadow:0 -4px 0 #dcc05a}
 .watch-note{align-self:center;margin:0}
 .watching #chat-btn,.watching #start{display:none}
 

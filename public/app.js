@@ -349,13 +349,18 @@ function render({ ev, state: s }) {
 
   const myTurn = s.phase === 'play' && s.turn === s.you;
   const sure = get('layout', 'sure') ? sureCards(s) : new Set();
-  for (const [id, c] of nodes) if (sure.has(id)) c.dataset.sure = t('game.sure'); else delete c.dataset.sure;
   const hand = [...s.hand].sort((a, b) => a - b).map((id) => {
     const c = cardNode(id);
     const { m } = CARDS[id];
     c.classList.toggle('hit', !m || s.floor.some((f) => CARDS[f].m === m));
     return c;
   });
+  for (const [id, c] of nodes) {
+    // 흔들 수 있는 패(손에 같은 달 세 장)는 흔들기를 먼저 알린다. 흔들고 나면 사라진다
+    const shake = s.options[CARDS[id].m] === 'shake' && s.hand.includes(id);
+    c.toggleAttribute('data-shake', shake);
+    if (shake) c.dataset.sure = t('game.shake'); else if (sure.has(id)) c.dataset.sure = t('game.sure'); else delete c.dataset.sure;
+  }
   if (s.passes[s.you] > 0) {
     const b = button('flip-btn', '', () => act({ type: 'pass' }));
     b.innerHTML = backSVG;
