@@ -7,7 +7,8 @@ export const COLORS = {
   menubar: ['위쪽 메뉴 버튼·냥 배지', '#1f1c1a59'], onmenubar: ['위쪽 메뉴 버튼·냥 배지 글씨', '#ffffff'],
   yellow: ['강조 (내 차례, 점수)', '#f2b82e'],
   red: ['주요 버튼', '#c4212b'], onred: ['주요 버튼 글씨', '#ffffff'],
-  dark: ['검은 버튼·알림', '#1f1c1a'], ondark: ['검은 버튼·알림 글씨', '#ffffff'],
+  sub: ['방 만들기·관전·미니게임 버튼', '#5a6b3c'], onsub: ['방 만들기·관전·미니게임 버튼 글씨', '#ffffff'],
+  dark: ['알림 바탕', '#1f1c1a'], ondark: ['알림 글씨', '#ffffff'],
   plain: ['보조 버튼', '#e6dabb'], onplain: ['보조 버튼 글씨', '#1f1c1a'],
   sheet: ['첫 화면·대기실 상자', '#f8f1de'], paper: ['창 바탕', '#f8f1de'], ink: ['창 글씨', '#1f1c1a'], line: ['입력칸·구분선', '#cbbf9b'],
   field: ['입력칸 바탕', '#ffffff'], back: ['카드 뒷면', '#de4846'],
@@ -15,8 +16,8 @@ export const COLORS = {
 
 export const PRESETS = {
   '담요 초록': {},
-  '자주 방석': { wool: '#5e2233', stitch: '#c08a93', yellow: '#ffd166', red: '#d9412f', back: '#2f4b7c' },
-  '남색 밤': { wool: '#22304f', stitch: '#8593b5', yellow: '#ffc857', red: '#d1495b' },
+  '자주 방석': { wool: '#5e2233', stitch: '#c08a93', yellow: '#ffd166', red: '#d9412f', back: '#2f4b7c', sub: '#7a3a4c' },
+  '남색 밤': { wool: '#22304f', stitch: '#8593b5', yellow: '#ffc857', red: '#d1495b', sub: '#3a5080' },
   '밝은 한지': { wool: '#e9dfc6', onwool: '#2a2521', stitch: '#a8946a', yellow: '#b3401f', sheet: '#fffaf0', paper: '#fffaf0', plain: '#eadfc4' },
 };
 
