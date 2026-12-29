@@ -20,9 +20,19 @@ export class SeotdaRoom extends Room {
   }
 
   finish(g) {
-    g.result.money = g.result.pay; // 판을 시작할 때 가진 냥 안에서만 걸었다
+    this.settle(g.result);
     this.credit(g.result);
     this.first = g.result.winner;
+  }
+
+  /** 판을 시작할 때 가진 냥 안에서만 걸었으니 그대로 주고받는다. 다만 봇에게 딴 냥(r.bots)은 쌓이지 않는다 */
+  settle(r) {
+    const play = this.players.map((p) => this.local || !!p.acct.play); // 혼자 연습은 연습용 냥이라 그대로 쌓는다
+    const lost = (seats) => r.pay.reduce((a, v, i) => a + (v < 0 && seats(i) ? -v : 0), 0);
+    const all = lost(() => true), real = lost((i) => !play[i]);
+    // 딴 사람이 여럿이면 저마다 딴 만큼의 비율로 나눠 본다
+    r.money = r.pay.map((v, i) => (v > 0 && !play[i] ? Math.floor((v * real) / all) : v));
+    r.bots = r.pay.map((v, i) => v - r.money[i]);
   }
 
   handle(token, msg) {
