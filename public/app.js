@@ -724,7 +724,6 @@ $('name').onchange = () => save();
 $('login').onclick = () => as(() => {});
 $('login-pw').onkeydown = (e) => { if (e.key === 'Enter' && !$('code').value.trim()) { e.preventDefault(); $('login').click(); } };
 $('me').onclick = () => openProfile();
-$('me-edit').onclick = () => openProfile(true);
 document.querySelectorAll('[data-profile]').forEach((b) => { b.onclick = () => openProfile(); });
 $('profile').addEventListener('close', () => paintMe());
 /** 이름을 이미 정했으면 첫 화면에서는 보여주기만 한다 */
