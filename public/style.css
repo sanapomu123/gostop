@@ -267,7 +267,7 @@ a.button{display:grid;place-items:center;min-height:52px;border-radius:var(--rad
 summary{cursor:pointer;padding:10px 0;font-weight:600}
 
 /* 프로필 · 그림판 */
-.avatar{width:48px;aspect-ratio:1;image-rendering:pixelated;display:block;border-radius:calc(var(--radius)*.75);flex:none}
+.avatar{background:#fff;width:48px;aspect-ratio:1;image-rendering:pixelated;display:block;border-radius:calc(var(--radius)*.75);flex:none}
 .big-avatar{width:96px}
 .p-pick{padding:4px;min-height:0;border:3px solid var(--line);background:var(--field);border-radius:var(--radius);flex:none}
 .p-pick[aria-pressed=true]{border-color:var(--red)}

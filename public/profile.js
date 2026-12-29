@@ -146,7 +146,7 @@ function openDraw(start = null, slot = -1) {
     sg.clearRect(0, 0, SIZE, SIZE);
     for (let i = 0; i < px.length; i++) {
       const x = i % SIZE, y = Math.floor(i / SIZE);
-      g.fillStyle = PALETTE[px[i]] ?? ((x + y) % 2 ? '#e6e6e6' : '#ffffff');
+      g.fillStyle = PALETTE[px[i]] ?? '#ffffff'; // 빈칸은 하얗게 보인다
       g.fillRect(x * ZOOM, y * ZOOM, ZOOM, ZOOM);
       if (px[i]) { sg.fillStyle = PALETTE[px[i]]; sg.fillRect(x, y, 1, 1); }
     }
