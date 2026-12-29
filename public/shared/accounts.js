@@ -11,6 +11,7 @@ const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MAX_KEYS = 20, MAX_ACCOUNTS = 5000, MAX_FRIENDS = 100, NEW_PER_MIN = 60, ONLINE_MS = 45000;
 
 /** 고유번호 모양: 영어 대문자와 숫자가 모두 든 5글자. 헷갈리는 I·L·O·0·1 은 쓰지 않는다. */
+const bareNo = (s) => s.replace(/^(no\.?|id\s*[:：]?)\s*/i, ''); // 고유번호에는 I 와 O 가 없어 앞머리와 헷갈리지 않는다
 export const NO = /^(?=.*[A-Z])(?=.*[2-9])[A-HJKMNP-Z2-9]{5}$/;
 function makeNo(rng) {
   let no;
@@ -176,11 +177,11 @@ export class Accounts {
 
   face(a) { return { no: a.no, code: a.code, name: a.name, avatar: a.avatar, money: a.money }; }
 
-  /** 이름이나 고유번호(앞에 No. 를 붙여도 된다)로 가입한 유저를 찾는다 */
+  /** 이름이나 고유번호(앞에 ID: 나 예전 표기인 No. 를 붙여도 된다)로 가입한 유저를 찾는다 */
   lookup(text) {
-    const s = String(text ?? '').trim(), no = s.replace(/^no\.?\s*/i, '').toUpperCase();
+    const s = String(text ?? '').trim(), no = bareNo(s).toUpperCase();
     const byNo = [...this.byCode.values()].find((a) => a.no && a.no === no);
-    return /^no\./i.test(s) ? byNo : (s && this.named(s)) || byNo;
+    return /^(no\.|id\s*[:：])/i.test(s) ? byNo : (s && this.named(s)) || byNo;
   }
 
   /** 관리자가 냥을 준다. 줄 수 없는 수면 false */
@@ -218,7 +219,7 @@ export class Accounts {
     this.seen.set(a, Date.now());
     const id = typeof m.code === 'string' ? m.code.trim() : '';
     // 화면에서 적는 것은 고유번호다. code 는 계정을 가리키는 안쪽 이름
-    const other = this.byCode.get(id.toUpperCase()) ?? (id && this.lookup(`No.${id.replace(/^no\.?\s*/i, '')}`)) ?? null;
+    const other = this.byCode.get(id.toUpperCase()) ?? (id && this.lookup(`ID:${bareNo(id)}`)) ?? null;
     switch (m.op) {
       case 'me': return this.me(a);
       case 'dress': { const free = this.dress(a, m); return { ...this.me(a), taken: !free }; }

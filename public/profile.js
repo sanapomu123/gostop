@@ -65,7 +65,7 @@ export function showCard(p, action) {
   ];
   if (p.bot) kids.push(el('p', { textContent: t('profile.bot') }));
   else kids.push(statsTable(p.stats));
-  d.replaceChildren(...kids, el('div', { className: 'row' }, btn(t('profile.close'), () => d.close()), ...(action ? [action] : [])));
+  d.replaceChildren(...kids, el('div', { className: 'row' }, ...(action ? [action] : []), btn(t('profile.close'), () => d.close(), 'second')));
   d.scrollTop = 0;
   if (!d.open) hooks.openDialog(d);
 }
@@ -75,7 +75,7 @@ export function openProfile(edit = false) {
   if (hooks.inGame() || !edit) {
     const name = me.name || t('game.guest');
     if (hooks.inGame()) showCard({ name, no: me.no, avatar: me.avatar, stats: me.online });
-    else showCard({ name, no: me.no, bio: me.bio, avatar: me.avatar, stats: me.online }, btn(t('profile.modify'), () => openProfile(true), 'second'));
+    else showCard({ name, no: me.no, bio: me.bio, avatar: me.avatar, stats: me.online }, btn(t('profile.modify'), () => openProfile(true)));
     return;
   }
   const d = $('profile');
@@ -102,17 +102,18 @@ export function openProfile(edit = false) {
         save(); openProfile(true);
       }))));
   }
-  const top = d.scrollTop;
+  const top = d.scrollTop, account = hooks.account(), out = account.pop(); // 마지막은 로그아웃. 맨 아래에 따로 둔다
   d.replaceChildren(
     el('div', { className: 'p-head' }, avatarImg(me.avatar, 'avatar big-avatar'), el('div', {}, label('p-name', t('profile.name')), name)),
     label('p-bio', t('profile.bio')), bio,
     el('h3', { textContent: t('profile.presets') }), pickRow(PRESETS), ...mine,
     btn(t('profile.draw'), () => openDraw(), 'second wide'),
     el('h3', { textContent: t('profile.stats') }), statsTable(me.online),
-    ...hooks.account(),
+    ...account,
     el('div', { className: 'row' },
       btn(t('profile.reset'), (e) => sure(e.target, 'profile.reset.sure', async () => { if (!await hooks.reset()) { hooks.toast(t('msg.noserver')); return; } me.online = { ...EMPTY_STATS }; save(); openProfile(true); })),
       btn(t('profile.done'), () => openProfile(), 'second')),
+    ...(out ? [out] : []),
   );
   if (!d.open) hooks.openDialog(d);
   d.scrollTop = top;

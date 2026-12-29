@@ -177,13 +177,13 @@ async function give(req, res) {
     for await (const c of req) { m += c; if (m.length > 1000) return done(413); }
     m = JSON.parse(m);
   } catch { return done(400); }
-  const a = accounts.lookup(m?.no ? `No.${m.no}` : m?.who);
+  const a = accounts.lookup(m?.no ? `ID:${m.no}` : m?.who);
   if (!a) return done(404);
   if (m.no) {
     if (!accounts.give(a, m.money)) return done(400);
     await store.flush();
     seatOf(a)?.sync();
-    console.log(`관리자가 No.${a.no} 에게 ${m.money}냥을 줌`);
+    console.log(`관리자가 ID ${a.no} 에게 ${m.money}냥을 줌`);
   }
   done(200, { name: a.name, no: a.no, money: a.money });
 }

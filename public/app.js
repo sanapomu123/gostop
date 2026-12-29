@@ -488,7 +488,7 @@ function showSeon(s) {
     cell.append(b, el('span', '', who < 0 ? '' : t('ask.seon.month', { n: CARDS[id].m })), el('b', '', who < 0 ? '' : name(who).replace(/^\[.*?\] /, ''))); // 좁은 칸이라 [봇] 은 뺀다
     return cell;
   }));
-  const quit = button('link', t(room.local ? 'result.home' : 'result.leave'), leave);
+  const quit = button('link', t(room.local ? 'ask.seon.back' : 'result.leave'), leave);
   if (done) quit.style.visibility = 'hidden'; // 창 높이가 바뀌지 않게 자리는 남긴다
   // 결과는 제목과 안내 글이 있던 자리 한가운데에 크게 띄운다. 창 높이는 그대로다
   const head = el('div', `seon-head${done ? ' done' : ''}`), ready = el('div');
@@ -839,7 +839,7 @@ $('chat-btn').onclick = () => openDialog($('chat'));
 const say = (text) => { link?.send({ t: 'chat', text }); $('chat').close(); };
 const letters = (s) => (Intl.Segmenter ? [...new Intl.Segmenter('ko').segment(s)].map((x) => x.segment) : [...s]).filter((x) => x.trim());
 const paintEmoji = () => $('emoji').replaceChildren(...letters(t('chat.emoji')).map((x) => button('', x, () => say(x))));
-const paintQuick = () => $('quick').replaceChildren(...[1, 2, 3, 4, 5, 6, 7].map((i) => t(`chat.q${i}`)).filter(Boolean).map((x) => button('plain', x, () => say(x))));
+const paintQuick = () => $('quick').replaceChildren(...[1, 2, 3, 4, 5, 6].map((i) => t(`chat.q${i}`)).filter(Boolean).map((x) => button('plain', x, () => say(x))));
 $('chat-form').onsubmit = (e) => { e.preventDefault(); const x = $('chat-text').value.trim(); if (x) { $('chat-text').value = ''; say(x); } };
 
 // ---------- 꾸미기 ----------

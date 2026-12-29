@@ -315,9 +315,10 @@ test('관리자: 이름이나 고유번호로 찾아 냥을 준다', () => {
   assert.ok(a.no && b.no);
   assert.equal(s.lookup(' 혜림 '), a);
   assert.equal(s.lookup(`no.${a.no.toLowerCase()}`), a);
+  for (const x of [`ID: ${a.no}`, `id:${a.no}`, `ID：${a.no}`]) assert.equal(s.lookup(x), a);
   assert.equal(s.lookup(a.no), b);
   assert.equal(s.lookup(b.no), b);
-  for (const x of ['', undefined, null, 'No.', '없는사람', {}]) assert.equal(s.lookup(x), undefined);
+  for (const x of ['', undefined, null, 'No.', 'ID:', '없는사람', {}]) assert.equal(s.lookup(x), undefined);
   saved.length = 0;
   for (const n of [0, -5, 1.5, NaN, Infinity, '100', null, 1e12]) assert.equal(s.give(a, n), false);
   assert.deepEqual([a.money, saved.length], [10000, 0]);
@@ -328,8 +329,8 @@ test('관리자: 이름이나 고유번호로 찾아 냥을 준다', () => {
 test('친구 요청은 고유번호로 한다', () => {
   const s = new Accounts([]), a = s.register('a'.repeat(20), { name: '가' }, 'x'), b = s.register('b'.repeat(20), { name: '나' }, 'x'), c = s.register('c'.repeat(20), { name: '다' }, 'x');
   assert.ok(s.run(a, { op: 'ask', code: ` ${b.no.toLowerCase()} ` }).sent);
-  assert.ok(s.run(a, { op: 'ask', code: `No.${c.no}` }).sent);
+  assert.ok(s.run(a, { op: 'ask', code: `ID: ${c.no}` }).sent);
   assert.deepEqual([b.asks, c.asks], [[a.code], [a.code]]);
   assert.equal(s.run(a, { op: 'ask', code: a.no }).error, 'self');
-  for (const code of ['나', '', 'No.', 'No.나', null, 5]) assert.equal(s.run(a, { op: 'ask', code }).error, 'nofriend');
+  for (const code of ['나', '', 'ID:', 'ID: 나', null, 5]) assert.equal(s.run(a, { op: 'ask', code }).error, 'nofriend');
 });
