@@ -868,18 +868,18 @@ document.querySelectorAll('[data-solo]').forEach((b) => { b.onclick = () => solo
 document.querySelectorAll('[data-seotda]').forEach((b) => { b.onclick = () => solo(4, true, SeotdaRoom, { t: 'cards', cards: Number(b.dataset.seotda) }); });
 // 채널: 첫 화면('')에서 고르고 들어간다. 초대받아 온 사람은 어느 게임인지 몰라도 되므로 'invite'
 let channel = '';
+const DUO = { gostop: [0, 29, 44], seotda: [8, 28] };
+const duo = (box, ids) => box.replaceChildren(...ids.map((id) => { const c = el('span', 'card'); c.innerHTML = cardFace(id); return c; }));
 function setChannel(name) {
   channel = name;
   $('home').dataset.channel = name;
+  if (DUO[name]) duo($('ch-fan'), DUO[name]);
   paintKind();
   $('ch-name').textContent = name === 'invite' ? t('channel.invite') : name ? t('channel.in', { name: t(`channel.${name}`) }) : '';
 }
 /** 들어가려던 방 코드를 적어 둔다 */
 function putCode(code) { $('code').value = code; if (!channel) setChannel('invite'); }
-const DUO = { gostop: [0, 29, 44], seotda: [8, 28] };
-const duo = (box, ids) => box.replaceChildren(...ids.map((id) => { const c = el('span', 'card'); c.innerHTML = cardFace(id); return c; }));
 document.querySelectorAll('[data-channel] > .duo').forEach((x) => duo(x, DUO[x.parentElement.dataset.channel]));
-duo($('sd-fan'), DUO.seotda);
 document.querySelectorAll('.ranks .duo').forEach((x) => duo(x, x.dataset.ids.split(',').map(Number)));
 document.querySelectorAll('.channels [data-channel]').forEach((b) => { b.onclick = () => setChannel(b.dataset.channel); });
 $('ch-back').onclick = () => setChannel('');
