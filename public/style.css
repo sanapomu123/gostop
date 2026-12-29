@@ -282,7 +282,7 @@ summary{cursor:pointer;padding:10px 0;font-weight:600}
 #draw{width:min(520px,calc(100vw - 24px));padding:14px}#draw .p-head{margin-bottom:8px}
 #d-canvas{display:block;width:min(100%,56vh);margin:auto;aspect-ratio:1;touch-action:none;cursor:crosshair;border:2px solid var(--line);image-rendering:pixelated}
 .d-tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:10px 0}.d-tools button{padding:4px 2px;min-height:40px;font-size:14px;line-height:1.15}
-#draw [aria-pressed=true]:not(.d-color){background:var(--dark);color:var(--ondark)}
+#draw [aria-pressed=true]:not(.d-color){background:var(--sub);color:var(--onsub)}
 .d-colors{display:grid;grid-template-columns:repeat(auto-fill,minmax(32px,1fr));gap:4px;margin-bottom:10px}
 .d-color{padding:0;min-height:34px;border:2px solid #0003;border-radius:4px}.d-color[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:1px;border-color:#fff}
 #d-base{margin-bottom:10px}
@@ -291,7 +291,7 @@ summary{cursor:pointer;padding:10px 0;font-weight:600}
 #editor{--e:360px;position:fixed;z-index:60;inset:0 0 0 auto;width:var(--e);background:#fff;color:#1c1c1c;font:15px/1.45 "Apple SD Gothic Neo","Noto Sans KR",sans-serif;display:flex;flex-direction:column;box-shadow:-2px 0 12px #0005}
 #editor button,#editor input,#editor select,#editor textarea{font:inherit;color:inherit;border-radius:6px;min-height:40px}
 #editor button{border:1px solid #bbb;background:#fff;padding:4px 8px;white-space:nowrap}
-#editor button[aria-pressed=true],#editor .go{background:#1c1c1c;color:#fff;border-color:#1c1c1c}
+#editor button[aria-pressed=true],#editor .go{background:#5a6b3c;color:#fff;border-color:#5a6b3c}
 #editor input:not([type=color],[type=range],[type=checkbox]),#editor select,#editor textarea{border:1px solid #999;background:#fff;padding:6px 10px;width:100%}
 #editor textarea{resize:vertical;display:block}
 #editor :focus-visible{outline:3px solid #2a6fdb}
