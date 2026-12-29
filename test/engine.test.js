@@ -289,3 +289,13 @@ test('뒤집은 보너스: 다음 패까지 뒤집고, 뻑이면 거기 붙고 �
   g.act(0, { type: 'pass' });
   assert.deepEqual(g.caps[0], [48, id(2, 'pi')]);
 });
+
+test('국진: 마지막 패로 나면 날 수 있는 쪽으로만 정한다', () => {
+  // 열끗이면 7장 3 + 홍단 3 = 6점(멍따로 12점이지만 7점이 안 된다), 쌍피면 열끗 2 + 홍단 3 + 피 11장 2 = 7점
+  const yeols = CARDS.filter((c) => c.k === 'yeol' && c.id !== GUKJIN).slice(-6).map((c) => c.id);
+  const g = setup({ hand: [], floor: [], deck: [], caps: [GUKJIN, ...yeols, ...CARDS.filter((c) => c.tag === 'hong').map((c) => c.id), ...pis(9)] });
+  assert.deepEqual([g.form(0, 'yeol'), g.form(0, 'pi')], [0, 7]);
+  assert.equal(score(g.caps[0], 'yeol').total, 6);
+  g.win(0, '스톱');
+  assert.deepEqual([g.gukjin, g.result.base], ['pi', 7]);
+});

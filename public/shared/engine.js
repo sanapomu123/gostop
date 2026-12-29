@@ -453,8 +453,8 @@ export class Game {
     if (how !== '스톱') {
       this.result = this.settle(seat, how, { total: this.instant, parts: [[how, this.instant]] }, true);
     } else {
-      // 마지막 패로 나서 고를 틈이 없었으면 더 많이 받는 쪽으로
-      const forms = cap.includes(GUKJIN) && !this.gukjin ? ['yeol', 'pi'] : [this.gukjin];
+      // 마지막 패로 나서 고를 틈이 없었으면, 날 수 있는 쪽 가운데 더 많이 받는 쪽으로
+      const forms = cap.includes(GUKJIN) && !this.gukjin ? ['yeol', 'pi'].filter((as) => this.form(seat, as)) : [this.gukjin];
       const [best] = forms.map((as) => ({ as, r: this.settle(seat, how, score(cap, as), false) }))
         .sort((a, b) => b.r.pay[seat] - a.r.pay[seat]);
       this.gukjin = best.as;
