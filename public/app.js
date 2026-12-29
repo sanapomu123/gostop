@@ -118,6 +118,7 @@ function receive(m) {
   room = m.room;
   ended = m.frames.at(-1)?.state.phase === 'over';
   if (leaving && ended) depart();
+  else if (leaving && room.you >= 0 && !room.players[room.you].leaving) link.send({ t: 'book', on: true }); // 연결이 끊겼다 이어지면 예약을 다시 알린다
   if (!room.local && room.you >= 0) me.online = room.players[room.you].stats; // 전적은 서버가 센다
   nameBots();
   document.body.classList.toggle('watching', watching());
@@ -243,7 +244,13 @@ function face(i) {
   const p = room.players[i];
   const b = button('face-btn', '', () => { if (i === room.you && !sample) openProfile(); else showCard(room.players[i]); });
   b.append(avatarImg(p.avatar));
-  b.setAttribute('aria-label', t('profile.see', { name: p.name }));
+  b.setAttribute('aria-label', t('profile.see', { name: p.name }) + (p.leaving ? `, ${t('game.leaving')}` : ''));
+  if (p.leaving && i !== room.you) {
+    const out = el('span', 'out');
+    out.title = t('game.leaving');
+    out.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4H5v16h8M10 12h10M16 8l4 4-4 4"/></svg>';
+    b.append(out);
+  }
   return b;
 }
 
@@ -619,7 +626,7 @@ function leave() { signOut(); goHome(); }
 // 나가기 예약: 판이 끝나면 자리는 바로 비우고, 결과는 마저 보여 준 뒤 처음 화면으로 간다
 let leaving = false, departed = false, ended = false;
 function depart() { leaving = false; departed = true; signOut(); link.close(); paintQuit(); }
-function book(on) { if (on && ended) { depart(); return; } leaving = on; paintQuit(); toast(t(on ? 'quit.booked' : 'quit.unbooked')); }
+function book(on) { if (on && ended) { depart(); return; } leaving = on; link?.send({ t: 'book', on }); paintQuit(); toast(t(on ? 'quit.booked' : 'quit.unbooked')); }
 function paintQuit() { $('quit-btn').lastElementChild.textContent = t(leaving ? 'game.quit.booked' : 'game.quit'); $('quit-btn').lastElementChild.classList.toggle('sr', !leaving); $('quit-btn').classList.toggle('booked', leaving); }
 $('quit-book').onclick = () => { $('quit').close(); book(true); };
 

@@ -65,7 +65,7 @@ export class Room {
     if (p) {
       const old = p.send;
       p.send = send;
-      p.gone = false;
+      p.gone = p.leaving = false; // 새로 들어온 화면은 나가기 예약을 모른다. 예약해 둔 화면이면 다시 알려 온다
       if (msg.avatar) Object.assign(p, cleanProfile(msg));
       if (old && old !== send) old({ t: 'replaced' });
     } else {
@@ -138,11 +138,12 @@ export class Room {
   }
 
   makeBot() {
-    const name = BOT_NAMES.find((n) => !this.players.some((p) => p.name === n)) ?? BOT_NAMES[0];
+    const free = BOT_NAMES.filter((n) => !this.players.some((p) => p.name === n)); // 셋 가운데 아직 없는 봇을 아무나
+    const name = free[Math.floor(Math.random() * free.length)] ?? BOT_NAMES[0];
     return { name, token: null, bot: true, send: null, acct: playMoney() };
   }
 
-  toLobby() { this.game = null; this.mult = 1; this.first = 0; }
+  toLobby() { for (const p of this.players) p.leaving = false; this.game = null; this.mult = 1; this.first = 0; }
 
   handle(token, msg) {
     const p = this.find(token);
@@ -160,6 +161,11 @@ export class Room {
         if (text) this.all({ t: 'chat', seat: this.players.indexOf(p), name: p.name, text });
         return;
       }
+      case 'book': // 이번 판이 끝나면 나간다고 모두에게 알린다. 나가는 것은 그 사람 화면이 한다
+        if (!this.playing || !!p.leaving === !!msg.on) return;
+        p.leaving = !!msg.on;
+        this.sync();
+        return;
       case 'profile':
         Object.assign(p, cleanProfile(msg), { name: this.uniqueName(clean(msg.name, 10) || p.name, p) });
         this.sync();
@@ -268,7 +274,7 @@ export class Room {
       host: this.players.findIndex((x) => x.token && x.token === this.host),
       you: this.players.indexOf(p),
       left: this.deadline ? this.deadline - Date.now() : 0,
-      players: this.players.map((x) => ({ name: x.name, bot: x.bot, on: x.bot || !!x.send, total: x.acct.money, bio: x.bio, avatar: x.avatar, stats: x.acct.stats ?? x.stats, no: x.acct.no })),
+      players: this.players.map((x) => ({ name: x.name, bot: x.bot, on: x.bot || !!x.send, leaving: !!x.leaving, total: x.acct.money, bio: x.bio, avatar: x.avatar, stats: x.acct.stats ?? x.stats, no: x.acct.no })),
     };
   }
 

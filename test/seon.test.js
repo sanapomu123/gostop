@@ -93,3 +93,40 @@ test('방: 판이 끝난 뒤 나가도 남은 사람은 결과를 보고, 다음
   assert.equal(back.r.players.length, 2);
   back.r.close();
 });
+
+test('방: 나가기 예약은 다른 사람에게도 보이고, 취소하거나 다시 들어오면 사라진다', () => {
+  let seen, n = 0;
+  const r = new Room('ABCD', { botMs: 1e6 }), send = () => {};
+  const a = r.join({ name: '가' }, (m) => { seen = m; n++; }).player, b = r.join({ name: '나' }, send).player;
+  const shown = () => seen.room.players.map((p) => p.leaving);
+  r.handle(b.token, { t: 'book', on: true });
+  assert.deepEqual(shown(), [false, false]); // 대기실에서는 예약할 것이 없다
+  r.handle(a.token, { t: 'start' });
+  r.handle(b.token, { t: 'book', on: true });
+  assert.deepEqual(shown(), [false, true]);
+  const was = n;
+  r.handle(b.token, { t: 'book', on: true });
+  assert.equal(n, was); // 같은 말이면 다시 보내지 않는다
+  r.handle(b.token, { t: 'book' });
+  assert.deepEqual(shown(), [false, false]);
+  r.handle(b.token, { t: 'book', on: true });
+  r.join({ token: b.token }, send);
+  assert.deepEqual(shown(), [false, false]);
+  r.handle(b.token, { t: 'book', on: true });
+  r.toLobby(); r.sync();
+  assert.deepEqual(shown(), [false, false]);
+  r.close();
+});
+
+test('방: 세 봇이 골고루 나오고 한 방에 같은 봇은 없다', () => {
+  const all = new Set();
+  for (let k = 0; k < 60; k++) {
+    const r = new Room('ABCD', { botMs: 1e6 }), a = r.join({ name: '가' }, () => {}).player;
+    for (let i = 0; i < 2; i++) r.handle(a.token, { t: 'addBot' });
+    const names = r.players.slice(1).map((p) => p.name);
+    assert.equal(new Set(names).size, 2);
+    names.forEach((n) => all.add(n));
+    r.close();
+  }
+  assert.equal(all.size, 3);
+});
