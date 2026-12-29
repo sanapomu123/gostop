@@ -31,7 +31,7 @@ dialog .link{color:var(--ink)}
 .screen{min-height:100%;max-width:var(--homew);margin:auto;padding:24px 16px;display:flex;flex-direction:column;justify-content:var(--homey);gap:14px}
 .screen>.link{align-self:center}
 .lead{text-align:center;text-wrap:balance}.lead:empty{display:none}
-.fan img{display:block;margin:auto;width:clamp(130px,22cqh,185px);max-width:100%;height:auto}
+.fan img{display:block;margin:auto;width:clamp(112px,19cqh,160px);max-width:100%;height:auto}
 .sheet{background:var(--sheet);color:var(--ink);border-radius:calc(var(--radius)*1.75);padding:18px;display:grid;gap:12px;box-shadow:0 6px 0 color-mix(in srgb,var(--wool),#000 24%)}
 .online{display:grid;gap:10px}
 .online label{font-weight:600;margin-bottom:-6px}
