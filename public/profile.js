@@ -1,4 +1,5 @@
 // 내 프로필: 이름·한마디·아바타·전적(서버의 계정에도 저장)과 32×32 도트 그림판
+import { BOT_ART } from './bot-art.js';
 import { t } from './theme.js';
 import { cleanText, cleanProfile, cleanStats, AVATAR, EMPTY_STATS } from './shared/profile.js';
 import { SIZE, PALETTE, PRESETS, avatarURL, encode, decode } from './avatars.js';
@@ -38,7 +39,8 @@ export function synced({ no, name, bio, avatar, stats }, server) {
 }
 
 export function avatarImg(code, cls = 'avatar') {
-  const i = el('img', { className: cls, src: avatarURL(code ?? PRESETS[7]), alt: '' });
+  const i = el('img', { className: cls, src: BOT_ART[code] ?? avatarURL(code ?? PRESETS[7]), alt: '' });
+  if (BOT_ART[code]) i.style.imageRendering = 'auto';
   i.draggable = false;
   return i;
 }

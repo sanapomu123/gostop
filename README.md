@@ -81,6 +81,7 @@ WebSocket을 지원하는 Node 호스팅이면 됩니다.
 | `public/shared/accounts.js`, `hub.js` | 계정, 냥, 냥 획득하기, 친구, 랭킹 |
 | `server.js`, `store.js` | 정적 파일, WebSocket, 계정 저장 |
 | `gifts.js`, `public/gifts.js` | 기프티콘 저장·판매, 진열대와 등록 화면 |
+| `public/bot-art.js` | 봇 아바타 세 장(직접 그린 그림) |
 | `public/gift-art.js` | 진열용 일러스트. `ART`에 이름과 그림을 더하면 고를 수 있다 |
 | `public/app.js`, `cards.js`, `style.css` | 화면 |
 | `public/home.webp` | 첫 화면의 화투 네잎클로버 |

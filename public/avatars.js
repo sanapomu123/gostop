@@ -117,4 +117,4 @@ export const PRESETS = [
     oval(14.5, 5.5, 4, 2, 12); box(11, 8, 12, 10, 1); dot(11, 8, 5); box(13, 14, 16, 19, 1); box(20, 25, 31, 26, 1); box(22, 28, 31, 29, 1); box(24, 31, 31, 31, 1);
   }),
 ];
-export const BOT_AVATARS = { '봇 순이': PRESETS[4], '봇 돌이': PRESETS[6], '봇 영감': PRESETS[5] };
+export const BOT_AVATARS = { '봇 순이': 'bot:1', '봇 돌이': 'bot:2', '봇 영감': 'bot:3' };
