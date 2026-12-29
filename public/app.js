@@ -1,4 +1,4 @@
-import { CARDS, GUKJIN, alarms, made, bakOf } from './shared/engine.js';
+import { CARDS, GUKJIN, alarms, made, bakOf, score } from './shared/engine.js';
 import { Room } from './shared/room.js';
 import { CaboRoom } from './shared/cabo-room.js';
 import { createCabo } from './cabo.js';
@@ -239,8 +239,8 @@ function cardNode(id) {
 }
 
 let slots = Array(12).fill(0); // 바닥 자리 → 달
-function layoutSlots(floor) {
-  const months = [...new Set(floor.map((id) => CARDS[id].m))];
+function layoutSlots(keys) {
+  const months = [...new Set(keys)];
   slots = slots.map((m) => (months.includes(m) ? m : 0));
   for (const m of months) if (!slots.includes(m)) slots[slots.indexOf(0)] = m;
 }
@@ -259,7 +259,7 @@ const seatPanels = [];
 /** 지금 지면 쓰게 될 피박·광박. 판이 끝나면 실제로 쓴 것만 */
 function baksNow(s, i) {
   const all = s.phase === 'over' ? s.result?.losers?.find((l) => l.seat === i)?.baks ?? []
-    : s.scores.flatMap((x, o) => (o === i ? [] : bakOf(x, s.caps[i], s.caps.length, s.gukjin)));
+    : s.caps.flatMap((cap, o) => (o === i ? [] : bakOf(score(cap, s.gukjin), s.caps[i], s.caps.length)));
   return ['피박', '광박'].filter((b) => all.includes(b));
 }
 function seatPanel(s, i) {
@@ -337,9 +337,10 @@ function render({ ev, state: s }) {
   $('opps').replaceChildren(...Array.from({ length: s.n - 1 }, (_, i) => seatPanel(s, (base + i + 1) % s.n)));
   $('mine').replaceChildren(seatPanel(s, base));
 
-  layoutSlots(s.floor);
+  const place = (id) => CARDS[id].m || s.stuck[id] || 13; // 뒤집은 보너스는 낸 패(뻑) 옆에, 없으면 따로
+  layoutSlots(s.floor.map(place));
   $('floor').replaceChildren(...slots.map((m) => {
-    const ids = m ? s.floor.filter((id) => CARDS[id].m === m) : [];
+    const ids = m ? s.floor.filter((id) => place(id) === m) : [];
     const d = el('div', `slot${ids.length > 2 ? ' ppeok' : ''}`);
     d.append(...ids.map(cardNode));
     return d;
@@ -356,7 +357,13 @@ function render({ ev, state: s }) {
     c.classList.toggle('hit', !m || s.floor.some((f) => CARDS[f].m === m));
     return c;
   });
-  if (myTurn && s.passes[s.you]) hand.push(button('flip-btn', t('game.pass', { n: s.passes[s.you] }), () => act({ type: 'pass' })));
+  if (s.passes[s.you] > 0) {
+    const b = button('flip-btn', '', () => act({ type: 'pass' }));
+    b.innerHTML = backSVG;
+    b.append(el('span', '', t('game.pass', { n: s.passes[s.you] })));
+    b.disabled = !myTurn;
+    hand.push(b);
+  }
   if (s.you < 0) hand.push(el('p', 'watch-note', t('game.watching')));
   $('hand').replaceChildren(...hand);
   $('hand').classList.toggle('on', myTurn);
@@ -502,9 +509,10 @@ function showSeon(s) {
 function deciding(ev, s) {
   const name = room.players[s.turn]?.name ?? '';
   const stop = ev?.type === 'win' && ev.text === '스톱';
-  const wait = s.phase === 'gostop' && s.turn !== s.you;
+  const wait = (s.phase === 'gostop' || s.phase === 'gukjin') && s.turn !== s.you; // 국진 고르기는 고/스톱의 첫 단계
+  const points = wait && (s.forms ? Math.max(s.forms.yeol, s.forms.pi) : s.scores[s.turn].total) + s.go[s.turn];
   if ((stop || ev?.type === 'go') && askKey.startsWith('gostop')) closeAll(); // 시간이 지나 대신 골라졌을 때
-  const key = stop ? 'stop' : wait ? `wait${s.turn}` : '';
+  const key = stop ? 'stop' : wait ? `wait${s.turn}:${points}` : '';
   const old = $('middle').querySelector('.deciding');
   if ((old?.dataset.key ?? '') === key) return;
   old?.remove();
@@ -513,7 +521,7 @@ function deciding(ev, s) {
   box.dataset.key = key;
   box.setAttribute('role', 'status');
   if (stop) box.append(el('p', 'who-is', name), el('p', 'won', t('game.stopped')));
-  else box.append(el('p', 'who-is', name), el('p', 'won', t('ask.score', { n: s.scores[s.turn].total + s.go[s.turn] })), el('p', 'dots', t('game.deciding')));
+  else box.append(el('p', 'who-is', name), el('p', 'won', t('ask.score', { n: points })), el('p', 'dots', t('game.deciding')));
   $('middle').append(box);
 }
 function prompt(s) {
@@ -528,7 +536,13 @@ function prompt(s) {
     ask(`choose${s.pending.card}`, [roomy(el('h2', '', t('ask.which')), el('p', '', t(s.pending.from === 'flip' ? 'ask.flipped' : 'ask.played', { card: cardName(s.pending.card) })), pick)]);
   } else if (s.phase === 'gukjin' && s.turn === s.you) {
     const mine = s.caps[s.you].filter((id) => id !== GUKJIN);
-    const pick = (as) => () => { closeAll(); act({ type: 'gukjin', as }); };
+    // 고르면 몇 점인지 함께 보여 주고, 점수가 모자라 나지 못하는 쪽은 막는다
+    const pick = (cls, as, n) => {
+      const b = button(cls, t(`ask.gukjin.${as}`, { n }), () => { closeAll(); act({ type: 'gukjin', as }); });
+      b.append(el('small', '', s.forms[as] ? t('game.points', { n: s.forms[as] + s.go[s.you] }) : t('ask.gukjin.short')));
+      b.disabled = !s.forms[as];
+      return b;
+    };
     const img = el('div', 'card');
     img.innerHTML = cardFace(GUKJIN);
     const text = el('div', '');
@@ -536,8 +550,8 @@ function prompt(s) {
     const head = el('div', 'gukjin');
     head.append(img, text);
     ask('gukjin', [head,
-      evenRow(button('second', t('ask.gukjin.yeol', { n: mine.filter((id) => CARDS[id].k === 'yeol').length + 1 }), pick('yeol')),
-        button('main', t('ask.gukjin.pi', { n: mine.reduce((n, id) => n + CARDS[id].v, 2) }), pick('pi')))]);
+      evenRow(pick('second', 'yeol', mine.filter((id) => CARDS[id].k === 'yeol').length + 1),
+        pick('main', 'pi', mine.reduce((n, id) => n + CARDS[id].v, 2)))]);
   } else if (s.phase === 'gostop' && s.turn === s.you) {
     const box = el('div', 'decide');
     box.append(

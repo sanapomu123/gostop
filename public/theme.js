@@ -86,7 +86,7 @@ export const TEXT = {
   'ask.score': '{n}점 났어요', 'ask.go': '{n}고!', 'ask.stop': '스톱', 'game.deciding': '고/스톱 고르는 중', 'game.stopped': '스톱!',
   'result.win': '이겼어요!', 'result.lose': '{name} 승리', 'result.draw': '나가리', 'result.draw.help': '아무도 나지 못했어요. 다음 판은 점수가 두 배예요.',
   'result.total': '{money} (보유 {total})', 'result.practice': '연습 냥이라 내 보유 냥은 그대로예요.', 'result.short': '가진 만큼만 냈어요.', 'result.draw.go': '냥 벌러 가기',
-  'ask.gukjin': '국진을 무엇으로 쓸까요?', 'ask.gukjin.yeol': '열끗', 'ask.gukjin.pi': '쌍피',
+  'ask.gukjin': '국진을 무엇으로 쓸까요?', 'ask.gukjin.yeol': '열끗', 'ask.gukjin.pi': '쌍피', 'ask.gukjin.short': '점수 부족',
   'game.have': '보유 {n}', 'game.sure': '굳은자', 'game.alarm': '{kind} 비상!', 'game.made.고도리': '🕊️ 고도리 🕊️', 'game.made.청단': '🟦 청단 🟦', 'game.made.홍단': '🟥 홍단 🟥', 'game.made.초단': '⬜️ 초단 ⬜️', 'game.made.삼광': '🎴 삼광 🎴', 'game.made.사광': '🎴 사광 🎴', 'game.made.오광': '🎴 오광 🎴', 'game.gukjin': '국진을 고르세요', 'game.watching': '관전 중이에요. 손패는 보이지 않아요.', 'game.watchers': '관전 {n}명', 'lobby.watching': '관전 중', 'lobby.watchers': '관전: {names}',
   'cabo.points': '{n}점', 'cabo.called': '카보!', 'cabo.deck': '더미 {n}', 'cabo.peek': '내 카드 보기', 'cabo.spy': '훔쳐보기', 'cabo.trade': '맞바꾸기',
   'cabo.card': '{name} {n}번째 카드', 'cabo.cardv': '{name} {n}번째 카드, {v}', 'cabo.start': '카드를 외우는 중', 'cabo.lobby.start': '{n}명으로 시작', 'cabo.lobby.empty': '빈자리',

@@ -112,13 +112,14 @@ test('국진: 고른 쪽으로 점수를 세고 차례를 잇는다', () => {
         asked++;
         const s = g.turn;
         assert.ok(g.caps[s].includes(GUKJIN));
+        assert.ok(g.form(s, 'yeol') || g.form(s, 'pi'));
         assert.equal(g.act(s, { type: 'gukjin', as: '광' }), false);
         assert.equal(g.act((s + 1) % g.n, { type: 'gukjin', as: 'pi' }), false);
       }
       assert.ok(g.act(g.turn, botAction(g)));
     }
   }
-  assert.ok(asked > 100);
+  assert.ok(asked > 20);
 });
 
 const check = async (opt) => {

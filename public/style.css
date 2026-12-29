@@ -102,7 +102,8 @@ dialog .link{color:var(--ink)}
 [data-hint=true] #hand.on .card.hit{translate:0 -6px;box-shadow:0 0 0 3px var(--yellow),0 4px 6px #0006}
 #hand:not(.on) .card{cursor:default}
 @media(hover:hover){#hand.on .card:hover{translate:0 -10px}}
-.flip-btn{width:var(--w);aspect-ratio:114/178;min-height:0;border:2px dashed var(--yellow);color:var(--yellow);padding:2px;font-weight:700;line-height:1.2;font-size:calc(var(--fs)*0.875)}
+.flip-btn{position:relative;width:var(--w);aspect-ratio:114/178;min-height:0;border:0;padding:0;background:none;border-radius:calc(var(--w)*var(--cardr));box-shadow:0 2px 4px #0006}.flip-btn:disabled{opacity:1;cursor:default}
+.flip-btn svg{display:block;width:100%;height:100%;border-radius:inherit}.flip-btn span{position:absolute;inset:auto 0 0;padding:1px 0;background:var(--yellow);color:#211;font-size:clamp(9px,calc(var(--w)*.17),14px);line-height:1.35;font-weight:700;border-radius:0 0 calc(var(--w)*var(--cardr)) calc(var(--w)*var(--cardr))}
 @container app (max-width:640px){#hand{width:100%;max-width:calc(var(--w)*5 + var(--gap)*4 + 6px);align-self:center;--w:min(calc(clamp(44px,min(16cqw,8.2cqh),82px)*var(--hand-k)),calc((100cqw - 26px - var(--gap)*4)/5))}#hand .card,#hand .flip-btn{width:var(--w)}}
 @container app (max-width:460px){#menu{flex-wrap:wrap;gap:0 8px}.tools{flex:1;justify-content:space-between}.tools button{padding:6px 4px}}
 
@@ -165,7 +166,7 @@ dialog::backdrop{background:#1a1c1299}
 #ask .row.even{align-items:stretch}#ask .row.even>*{flex:1 1 0;min-height:48px;font-family:inherit;font-weight:700}
 .gukjin{display:flex;align-items:center;justify-content:center;gap:18px;padding:12px 8px 0;margin-bottom:20px;text-align:left;--w:52px}
 #ask.mini .gukjin h2{margin-bottom:6px}#ask.mini .gukjin p{margin:0}
-#ask .gukjin+.row{gap:12px;padding:0 8px 10px}#ask .gukjin+.row>*{min-height:54px}
+#ask .gukjin+.row small{display:block;font-size:.8em;line-height:1.2;opacity:.85}#ask .gukjin+.row{gap:12px;padding:0 8px 10px}#ask .gukjin+.row>*{min-height:54px}
 @media(max-height:480px){.gukjin{padding-top:2px;margin-bottom:8px;--w:40px}#ask .gukjin+.row{padding-bottom:2px}#ask .gukjin+.row>*{min-height:44px}}
 .seon{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px 6px;margin:12px 0 4px}.seon-help{min-height:3em}.seon-cell{display:grid;justify-items:center;text-align:center;font-size:calc(var(--fs)*.8125);line-height:1.25;grid-template-rows:auto 1.25em 1.25em}.seon-cell .card{--w:100%;border-radius:6px;overflow:hidden;opacity:1}.seon-cell svg,.seon-cell .card>*{display:block;width:100%;height:100%}.seon-cell b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.seon-cell .card:enabled:hover{box-shadow:0 0 0 3px var(--red)}.seon-cell.own .card{box-shadow:0 0 0 3px var(--red)}.seon-cell.won .card{box-shadow:0 0 0 4px var(--yellow),0 4px 8px #0007;translate:0 -4px}
 .pick{display:flex;justify-content:center;gap:16px;margin:12px 0;--w:78px}
@@ -198,7 +199,7 @@ td.num{text-align:right;white-space:nowrap;font-weight:700}
 @keyframes alarm{from{scale:.7;opacity:0}}
 
 /* 굳은자 · 관전 */
-#hand .card[data-sure]::after{content:attr(data-sure);position:absolute;left:0;right:0;bottom:0;padding:1px 0;background:var(--yellow);color:#211;font-size:clamp(10px,calc(var(--w)*.2),14px);line-height:1.3;font-weight:700;text-align:center;border-radius:0 0 calc(var(--w)*var(--cardr)) calc(var(--w)*var(--cardr))}
+#hand .card[data-sure]::after{content:attr(data-sure);position:absolute;left:0;right:0;bottom:0;padding:1px 0;background:var(--yellow);color:#211;font-size:clamp(9px,calc(var(--w)*.17),14px);line-height:1.35;font-weight:700;text-align:center;border-radius:0 0 calc(var(--w)*var(--cardr)) calc(var(--w)*var(--cardr))}
 .watch-note{align-self:center;margin:0}
 .watching #chat-btn,.watching #start{display:none}
 

@@ -216,9 +216,76 @@ test('광 알림: 삼광·사광·오광, 비삼광은 알리지 않는다', () 
 
 test('박 표시: 피박은 피가 있을 때만, 광박은 광이 없을 때', () => {
   const g3 = [id(1, 'gwang'), id(3, 'gwang'), id(8, 'gwang')], win = score([...g3, ...pis(10)]);
-  assert.deepEqual(bakOf(win, [id(12, 'pi')], 2, null), ['피박', '광박']);
-  assert.deepEqual(bakOf(win, [], 2, null), ['광박']);
-  assert.deepEqual(bakOf(win, [id(11, 'gwang'), ...pis(7)], 2, null), ['피박']);
-  assert.deepEqual(bakOf(win, [id(11, 'gwang'), ...pis(6)], 3, null), []);
-  assert.deepEqual(bakOf(score(pis(9)), [id(12, 'pi')], 2, null), []);
+  assert.deepEqual(bakOf(win, [id(12, 'pi')], 2), ['피박', '광박']);
+  assert.deepEqual(bakOf(win, [], 2), ['광박']);
+  assert.deepEqual(bakOf(win, [id(11, 'gwang'), ...pis(7)], 2), ['피박']);
+  assert.deepEqual(bakOf(win, [id(11, 'gwang'), ...pis(6)], 3), []);
+  assert.deepEqual(bakOf(score(pis(9)), [id(12, 'pi')], 2), []);
+});
+
+const gwangs = [id(1, 'gwang'), id(3, 'gwang'), id(8, 'gwang')];
+const bonuses = [48, 49];
+
+test('국진: 고/스톱을 정하기 직전에만 묻고, 모자란 쪽은 못 고른다', () => {
+  // 먹기만 해서는 묻지 않고 열끗 자리에 둔다
+  let g = setup({ hand: [id(9, 'pi'), id(5, 'pi')], floor: [GUKJIN, id(3, 'pi')], deck: [id(6, 'pi')] });
+  g.act(0, { type: 'play', card: id(9, 'pi') });
+  assert.deepEqual([g.phase, g.turn, g.gukjin, g.caps[0].includes(GUKJIN)], ['play', 1, null, true]);
+  // 광 3 + 피 12장 3 + (국진 쌍피면 14장 5) → 쌍피로만 7점이 넘는다
+  const start = (n) => {
+    const x = setup({ hand: [id(12, 'tti'), id(5, 'pi')], floor: [id(12, 'yeol'), id(10, 'pi')], deck: [id(6, 'yeol')], caps: [...gwangs, GUKJIN, ...pis(n)] });
+    x.act(0, { type: 'play', card: id(12, 'tti') });
+    return x;
+  };
+  g = start(12);
+  assert.equal(g.phase, 'gukjin');
+  assert.deepEqual(g.drain().at(-1).state.forms, { yeol: 0, pi: 8 });
+  assert.equal(g.act(0, { type: 'gukjin', as: 'yeol' }), false);
+  assert.equal(g.act(0, { type: 'stop' }), false);
+  assert.ok(g.act(0, { type: 'gukjin', as: 'pi' }));
+  assert.deepEqual([g.phase, g.gukjin], ['gostop', 'pi']);
+  g = start(14);
+  assert.deepEqual(g.drain().at(-1).state.forms, { yeol: 8, pi: 10 });
+  assert.ok(g.act(0, { type: 'gukjin', as: 'yeol' }));
+  assert.equal(g.phase, 'gostop');
+});
+
+test('국진을 가진 채 지면 쌍피로 옮겨 센다', () => {
+  for (const chosen of [null, 'yeol']) {
+    const g = setup({ hand: [], floor: [], deck: [], caps: pis(16), opp: [GUKJIN, ...pis(6).slice(0, 5)] });
+    g.gukjin = chosen;
+    g.win(0, '스톱');
+    assert.equal(g.gukjin, 'pi');
+    assert.deepEqual(g.result.losers[0].baks, ['피박']); // 5 + 2 = 7장
+  }
+  const g = setup({ hand: [], floor: [], deck: [], caps: pis(16), opp: [GUKJIN, ...pis(6)] });
+  g.win(0, '스톱');
+  assert.deepEqual(g.result.losers[0].baks, []); // 6 + 2 = 8장이면 면한다
+});
+
+test('뒤집은 보너스: 다음 패까지 뒤집고, 뻑이면 거기 붙고 아니면 가져간다', () => {
+  const [p1, p2] = [id(1, 'pi'), id(1, 'pi', 1)], tti = id(1, 'tti');
+  // 뻑: 보너스가 바닥에 남고 피도 빼앗지 않는다
+  let g = setup({ hand: [p1, id(5, 'pi')], floor: [p2, id(3, 'pi')], deck: [bonuses[0], tti, id(6, 'yeol'), id(10, 'pi')], opp: [id(2, 'pi'), id(4, 'pi'), id(4, 'pi', 1)], oppHand: [id(1, 'gwang'), id(7, 'pi')] });
+  g.act(0, { type: 'play', card: p1 });
+  assert.deepEqual([g.ppeoks[0], g.caps[0], g.stuck, g.turn], [1, [], { 48: 1 }, 1]);
+  assert.ok(g.floor.includes(48));
+  assert.equal(g.caps[1].length, 3);
+  // 상대가 뻑을 먹으면 보너스까지 가져간다
+  g.caps[0] = [id(2, 'pi'), id(4, 'pi'), id(12, 'pi')];
+  g.caps[1] = [];
+  g.act(1, { type: 'play', card: id(1, 'gwang') });
+  for (const c of [id(1, 'gwang'), p1, p2, tti, 48]) assert.ok(g.caps[1].includes(c));
+  assert.deepEqual([g.caps[1].length, g.caps[0].length, g.stuck], [7, 1, {}]); // 뻑 한 장 + 보너스 한 장
+  // 뻑이 아니면 가져가고, 한 장마다 피 한 장
+  g = setup({ hand: [p1, id(5, 'pi')], floor: [p2, id(3, 'pi')], deck: [...bonuses, id(6, 'yeol')], opp: [id(2, 'pi'), id(4, 'pi'), id(4, 'pi', 1)] });
+  g.act(0, { type: 'play', card: p1 });
+  const kinds = g.drain().map((f) => f.ev?.type).filter(Boolean);
+  assert.deepEqual(kinds, ['play', 'flip', 'flip', 'flip', 'take', 'bonus', 'steal']);
+  assert.deepEqual([g.caps[0].length, g.caps[1].length, g.floor.length], [6, 1, 2]);
+  // 뒤집기만 할 때도 같다
+  g = setup({ hand: [id(5, 'pi')], floor: [id(3, 'pi')], deck: [bonuses[0], id(6, 'yeol')], opp: [id(2, 'pi')] });
+  g.passes[0] = 1;
+  g.act(0, { type: 'pass' });
+  assert.deepEqual(g.caps[0], [48, id(2, 'pi')]);
 });
