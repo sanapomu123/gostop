@@ -246,7 +246,8 @@ async function act(op, code) {
   paint();
 }
 function paintFriends() {
-  $('my-code').textContent = t('user.no', { n: info.no });
+  const [before, after] = t('user.no', { n: '\n' }).split('\n'); // 번호만 따로 돋보이게
+  $('my-code').replaceChildren(before, el('mark', { textContent: info.no }), after ?? '');
   const person = (p, note, ...buttons) => el('li', {}, avatarImg(p.avatar),
     el('div', {}, el('b', { textContent: p.name || t('friend.noname') }), el('small', { textContent: `${t('user.no', { n: p.no })}${note ? ` · ${note}` : ''}` })), ...buttons);
   $('ask-list').replaceChildren(...info.asks.map((p) => person(p, t('friend.wants'),

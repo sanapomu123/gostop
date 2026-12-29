@@ -40,7 +40,6 @@ export function synced({ no, name, bio, avatar, stats }, server) {
 
 export function avatarImg(code, cls = 'avatar') {
   const i = el('img', { className: cls, src: BOT_ART[code] ?? avatarURL(code ?? PRESETS[7]), alt: '' });
-  if (BOT_ART[code]) i.style.imageRendering = 'auto';
   i.draggable = false;
   return i;
 }
