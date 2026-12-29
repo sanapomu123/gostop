@@ -7,7 +7,7 @@ import { openEditor } from './editor.js';
 import { me, loadProfile, save, card, avatarImg, showCard, openProfile, synced } from './profile.js';
 import { BOT_AVATARS } from './avatars.js';
 import { START_MONEY, DRAW_BELOW } from './shared/accounts.js';
-import { loadHub, openHub, myKey, bankAccount, keepBank, resetStats, push, setMoney, login, logout as signOff, setPassword, refresh as refreshHub } from './hub.js';
+import { loadHub, openHub, myKey, bankAccount, keepBank, resetStats, push, setMoney, setSeat, login, logout as signOff, setPassword, refresh as refreshHub } from './hub.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -302,6 +302,7 @@ const cabo = createCabo({
   ask: (key, out) => ask(key, out), overButtons,
 });
 function render({ ev, state: s }) {
+  setSeat(room.players[room.you]?.total ?? null);
   if (isCabo()) {
     view = s;
     const text = cabo.render({ ev, state: s });

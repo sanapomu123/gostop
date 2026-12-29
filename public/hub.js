@@ -56,12 +56,19 @@ async function ask(m, again) {
   return null;
 }
 
+let seat = null; // 로그인하지 않고 칠 때 내 자리의 냥
+export function setSeat(n) { if (n !== seat) { seat = n; paintCoins(); } }
+function paintCoins() {
+  document.querySelectorAll('.coin').forEach((e) => {
+    const n = info?.money ?? (e.closest('#menu') ? seat : null);
+    e.hidden = n === null;
+    e.lastElementChild.textContent = n === null ? '' : t('game.have', { n: nyang(n) });
+  });
+}
+
 function paint() {
   document.querySelectorAll('[data-money]').forEach((e) => { e.textContent = info ? nyang(info.money) : ''; });
-  document.querySelectorAll('.coin').forEach((e) => {
-    e.hidden = !info;
-    e.lastElementChild.textContent = info ? t('game.have', { n: nyang(info.money) }) : '';
-  });
+  paintCoins();
   $('asks-n').textContent = info?.asks.length || '';
   if ($('shop').open) paintShop();
   if ($('friends').open) paintFriends();
