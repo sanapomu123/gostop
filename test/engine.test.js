@@ -309,3 +309,10 @@ test('패 나누기: 광이나 고도리 패가 처음부터 한곳에 몰리지
     assert.ok(count(floor, gwang) < 2 && count(floor, godori) === 0);
   }
 });
+
+test('패 나누기: 보너스 두 장이 처음부터 다 나와 있지 않다', () => {
+  for (let i = 0; i < 400; i++) {
+    const g = new Game(2 + (i % 2), { first: i % 2 });
+assert.ok([...g.hands.flat(), ...g.caps.flat()].filter((c) => CARDS[c].m === 0).length < 2);
+  }
+});

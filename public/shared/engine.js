@@ -149,7 +149,7 @@ export class Game {
       this.deck = shuffled(rng);
       this.hands = Array.from({ length: this.n }, () => this.deck.splice(-h));
       this.floor = this.deck.splice(-f);
-    } while (this.hasFour(this.floor) || (this.crowded() && ++tries < 300));
+    } while (this.hasFour(this.floor) || ((this.crowded() || this.bonusTwice()) && ++tries < 300));
     this.snap({ type: 'deal' });
 
     // 바닥에 깔린 보너스는 선이 가져가고 새 패로 채운다.
@@ -170,6 +170,14 @@ export class Game {
     const count = (ids) => [ids.filter((id) => C(id).k === 'gwang').length, ids.filter((id) => C(id).tag === 'godori').length];
     const [g, b] = count(this.floor);
     return g > 1 || b > 0 || this.hands.some((h) => count(h).some((n) => n > 1));
+  }
+
+  /**
+   * 보너스 두 장이 첫 바퀴에 다 나올 수 있는지. 한 장씩 나눠 가져도 피를 뺏어 한 사람에게 모일 수 있어서,
+   * 손과 바닥과 더미 위쪽을 통틀어 한 장까지만 둔다
+   */
+  bonusTwice() {
+    return [...this.hands.flat(), ...this.floor, ...this.deck.slice(-this.n - 3)].filter(isBonus).length > 1;
   }
 
   hasFour(ids) {
