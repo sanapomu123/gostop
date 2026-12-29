@@ -9,7 +9,7 @@ import { openEditor } from './editor.js';
 import { me, loadProfile, save, card, avatarImg, showCard, openProfile, synced } from './profile.js';
 import { BOT_AVATARS } from './avatars.js';
 import { START_MONEY, DRAW_BELOW } from './shared/accounts.js';
-import { loadHub, openHub, myKey, bankAccount, keepBank, resetStats, push, setMoney, login, logout as signOff, setPassword, refresh as refreshHub } from './hub.js';
+import { loadHub, openHub, myKey, bankAccount, keepBank, resetStats, push, setMoney, myMoney, login, logout as signOff, setPassword, refresh as refreshHub } from './hub.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -1072,7 +1072,7 @@ collectText();
 paintAdmin();
 const theme = draft() ?? await siteTheme();
 setTheme(theme);
-loadProfile({ saved, toast, openDialog, onChange: profileChanged, inGame, reset: resetStats, account: accountTools });
+loadProfile({ saved, toast, openDialog, onChange: profileChanged, inGame, reset: resetStats, account: accountTools, money: () => (room?.players[room.you] ? room.players[room.you].total : myMoney()) });
 paintMe();
 await loadHub({ saved, toast, openDialog, hasServer: HAS_SERVER, askPass, signedOut, password: () => adminPw, synced: (r, server) => { synced(r, server); if (server) signIn(true); }, enter: (code, watch) => as(() => joinRoom(code, watch)) });
 refresh();

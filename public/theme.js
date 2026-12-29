@@ -126,7 +126,7 @@ export const TEXT = {
   'profile.name': '이름', 'profile.bio': '한마디', 'profile.bio.hint': '예: 고는 못 참지', 'profile.avatar': '아바타',
   'profile.presets': '미리 그린 아바타', 'profile.mine': '내가 그린 아바타', 'profile.draw': '아바타 직접 그리기', 'profile.edit': '이 그림 고치기',
   'profile.delete': '이 그림 지우기', 'profile.delete.sure': '한 번 더 누르면 지워요', 'profile.stats': '전적', 
-  'profile.games': '승패', 'profile.record': '{w}승 {l}패 {d}무', 'profile.rate': '승률', 'profile.best': '최고 점수', 'profile.run': '최다 연승', 'profile.net': '딴 냥 합계',
+  'profile.have': '보유 냥', 'profile.games': '승패', 'profile.record': '{w}승 {l}패 {d}무', 'profile.rate': '승률', 'profile.best': '최고 점수', 'profile.run': '최다 연승', 'profile.net': '딴 냥 합계',
   'profile.reset': '전적 지우기', 'profile.reset.sure': '한 번 더 누르면 지워요', 'profile.close': '닫기', 'profile.modify': '수정하기', 'profile.done': '수정 끝내기', 'profile.bot': '컴퓨터 상대예요.', 'profile.open': '프로필 열기', 'profile.see': '{name} 프로필 보기',
   'draw.title': '아바타 그리기', 'draw.pen': '펜', 'draw.erase': '지우개', 'draw.fill': '채우기', 'draw.drop': '색 뽑기', 'draw.size': '굵기 {n}', 'draw.mirror': '좌우 대칭', 'draw.grid': '눈금',
   'draw.undo': '되돌리기', 'draw.redo': '다시 하기', 'draw.clear': '모두 지우기', 'draw.color': '색', 'draw.base': '밑그림 가져오기', 'draw.save': '저장', 'draw.cancel': '취소', 'draw.cancel.sure': '저장 안 하고 닫기',

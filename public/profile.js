@@ -10,7 +10,7 @@ const btn = (text, onclick, className = 'plain') => el('button', { type: 'button
 const MAX_DRAWINGS = 8;
 
 export const me = { name: '', bio: '', avatar: PRESETS[0], drawings: [], online: { ...EMPTY_STATS }, no: 0 };
-let hooks; // { saved, toast, openDialog, onChange, inGame, reset, account }
+let hooks; // { saved, toast, openDialog, onChange, inGame, reset, account, money() }
 
 export function loadProfile(h) {
   hooks = h;
@@ -45,7 +45,8 @@ export function avatarImg(code, cls = 'avatar') {
 }
 
 const num = (n) => n.toLocaleString('ko-KR');
-function statsTable(s) {
+/** 보유 냥(money, 알 때만)과 전적(s, 봇은 없음) */
+function statsTable(s, money) {
   const rows = [
     ['profile.games', (s) => t('profile.record', { w: num(s.w), l: num(s.g - s.w - s.d), d: num(s.d) })],
     ['profile.rate', (s) => (s.g ? `${Math.round(s.w / s.g * 100)}%` : '–')],
@@ -53,8 +54,10 @@ function statsTable(s) {
     ['profile.run', (s) => num(s.maxrun)],
     ['profile.net', (s) => t('game.money', { n: `${s.net > 0 ? '+' : s.net < 0 ? '−' : ''}${num(Math.abs(s.net))}` })],
   ];
-  const body = el('tbody');
-  for (const [k, f] of rows) body.append(el('tr', {}, el('td', { textContent: t(k) }), el('td', { className: 'num', textContent: f(s) })));
+  const body = el('tbody'), row = (k, v) => body.append(el('tr', {}, el('td', { textContent: t(k) }), el('td', { className: 'num', textContent: v })));
+  const have = () => { if (money !== undefined) row('profile.have', t('game.money', { n: num(money) })); };
+  if (!s) have();
+  else for (const [k, f] of rows) { if (k === 'profile.net') have(); row(k, f(s)); }
   return el('table', {}, body);
 }
 
@@ -65,7 +68,7 @@ export function showCard(p, action) {
     el('div', { className: 'p-head' }, avatarImg(p.avatar, 'avatar big-avatar'), el('div', {}, el('h2', { textContent: p.name }), ...(p.no ? [el('small', { className: 'no', textContent: t('user.no', { n: p.no }) })] : []), el('p', { textContent: p.bio || '' }))),
   ];
   if (p.bot) kids.push(el('p', { textContent: t('profile.bot') }));
-  else kids.push(statsTable(p.stats));
+  kids.push(statsTable(p.bot ? null : p.stats, p.total));
   d.replaceChildren(...kids, el('div', { className: 'row' }, ...(action ? [action] : []), btn(t('profile.close'), () => d.close(), 'second')));
   d.scrollTop = 0;
   if (!d.open) hooks.openDialog(d);
@@ -74,9 +77,9 @@ export function showCard(p, action) {
 /** 먼저 보기만 하고, '수정하기'를 눌러야 고칠 수 있다. 게임 중에는 고칠 수 없다. */
 export function openProfile(edit = false) {
   if (hooks.inGame() || !edit) {
-    const name = me.name || t('game.guest');
-    if (hooks.inGame()) showCard({ name, no: me.no, avatar: me.avatar, stats: me.online });
-    else showCard({ name, no: me.no, bio: me.bio, avatar: me.avatar, stats: me.online }, btn(t('profile.modify'), () => openProfile(true)));
+    const name = me.name || t('game.guest'), total = hooks.money();
+    if (hooks.inGame()) showCard({ name, no: me.no, avatar: me.avatar, stats: me.online, total });
+    else showCard({ name, no: me.no, bio: me.bio, avatar: me.avatar, stats: me.online, total }, btn(t('profile.modify'), () => openProfile(true)));
     return;
   }
   const d = $('profile');

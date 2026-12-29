@@ -74,6 +74,7 @@ export async function refresh() {
 function got(r) { info = r; hooks.synced(r, !bank); paint(); }
 
 /** 판이 끝나 바뀐 내 냥을 바로 보여준다 */
+export const myMoney = () => info?.money;
 export function setMoney(n) { if (info && !bank) { info.money = n; paint(); } }
 
 /** 이 기기에서 고친 프로필을 계정에 적는다 */
