@@ -246,7 +246,7 @@ async function act(op, code) {
   paint();
 }
 function paintFriends() {
-  $('my-code').textContent = info.code;
+  $('my-code').textContent = t('user.no', { n: info.no });
   const person = (p, note, ...buttons) => el('li', {}, avatarImg(p.avatar),
     el('div', {}, el('b', { textContent: p.name || t('friend.noname') }), el('small', { textContent: `${t('user.no', { n: p.no })}${note ? ` · ${note}` : ''}` })), ...buttons);
   $('ask-list').replaceChildren(...info.asks.map((p) => person(p, t('friend.wants'),

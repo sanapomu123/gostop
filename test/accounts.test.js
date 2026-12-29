@@ -324,3 +324,12 @@ test('관리자: 이름이나 고유번호로 찾아 냥을 준다', () => {
   assert.ok(s.give(a, 5000));
   assert.deepEqual([a.money, saved], [15000, [a.code]]);
 });
+
+test('친구 요청은 고유번호로 한다', () => {
+  const s = new Accounts([]), a = s.register('a'.repeat(20), { name: '가' }, 'x'), b = s.register('b'.repeat(20), { name: '나' }, 'x'), c = s.register('c'.repeat(20), { name: '다' }, 'x');
+  assert.ok(s.run(a, { op: 'ask', code: ` ${b.no.toLowerCase()} ` }).sent);
+  assert.ok(s.run(a, { op: 'ask', code: `No.${c.no}` }).sent);
+  assert.deepEqual([b.asks, c.asks], [[a.code], [a.code]]);
+  assert.equal(s.run(a, { op: 'ask', code: a.no }).error, 'self');
+  for (const code of ['나', '', 'No.', 'No.나', null, 5]) assert.equal(s.run(a, { op: 'ask', code }).error, 'nofriend');
+});

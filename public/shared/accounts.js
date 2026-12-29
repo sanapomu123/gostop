@@ -216,7 +216,9 @@ export class Accounts {
   /** 화면의 요청 하나를 처리한다. 실패하면 { error } */
   run(a, m) {
     this.seen.set(a, Date.now());
-    const other = typeof m.code === 'string' ? this.byCode.get(m.code.trim().toUpperCase()) : null;
+    const id = typeof m.code === 'string' ? m.code.trim() : '';
+    // 화면에서 적는 것은 고유번호다. code 는 계정을 가리키는 안쪽 이름
+    const other = this.byCode.get(id.toUpperCase()) ?? (id && this.lookup(`No.${id.replace(/^no\.?\s*/i, '')}`)) ?? null;
     switch (m.op) {
       case 'me': return this.me(a);
       case 'dress': { const free = this.dress(a, m); return { ...this.me(a), taken: !free }; }
