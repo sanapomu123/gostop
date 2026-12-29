@@ -7,7 +7,7 @@ import { openEditor } from './editor.js';
 import { me, loadProfile, save, card, avatarImg, showCard, openProfile, synced } from './profile.js';
 import { BOT_AVATARS } from './avatars.js';
 import { START_MONEY, DRAW_BELOW } from './shared/accounts.js';
-import { loadHub, openHub, myKey, bankAccount, keepBank, resetStats, push, setMoney, setSeat, login, logout as signOff, setPassword, refresh as refreshHub } from './hub.js';
+import { loadHub, openHub, myKey, bankAccount, keepBank, resetStats, push, setMoney, login, logout as signOff, setPassword, refresh as refreshHub } from './hub.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -302,7 +302,6 @@ const cabo = createCabo({
   ask: (key, out) => ask(key, out), overButtons,
 });
 function render({ ev, state: s }) {
-  setSeat(room.players[room.you]?.total ?? null);
   if (isCabo()) {
     view = s;
     const text = cabo.render({ ev, state: s });
@@ -486,14 +485,18 @@ function showSeon(s) {
     b.innerHTML = id === null ? backSVG : cardFace(id);
     b.disabled = s.you < 0 || mine >= 0 || who >= 0;
     b.setAttribute('aria-label', id === null ? t('ask.seon.card', { n: i + 1 }) : cardName(id));
-    cell.append(b, el('span', '', who < 0 ? '' : t('ask.seon.month', { n: CARDS[id].m })), el('b', '', who < 0 ? '' : name(who)));
+    cell.append(b, el('span', '', who < 0 ? '' : t('ask.seon.month', { n: CARDS[id].m })), el('b', '', who < 0 ? '' : name(who).replace(/^\[.*?\] /, ''))); // 좁은 칸이라 [봇] 은 뺀다
     return cell;
   }));
   const quit = button('link', t(room.local ? 'result.home' : 'result.leave'), leave);
   if (done) quit.style.visibility = 'hidden'; // 창 높이가 바뀌지 않게 자리는 남긴다
+  // 결과는 제목과 안내 글이 있던 자리 한가운데에 크게 띄운다. 창 높이는 그대로다
+  const head = el('div', `seon-head${done ? ' done' : ''}`), ready = el('div');
+  ready.append(el('h2', 'seon-title', t('ask.seon')), el('p', 'seon-help', t(s.you < 0 || mine >= 0 ? 'ask.seon.wait' : 'ask.seon.help')));
+  head.append(ready);
+  if (done) head.append(el('h2', 'seon-won', t('ask.seon.won', { name: name(s.winner) })));
   ask(`seon${room.round}${s.by}${room.players.map((p) => p.name)}`, [
-    el('h2', 'seon-title', done ? t('ask.seon.won', { name: name(s.winner) }) : t('ask.seon')),
-    el('p', 'seon-help', done ? '' : t(s.you < 0 || mine >= 0 ? 'ask.seon.wait' : 'ask.seon.help')), grid, quit,
+    head, grid, quit,
   ]);
   $('ask').setAttribute('aria-live', 'polite');
 }
