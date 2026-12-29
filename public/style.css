@@ -37,7 +37,7 @@ dialog .link{color:var(--ink)}
 .online label{font-weight:600;margin-bottom:-6px}
 #code{text-transform:uppercase}
 .solo{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:2px dashed var(--line);padding-top:12px}
-.solo span{grid-column:1/-1;font-weight:600}
+.solo span{grid-column:1/-1;font-weight:600;text-align:center}
 .me{display:flex;gap:12px;align-items:end}.me>div{flex:1;display:grid;gap:4px}.me label{font-weight:600}.me #me-show{display:flex;align-items:center;gap:8px;align-self:center}#me-show[hidden],#me-new[hidden]{display:none!important}#me-name{flex:1;font-size:calc(var(--fs)*1.25);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sheet .link{color:var(--ink)}
 .no-server .online,.no-server .needs-server{display:none}.no-server .online~.solo{display:grid}
 .invite{display:flex;align-items:center;gap:10px}

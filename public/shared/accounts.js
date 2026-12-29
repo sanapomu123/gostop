@@ -8,6 +8,25 @@ export const KEY = /^[a-z2-9]{20}$/; // 브라우저마다 하나씩 간직하�
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MAX_KEYS = 20, MAX_ACCOUNTS = 5000, MAX_FRIENDS = 100, NEW_PER_MIN = 60, ONLINE_MS = 45000;
 
+/** 고유번호 모양: 영어 대문자와 숫자가 모두 든 5글자. 헷갈리는 I·L·O·0·1 은 쓰지 않는다. */
+export const NO = /^(?=.*[A-Z])(?=.*[2-9])[A-HJKMNP-Z2-9]{5}$/;
+function makeNo(rng) {
+  let no;
+  do no = Array.from({ length: 5 }, () => LETTERS[Math.floor(rng() * LETTERS.length)]).join(''); while (!NO.test(no));
+  return no;
+}
+/** 순번이던 옛 고유번호를 새 모양으로. 같은 계정이면 어느 서버에서 바꿔도 같은 값이 나온다. */
+function convertNo(code) {
+  let h = 2166136261;
+  for (const c of `no:${code}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return makeNo(() => {
+    h = (h + 0x6d2b79f5) | 0;
+    let x = Math.imul(h ^ (h >>> 15), 1 | h);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  });
+}
+
 export const newKey = () => Array.from(globalThis.crypto.getRandomValues(new Uint8Array(20)), (b) => 'abcdefghijklmnopqrstuvwxyz234567'[b % 32]).join('');
 
 export function pickPrize(odds, rng = cryptoRandom) {
@@ -28,12 +47,18 @@ export class Accounts {
     for (const a of list) if (a.no) { if (nos.has(a.no)) { a.no = this.nextNo(); this.save(a); } nos.add(a.no); }
   }
 
-  /** 고유번호: 가입한 순서대로 1부터. 한 번 받으면 바뀌지 않는다. */
-  nextNo() { return Math.max(0, ...[...this.byCode.values()].map((a) => a.no ?? 0)) + 1; }
+  /** 고유번호: 아무도 쓰지 않는 무작위 5글자. 한 번 받으면 바뀌지 않는다. */
+  nextNo() {
+    const used = new Set([...this.byCode.values()].map((a) => a.no));
+    let no;
+    do no = makeNo(cryptoRandom); while (used.has(no));
+    return no;
+  }
 
   /** 다른 서버가 그사이 저장한 계정을 받아들인다. 같은 계정이면 내용만 바꾼다. */
   merge(rows) {
     for (const row of rows) {
+      if (row.no && !NO.test(row.no)) row.no = convertNo(row.code);
       const a = this.byCode.get(row.code);
       if (a) { Object.assign(a, row); this.put(a); continue; }
       const clash = row.no && [...this.byCode.values()].some((x) => x.no === row.no);
@@ -44,6 +69,7 @@ export class Accounts {
   }
 
   put(a) {
+    if (a.no && !NO.test(a.no)) a.no = convertNo(a.code);
     a.keys ??= [a.key];
     delete a.key;
     this.byCode.set(a.code, a);
