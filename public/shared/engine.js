@@ -144,11 +144,12 @@ export class Game {
 
   deal(rng) {
     const [h, f] = this.n === 2 ? [10, 8] : [7, 6];
+    let tries = 0;
     do {
       this.deck = shuffled(rng);
       this.hands = Array.from({ length: this.n }, () => this.deck.splice(-h));
       this.floor = this.deck.splice(-f);
-    } while (this.hasFour(this.floor));
+    } while (this.hasFour(this.floor) || (this.crowded() && ++tries < 300));
     this.snap({ type: 'deal' });
 
     // 바닥에 깔린 보너스는 선이 가져가고 새 패로 채운다.
@@ -162,6 +163,13 @@ export class Game {
       const s = (this.turn + i) % this.n;
       if (this.hasFour(this.hands[s])) { this.win(s, '총통'); return; }
     }
+  }
+
+  /** 광이나 고도리 패가 처음부터 한곳에 몰렸는지. 초반에 삼광·고도리가 쉽게 나지 않게 다시 섞는다 */
+  crowded() {
+    const count = (ids) => [ids.filter((id) => C(id).k === 'gwang').length, ids.filter((id) => C(id).tag === 'godori').length];
+    const [g, b] = count(this.floor);
+    return g > 1 || b > 0 || this.hands.some((h) => count(h).some((n) => n > 1));
   }
 
   hasFour(ids) {

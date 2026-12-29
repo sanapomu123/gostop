@@ -299,3 +299,13 @@ test('국진: 마지막 패로 나면 날 수 있는 쪽으로만 정한다', ()
   g.win(0, '스톱');
   assert.deepEqual([g.gukjin, g.result.base], ['pi', 7]);
 });
+
+test('패 나누기: 광이나 고도리 패가 처음부터 한곳에 몰리지 않는다', () => {
+  const count = (ids, f) => ids.filter((id) => f(CARDS[id])).length;
+  const gwang = (c) => c.k === 'gwang', godori = (c) => c.tag === 'godori';
+  for (let i = 0; i < 400; i++) {
+    const { hands, floor } = new Game(2 + (i % 2)).frames[0].state;
+    for (const h of hands) assert.ok(count(h, gwang) < 2 && count(h, godori) < 2);
+    assert.ok(count(floor, gwang) < 2 && count(floor, godori) === 0);
+  }
+});
