@@ -66,10 +66,9 @@ function statsTable(s, money) {
 export function showCard(p, action) {
   const d = $('profile');
   const kids = [
-    el('div', { className: 'p-head' }, avatarImg(p.avatar, 'avatar big-avatar'), el('div', {}, el('h2', { textContent: p.name }), ...(p.no ? [el('small', { className: 'no', textContent: t('user.no', { n: p.no }) })] : []), el('p', { textContent: p.bio || '' }))),
+    el('div', { className: 'p-head' }, avatarImg(p.avatar, 'avatar big-avatar'), el('div', {}, el('h2', { textContent: p.name }), ...(p.no ? [el('small', { className: 'no', textContent: t('user.no', { n: p.no }) })] : []), el('p', { textContent: p.bot ? t('profile.bot') : p.bio || '' }))),
   ];
-  if (p.bot) kids.push(el('p', { textContent: t('profile.bot') }));
-  else kids.push(statsTable(p.stats, p.total));
+  if (!p.bot) kids.push(statsTable(p.stats, p.total));
   d.replaceChildren(...kids, el('div', { className: 'row' }, ...(action ? [action] : []), btn(t('profile.close'), () => d.close(), 'second')));
   d.scrollTop = 0;
   if (!d.open) hooks.openDialog(d);
