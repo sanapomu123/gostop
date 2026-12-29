@@ -104,12 +104,8 @@
 <dialog id="view"><h2 data-t="view.title">화면 투명도</h2><p data-t="view.help">내 화면에만 적용되고, 다음에 들어와도 그대로예요.</p><label for="view-range"><span data-t="view.label">투명도</span> <output id="view-now" for="view-range"></output></label><input id="view-range" type="range" min="0" max="90" step="5"><div class="row"><button type="button" class="plain" id="view-reset" data-t="view.reset">원래대로</button><button type="button" class="second" data-close data-t="view.close">닫기</button></div></dialog>
 <dialog id="pass"><h2 data-t="pass.title">우리끼리만 쳐요</h2><p data-t="pass.help">초대한 친구에게 받은 입장 비밀번호를 적어 주세요. 한 번만 적으면 기억해요.</p><form id="pass-form"><label for="pass-pw" data-t="pass.pw">입장 비밀번호</label><input id="pass-pw" type="password" autocomplete="off" required><div class="row"><button type="button" class="plain" data-close data-t="pass.cancel">취소</button><button class="second" data-t="pass.ok">입장</button></div></form></dialog>
 <dialog id="admin"><h2 data-t="admin.title">관리자 로그인</h2><form id="admin-form"><label for="admin-pw" data-t="admin.pw">비밀번호</label><input id="admin-pw" type="password" autocomplete="current-password"><div class="row"><button type="button" class="plain" data-close data-t="admin.cancel">취소</button><button class="second" data-t="admin.ok">로그인</button></div></form></dialog>
-<dialog id="mini"><h2 data-t="mini.title">미니게임</h2>
-  <h3 data-t="mini.cabo">카보</h3><p data-t="mini.cabo.help">뒤집힌 내 카드를 기억하고 바꿔서 숫자의 합을 가장 낮게 만드는 게임이에요. 2~4명이 하고, 냥은 걸지 않아요.</p>
-  <button type="button" class="main needs-server" id="cabo-create" data-t="mini.create">친구와 할 방 만들기</button>
-  <p class="mini-solo" data-t="mini.solo">혼자 연습하기</p>
-  <div class="row"><button type="button" class="plain" data-cabo="2" data-t="mini.solo2">2인</button><button type="button" class="plain" data-cabo="3" data-t="mini.solo3">3인</button><button type="button" class="plain" data-cabo="4" data-t="mini.solo4">4인</button></div>
-  <div class="row links"><button type="button" class="link" data-open="cabo-rules" data-t="mini.rules">카보 규칙</button><button type="button" class="link" data-close data-t="mini.close">닫기</button></div></dialog>
+<dialog id="mini"><h2 data-t="mini.title">미니게임</h2><p class="soon" data-t="mini.soon">준비 중이에요</p>
+  <button type="button" class="second wide" data-close data-t="mini.close">닫기</button></dialog>
 <dialog id="cabo-rules">
   <h2 data-t="cabo.rule01">카보 규칙</h2>
   <p data-t="cabo.rule02">숫자의 합이 가장 낮은 사람이 이겨요. 네 장이 뒤집힌 채 놓이고, 처음에 그중 두 장만 볼 수 있어요.</p>
@@ -133,7 +129,7 @@
   <p data-t="cabo.rule21">카드는 52장이에요. 0과 13은 두 장씩, 1부터 12는 네 장씩 있어요. 더미가 떨어지면 버린 카드를 섞어 다시 써요.</p>
   <button type="button" class="main" data-close data-t="mini.close">닫기</button></dialog>
 <dialog id="shop"><h2 data-t="shop.title">상점</h2><p class="have"><span data-t="home.have">보유</span> <b data-money></b></p>
-  <h3 data-t="shop.draw">패 고르기</h3><p id="draw-help"></p>
+  <h3 data-t="shop.draw">냥 획득하기</h3><p id="draw-help"></p>
   <div id="picks"></div><p id="draw-out" role="status"></p><button type="button" id="draw-again" class="main" data-t="shop.again" hidden>다시 고르기</button>
   <h3 data-t="shop.gift">기프티콘 교환소</h3><p class="soon" data-t="shop.soon">준비 중이에요. 아직 등록된 기프티콘이 없어요.</p>
   <button type="button" class="second wide" data-close data-t="shop.close">닫기</button></dialog>

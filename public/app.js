@@ -1,6 +1,5 @@
 import { CARDS, GUKJIN, alarms, made, bakOf, score } from './shared/engine.js';
 import { Room } from './shared/room.js';
-import { CaboRoom } from './shared/cabo-room.js';
 import { createCabo } from './cabo.js';
 import { cardFace, backSVG, cardName } from './cards.js';
 import { t, term, get, setTheme, collectText, applyTheme } from './theme.js';
@@ -776,8 +775,6 @@ function accountTools() {
 function joinRoom(code, watch = false) {
   online({ t: 'join', code, watch, ...card(), token: watch ? null : saved.get(`t:${code}`) });
 }
-$('cabo-create').onclick = () => { $('mini').close(); as(() => online({ t: 'create', game: 'cabo', ...card() })); };
-document.querySelectorAll('[data-cabo]').forEach((b) => { b.onclick = () => { $('mini').close(); solo(Number(b.dataset.cabo), true, CaboRoom); }; });
 $('create').onclick = () => as(() => online({ t: 'create', ...card() }));
 function enter(watch) {
   if (!HAS_SERVER) return;
@@ -853,7 +850,6 @@ function preview(what) {
     nameBots();
     showLobby();
   } else if (what === 'table') solo(3, false);
-  else if (what === 'cabo') solo(3, false, CaboRoom);
   else if (what === 'result') {
     solo(2, false);
     const e = epoch;

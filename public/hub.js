@@ -1,4 +1,4 @@
-// 상점(패 고르기·기프티콘), 랭킹, 친구, 계정. 냥은 서버가 관리하고 연습판에서는 브라우저가 관리한다.
+// 상점(냥 획득하기·기프티콘), 랭킹, 친구, 계정. 냥은 서버가 관리하고 연습판에서는 브라우저가 관리한다.
 import { t } from './theme.js';
 import { Accounts, KEY, newKey, DRAW_BELOW } from './shared/accounts.js';
 import { avatarImg } from './profile.js';
