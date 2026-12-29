@@ -54,7 +54,7 @@ export const BOT_ART = {
     const { dot, box, oval, bar, outline } = d, hair = '#3b2526', dark = '#291819', light = '#69474a';
     oval(15.5, 13, 12, 11.6, hair); bar(4, 13, 9, 22, hair); bar(3, 21, 9, 31, hair); box(8, 12, 23, 26, dark);
     oval(15.5, 33, 11, 6.5, '#fffdf8'); box(12, 27, 19, 27, '#f6cdb9');
-    face(d, { skin: '#fee3d6', shade: '#efbda8', iris: '#9a8068', brow: '#3b2526', blush: '#ffa6b5', lip: '#ec7587' });
+    face(d, { skin: '#fee3d6', shade: '#efbda8', iris: '#9a8068', brow: '#3b2526', blush: '#ffa6b5', lip: '#ec7587', near: 1 });
     oval(15.5, 7, 9, 4, hair); box(8, 8, 23, 11, hair); bar(7, 9, 7, 15, hair);
     bar(4, 13, 6, 31, hair); bar(7, 21, 7, 31, hair); bar(8, 27, 8, 31, hair); outline();
     bar(10, 7, 10, 11, light); bar(13, 6, 13, 11, light); bar(5, 16, 5, 20, light); bar(4, 22, 4, 28, light);
