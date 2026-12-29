@@ -1,4 +1,4 @@
-// 상점(패 고르기·기프티콘), 랭킹, 친구, 계정. 머니는 서버가 관리하고 연습판에서는 브라우저가 관리한다.
+// 상점(패 고르기·기프티콘), 랭킹, 친구, 계정. 냥은 서버가 관리하고 연습판에서는 브라우저가 관리한다.
 import { t } from './theme.js';
 import { Accounts, KEY, newKey, DRAW_BELOW } from './shared/accounts.js';
 import { avatarImg } from './profile.js';
@@ -53,16 +53,23 @@ async function ask(m, again) {
 
 function paint() {
   document.querySelectorAll('[data-money]').forEach((e) => { e.textContent = info ? nyang(info.money) : ''; });
+  document.querySelectorAll('.coin').forEach((e) => {
+    e.hidden = !info;
+    e.lastElementChild.textContent = info ? t('game.have', { n: nyang(info.money) }) : '';
+  });
   $('asks-n').textContent = info?.asks.length || '';
   if ($('shop').open) paintShop();
   if ($('friends').open) paintFriends();
 }
 export async function refresh() {
   const r = await call({ op: 'me' });
-  if (r.error === 'login') hooks.signedOut(false);
+  if (r.error === 'login') { info = null; paint(); hooks.signedOut(false); }
   if (!r.error) got(r);
 }
 function got(r) { info = r; hooks.synced(r, !bank); paint(); }
+
+/** 판이 끝나 바뀐 내 냥을 바로 보여준다 */
+export function setMoney(n) { if (info && !bank) { info.money = n; paint(); } }
 
 /** 이 기기에서 고친 프로필을 계정에 적는다 */
 export async function push(card) {

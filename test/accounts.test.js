@@ -9,7 +9,7 @@ import { Room } from '../public/shared/room.js';
 import { Game, GUKJIN, botAction, score } from '../public/shared/engine.js';
 import { openStore } from '../store.js';
 
-test('새 계정은 1만 머니, 같은 열쇠는 같은 계정', () => {
+test('새 계정은 1만 냥, 같은 열쇠는 같은 계정', () => {
   const b = new Accounts();
   const k = newKey();
   assert.match(k, KEY);
@@ -19,7 +19,7 @@ test('새 계정은 1만 머니, 같은 열쇠는 같은 계정', () => {
   assert.equal(b.open('짧음'), null);
 });
 
-test('패 고르기: 정한 확률대로, 1만 머니보다 적을 때만', () => {
+test('패 고르기: 정한 확률대로, 1만 냥보다 적을 때만', () => {
   assert.equal(ODDS.reduce((s, o) => s + o.pct, 0), 100);
   assert.deepEqual([0, 0.2999, 0.3, 0.7499, 0.75, 0.9499, 0.95, 0.9999].map((x) => pickPrize(ODDS, () => x)), [0, 0, 1000, 1000, 10000, 10000, 100000, 100000]);
   const hits = {};
@@ -47,7 +47,7 @@ test('친구: 요청, 수락, 끊기', () => {
   assert.deepEqual([x.friends, y.friends], [[], []]);
 });
 
-test('랭킹은 보유 머니 순서', () => {
+test('랭킹은 보유 냥 순서', () => {
   const b = new Accounts();
   const [x, y, z] = [1, 2, 3].map((i) => { const a = b.register(newKey(), { name: `사람${i}` }, 'pw'); a.money = i * 100; return a; });
   b.open(newKey()).money = 99999; // 가입하지 않은 계정은 오르지 않는다
@@ -58,7 +58,7 @@ test('랭킹은 보유 머니 순서', () => {
   assert.ok(!JSON.stringify(r).includes(x.keys[0]));
 });
 
-test('정산: 가진 만큼만 내고 머니의 합은 그대로', () => {
+test('정산: 가진 만큼만 내고 냥의 합은 그대로', () => {
   const paid = [];
   const r = new Room('ABCD', { seon: false, onPaid: (l) => paid.push(...l) });
   const [a, b] = [{ money: 1500 }, { money: 10000 }];
@@ -68,10 +68,10 @@ test('정산: 가진 만큼만 내고 머니의 합은 그대로', () => {
   assert.deepEqual([a.money, b.money, res.money, res.short], [0, 11500, [-1500, 1500], true]);
   assert.equal(paid.length, 2);
   r.handle(r.host, { t: 'start' });
-  assert.equal(r.game, null); // 머니가 모자라면 시작하지 않는다
+  assert.equal(r.game, null); // 냥이 모자라면 시작하지 않는다
   // 패를 받자마자 총통으로 끝나면 '도중'이 없으니 다시 나눈다
   do { a.money = 1000; b.money = 11500; r.handle(r.host, { t: 'start' }); assert.ok(r.game); } while (!r.playing);
-  // 도중에 나가도 정산은 나간 사람 몫, 다음 판부터는 봇의 머니
+  // 도중에 나가도 정산은 나간 사람 몫, 다음 판부터는 봇의 냥
   const seat = r.players.findIndex((p) => p.acct === a);
   r.leave(r.players[seat].token);
   assert.ok(r.players[seat].bot);

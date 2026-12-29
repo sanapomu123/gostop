@@ -1,4 +1,4 @@
-// 계정: 고유번호, 보유 머니, 전적, 친구, 패 고르기, 랭킹. 서버가 들고 있고, 연습판에서는 브라우저가 들고 있다.
+// 계정: 고유번호, 보유 냥, 전적, 친구, 패 고르기, 랭킹. 서버가 들고 있고, 연습판에서는 브라우저가 들고 있다.
 import { cryptoRandom } from './engine.js';
 import { cleanText, cleanStats, AVATAR } from './profile.js';
 
@@ -57,7 +57,7 @@ export class Accounts {
     return n ? [...this.byCode.values()].find((a) => a.pw && same(a.name) === n) : undefined;
   }
 
-  /** 처음 쓰는 이름으로 가입한다. pw 는 이미 암호화한 비밀번호. 이 기기에 가입 전 계정이 있으면 그 머니과 친구를 이어 쓴다. */
+  /** 처음 쓰는 이름으로 가입한다. pw 는 이미 암호화한 비밀번호. 이 기기에 가입 전 계정이 있으면 그 냥과 친구를 이어 쓴다. */
   register(key, m, pw) {
     if (this.named(m.name)) return null;
     if (this.find(key)?.pw) this.logout(key);
@@ -88,7 +88,7 @@ export class Accounts {
   absorb(a, old, m) {
     const [x, y] = [cleanStats(a.stats), cleanStats(old.stats ?? m.stats)];
     a.stats = { g: x.g + y.g, w: x.w + y.w, d: x.d + y.d, net: x.net + y.net, run: x.run, best: Math.max(x.best, y.best), maxrun: Math.max(x.maxrun, y.maxrun) };
-    a.money = Math.max(a.money, old.money); // 더하면 새 계정을 만들 때마다 머니가 늘어난다
+    a.money = Math.max(a.money, old.money); // 더하면 새 계정을 만들 때마다 냥이 늘어난다
     for (const o of this.byCode.values()) {
       if (o === a || o === old) continue;
       let touched = false;
@@ -162,7 +162,7 @@ export class Accounts {
 
   rank(a) {
     const all = [...this.byCode.values()].filter((x) => x.no).sort((x, y) => y.money - x.money);
-    // 머니가 같으면 순위도 같다
+    // 냥이 같으면 순위도 같다
     const place = (x) => all.findIndex((y) => y.money === x.money) + 1;
     return { count: all.length, top: all.slice(0, 100).map((x) => ({ ...this.face(x), code: undefined, place: place(x), me: x === a })), mine: a.no ? place(a) : 0 };
   }

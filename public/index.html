@@ -12,6 +12,7 @@
 </head>
 <body>
 <div id="bg"></div>
+<span class="coin home-coin" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#f2b92f" stroke="#8a5d0a" stroke-width="1.5"/><rect x="7" y="7" width="6" height="6" fill="#8a5d0a"/></svg><b></b></span>
 <div id="app">
 <main id="home" class="screen">
   <div class="fan" id="fan" aria-hidden="true"></div>
@@ -25,7 +26,7 @@
       <label for="login-pw" class="needs-server" data-t="login.pw">비밀번호</label>
       <div class="row needs-server"><input id="login-pw" type="password" maxlength="50" autocomplete="current-password" data-t-ph="login.hint" placeholder="4자 이상"><button type="button" class="second" id="login" data-t="login.go">로그인</button></div></div>
     </div>
-    <div class="hub"><span><span data-t="home.have">보유</span> <b data-money></b></span><button type="button" class="plain" data-hub="shop" data-t="home.shop">상점</button><button type="button" class="plain needs-server" data-hub="rank" data-t="home.rank">랭킹</button><button type="button" class="plain needs-server" data-hub="friends"><span data-t="home.friends">친구</span><i id="asks-n"></i></button></div>
+    <div class="hub"><button type="button" class="plain" data-hub="shop" data-t="home.shop">상점</button><button type="button" class="plain needs-server" data-hub="rank" data-t="home.rank">랭킹</button><button type="button" class="plain needs-server" data-hub="friends"><span data-t="home.friends">친구</span><i id="asks-n"></i></button></div>
     <div class="online">
       <div class="row" id="join-row">
         <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" data-t-ph="home.code" placeholder="방 코드" aria-label="방 코드 네 글자">
@@ -55,7 +56,7 @@
     <input id="link" readonly aria-label="초대 링크">
     <ul id="seats"></ul>
     <div class="row host-only"><button type="button" class="plain" id="add-bot" data-t="lobby.addbot">봇 추가</button><button type="button" class="plain" id="remove-bot" data-t="lobby.removebot">봇 빼기</button></div>
-    <label class="unit" id="unit-row" for="unit"><span data-t="lobby.unit">점당</span> <select id="unit"><option value="10">10 머니</option><option value="100">100 머니</option><option value="500">500 머니</option><option value="1000">1,000 머니</option></select></label>
+    <label class="unit" id="unit-row" for="unit"><span data-t="lobby.unit">점당</span> <select id="unit"><option value="10">10냥</option><option value="100">100냥</option><option value="500">500냥</option><option value="1000">1,000냥</option></select></label>
     <p id="watchers" hidden></p>
     <button type="button" id="start" class="main"></button>
     <button type="button" id="sit" class="second" data-t="lobby.sit" hidden>자리에 앉기</button>
@@ -64,6 +65,7 @@
 </main>
 
 <main id="table" hidden>
+  <span class="coin row-coin" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#f2b92f" stroke="#8a5d0a" stroke-width="1.5"/><rect x="7" y="7" width="6" height="6" fill="#8a5d0a"/></svg><b></b></span>
   <header id="menu">
     <span id="status" role="status" aria-live="polite"></span>
     <span class="tools">
@@ -74,6 +76,7 @@
       <button type="button" data-edit data-t="game.edit">꾸미기</button>
       <button type="button" data-open="quit" data-t="game.quit">나가기</button>
     </span>
+    <span class="coin menu-coin" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#f2b92f" stroke="#8a5d0a" stroke-width="1.5"/><rect x="7" y="7" width="6" height="6" fill="#8a5d0a"/></svg><b></b></span>
   </header>
   <section id="opps"></section>
   <section id="middle" aria-label="바닥">
@@ -102,7 +105,7 @@
 <dialog id="pass"><h2 data-t="pass.title">우리끼리만 쳐요</h2><p data-t="pass.help">초대한 친구에게 받은 입장 비밀번호를 적어 주세요. 한 번만 적으면 기억해요.</p><form id="pass-form"><label for="pass-pw" data-t="pass.pw">입장 비밀번호</label><input id="pass-pw" type="password" autocomplete="off" required><div class="row"><button type="button" class="plain" data-close data-t="pass.cancel">취소</button><button class="second" data-t="pass.ok">입장</button></div></form></dialog>
 <dialog id="admin"><h2 data-t="admin.title">관리자 로그인</h2><form id="admin-form"><label for="admin-pw" data-t="admin.pw">비밀번호</label><input id="admin-pw" type="password" autocomplete="current-password"><div class="row"><button type="button" class="plain" data-close data-t="admin.cancel">취소</button><button class="second" data-t="admin.ok">로그인</button></div></form></dialog>
 <dialog id="mini"><h2 data-t="mini.title">미니게임</h2>
-  <h3 data-t="mini.cabo">카보</h3><p data-t="mini.cabo.help">뒤집힌 내 카드를 기억하고 바꿔서 숫자의 합을 가장 낮게 만드는 게임이에요. 2~4명이 하고, 머니는 걸지 않아요.</p>
+  <h3 data-t="mini.cabo">카보</h3><p data-t="mini.cabo.help">뒤집힌 내 카드를 기억하고 바꿔서 숫자의 합을 가장 낮게 만드는 게임이에요. 2~4명이 하고, 냥은 걸지 않아요.</p>
   <button type="button" class="main needs-server" id="cabo-create" data-t="mini.create">친구와 할 방 만들기</button>
   <p class="mini-solo" data-t="mini.solo">혼자 연습하기</p>
   <div class="row"><button type="button" class="plain" data-cabo="2" data-t="mini.solo2">2인</button><button type="button" class="plain" data-cabo="3" data-t="mini.solo3">3인</button><button type="button" class="plain" data-cabo="4" data-t="mini.solo4">4인</button></div>
@@ -174,8 +177,8 @@
     <tr><td data-t="rules.33">나가리</td><td data-t="rules.34">승자가 없으면 다음 판 ×2</td></tr>
   </tbody></table>
   <p data-t="rules.35">같은 달 네 장(총통)이나 세 번 뻑은 즉시 승리: 맞고 10점, 3인 5점.</p>
-  <h3 data-t="rules.37">머니</h3>
-  <p data-t="rules.38">처음에 1만 머니를 가지고 시작해요. 점당 금액의 10배는 있어야 판을 시작할 수 있고, 질 때는 가진 만큼만 내요. 1만 머니보다 적어지면 상점에서 패 고르기로 머니를 얻을 수 있어요.</p>
+  <h3 data-t="rules.37">냥</h3>
+  <p data-t="rules.38">처음에 1만 냥을 가지고 시작해요. 점당 금액의 10배는 있어야 판을 시작할 수 있고, 질 때는 가진 만큼만 내요. 1만 냥보다 적어지면 상점에서 패 고르기로 냥을 얻을 수 있어요.</p>
   <p data-t="rules.39">‘굳은자’는 남이 가져갈 수 없는 내 패예요.</p>
   <button type="button" class="main" data-close data-t="rules.36">닫기</button>
 </dialog>

@@ -44,7 +44,7 @@ test('방: 첫 판만 선을 정하고, 고른 사람이 먼저 친다', () => {
   }
 });
 
-test('방: 선을 정하다 나가면 머니를 잃지 않고 대기실로', () => {
+test('방: 선을 정하다 나가면 냥을 잃지 않고 대기실로', () => {
   const r = new Room('ABCD');
   const accts = [{ money: 5000 }, { money: 5000 }];
   const ps = accts.map((x, i) => r.join({ name: `${i}` }, () => {}, x).player);

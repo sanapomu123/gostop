@@ -110,7 +110,7 @@ test('카보: 점수', () => {
   assert.deepEqual(end([[1, 1, 1, 1], [5, 5, 5, 5]], 0, { totals: [30, 81] }).result.champs, [0]);
 });
 
-test('카보 방: 네 명까지, 머니는 그대로, 점수는 판마다 쌓인다', () => {
+test('카보 방: 네 명까지, 냥은 그대로, 점수는 판마다 쌓인다', () => {
   const r = new CaboRoom('ABCD', { botMs: 1e6 });
   const accts = [{ money: 0 }, { money: 777 }];
   accts.forEach((a, i) => r.join({ name: `사람${i}` }, () => {}, a));

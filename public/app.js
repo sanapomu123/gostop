@@ -8,7 +8,7 @@ import { openEditor } from './editor.js';
 import { me, loadProfile, save, card, avatarImg, showCard, openProfile, synced } from './profile.js';
 import { BOT_AVATARS } from './avatars.js';
 import { START_MONEY, DRAW_BELOW } from './shared/accounts.js';
-import { loadHub, openHub, myKey, bankAccount, keepBank, resetStats, push, login, logout as signOff, setPassword, refresh as refreshHub } from './hub.js';
+import { loadHub, openHub, myKey, bankAccount, keepBank, resetStats, push, setMoney, login, logout as signOff, setPassword, refresh as refreshHub } from './hub.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -93,7 +93,7 @@ $('pass-form').onsubmit = (e) => {
   waiting();
 };
 
-/** 혼자 연습. 꾸미기 미리보기(count 가 아닐 때)는 머니를 쓰지 않는다. */
+/** 혼자 연습. 꾸미기 미리보기(count 가 아닐 때)는 냥을 쓰지 않는다. */
 function solo(n, count = true, Kind = Room) {
   const r = new Kind('', { local: true, onPaid: keepBank, seon: count });
   const acct = count && bankAccount() ? bankAccount() : { money: START_MONEY, play: true };
@@ -433,6 +433,7 @@ function ask(key, content, cancel) {
   const d = $('ask');
   d.replaceChildren(...content);
   d.classList.toggle('mini', !/^(over|seon)/.test(key));
+  d.classList.toggle('end', key.startsWith('over'));
   d.oncancel = (e) => { if (cancel) askKey = ''; else e.preventDefault(); };
   // 잘못 누른 패는 창 바깥을 누르면 무를 수 있다
   d.onclick = (e) => {
@@ -550,6 +551,7 @@ function prompt(s) {
         button('second', t('ask.stop'), () => { closeAll(); act({ type: 'stop' }); })));
     ask(`gostop${s.go[s.you]}`, [box]);
   } else if (s.phase === 'over') {
+    if (!room.local && s.you >= 0) setMoney(room.players[s.you].total);
     showResult(s);
   } else if (askKey && s.phase !== 'anim' && !(askKey.startsWith('opt') && s.phase === 'play' && s.turn === s.you)) {
     closeAll();
@@ -567,20 +569,29 @@ function overButtons(out, again = 'result.again') {
 function showResult(s) {
   const r = s.result;
   const name = (i) => room.players[i]?.name ?? '';
-  const table = el('table');
-  const add = (a, b) => { const tr = table.insertRow(); tr.append(el('td', '', a), el('td', 'num', b)); };
+  const bill = el('table', 'bill'), pots = el('div', 'pots');
+  const add = (a, b, c = '') => { const tr = bill.insertRow(); tr.className = c; tr.append(el('td', '', a), el('td', 'num', b)); };
+  const sign = (n) => (n > 0 ? ' plus' : n < 0 ? ' minus' : '');
   const out = [];
   if (r.winner < 0) {
     out.push(el('h2', '', t('result.draw')), el('p', '', t('result.draw.help')));
   } else {
     out.push(el('h2', '', r.winner === s.you ? t('result.win') : t('result.lose', { name: name(r.winner) })));
-    out.push(el('p', 'big', won(r.money[Math.max(0, s.you < 0 ? r.winner : s.you)])));
+    const mine = r.money[s.you < 0 ? r.winner : s.you];
+    out.push(el('p', `big${sign(mine)}`, won(mine)));
     r.parts.forEach(([n, p]) => add(term(n), t('game.points', { n: p })));
-    r.mults.forEach(([n, k]) => add(n.includes('·') ? t(`term.${n}`) : term(n), `×${k}`));
-    r.losers.forEach((l) => l.baks.forEach((b) => add(`${name(l.seat)} ${term(b)}`, b === '독박' ? t('result.all') : '×2')));
+    r.mults.forEach(([n, k]) => add(n.includes('·') ? t(`term.${n}`) : term(n), `×${k}`, 'mult'));
+    r.losers.forEach((l) => l.baks.forEach((b) => add(`${name(l.seat)} ${term(b)}`, b === '독박' ? t('result.all') : '×2', 'mult')));
   }
-  room.players.forEach((p, i) => add(p.name, r.winner < 0 ? have(p.total) : t('result.total', { money: won(r.money[i]), total: have(p.total) })));
-  out.push(table);
+  if (bill.rows.length) out.push(bill);
+  room.players.forEach((p, i) => {
+    const row = el('div', `pot${i === r.winner ? ' won' : ''}`), sums = el('span', 'sums');
+    if (r.winner >= 0) sums.append(el('b', sign(r.money[i]).trim(), won(r.money[i])));
+    sums.append(el('small', '', t('game.have', { n: have(p.total) })));
+    row.append(face(i), el('span', 'nm', p.name), sums);
+    pots.append(row);
+  });
+  out.push(pots);
   if (r.short) out.push(el('p', '', t('result.short')));
   const low = !watching() && room.players[room.you].total < DRAW_BELOW;
   if (HAS_SERVER && room.local) out.push(el('p', '', t('result.practice')));
@@ -916,7 +927,7 @@ document.querySelectorAll('[data-edit]').forEach((b) => {
 
 // ---------- 시작 ----------
 document.querySelectorAll('.card.back').forEach((c) => { c.innerHTML = backSVG; });
-$('fan').innerHTML = [0, 8, 28, 40, 44].map((id, i) => `<div class="card" style="--i:${i}">${cardFace(id)}</div>`).join('');
+$('fan').innerHTML = '<img src="home.webp" width="900" height="640" alt="">';
 collectText();
 paintAdmin();
 const theme = draft() ?? await siteTheme();

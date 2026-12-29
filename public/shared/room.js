@@ -6,7 +6,7 @@ import { START_MONEY } from './accounts.js';
 
 const BOT_NAMES = ['봇 순이', '봇 돌이', '봇 영감'];
 const MAX_WATCHERS = 20;
-// 봇과 혼자 연습하는 사람의 머니. 모자라면 판을 시작할 때 다시 채운다.
+// 봇과 혼자 연습하는 사람의 냥. 모자라면 판을 시작할 때 다시 채운다.
 const playMoney = () => ({ money: START_MONEY, play: true });
 const FRAME_MS = 520; // 화면이 한 장면을 보여주는 시간
 
@@ -16,7 +16,7 @@ const newToken = () => [...globalThis.crypto.getRandomValues(new Uint8Array(16))
 export class Room {
   constructor(code, { turnMs = 60000, awayMs = 12000, botMs = 700, frameMs = FRAME_MS, local = false, seon = true, onPaid = () => {} } = {}) {
     Object.assign(this, { code, turnMs, awayMs, botMs, frameMs, local, seon, onPaid });
-    this.players = []; // { name, token, bot, send, acct } (acct.money = 보유 머니)
+    this.players = []; // { name, token, bot, send, acct } (acct.money = 보유 냥)
     this.watchers = []; // { name, token, send }
     this.host = null; // token
     this.unit = 100;
@@ -46,7 +46,7 @@ export class Room {
   get online() { return this.humans.filter((p) => p.send); }
   find(token) { return this.players.find((p) => !p.bot && p.token === token); }
 
-  get need() { return this.unit * 10; } // 판을 시작하는 데 있어야 하는 머니
+  get need() { return this.unit * 10; } // 판을 시작하는 데 있어야 하는 냥
 
   watch(msg, send) {
     if (this.watchers.length >= MAX_WATCHERS) return { error: 'manywatch' };
@@ -213,7 +213,7 @@ export class Room {
     this.sync(frames);
   }
 
-  /** 가진 만큼만 낸다. 이긴 사람은 실제로 걷힌 머니를 받는다. */
+  /** 가진 만큼만 낸다. 이긴 사람은 실제로 걷힌 냥을 받는다. */
   pay(r) {
     r.money = r.pay.map((v, i) => (v < 0 ? -Math.min(-v * this.unit, this.players[i].acct.money) : 0));
     if (r.winner >= 0) r.money[r.winner] = -r.money.reduce((a, b) => a + b, 0);

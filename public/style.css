@@ -31,8 +31,7 @@ dialog .link{color:var(--ink)}
 .screen{min-height:100%;max-width:var(--homew);margin:auto;padding:24px 16px;display:flex;flex-direction:column;justify-content:var(--homey);gap:14px}
 .screen>.link{align-self:center}
 .lead{text-align:center;text-wrap:balance}.lead:empty{display:none}
-.fan{margin-bottom:clamp(20px,4cqh,36px);height:clamp(150px,27cqh,220px);position:relative}
-.fan .card{position:absolute;left:50%;bottom:0;width:clamp(78px,13.5cqh,112px);margin-left:calc(clamp(78px,13.5cqh,112px)/-2);transform-origin:50% 150%;transform:rotate(calc((var(--i) - 2)*15deg));box-shadow:-3px 3px 0 #0004}
+.fan img{display:block;margin:auto;width:clamp(160px,27cqh,225px);max-width:100%;height:auto}
 .sheet{background:var(--sheet);color:var(--ink);border-radius:calc(var(--radius)*1.75);padding:18px;display:grid;gap:12px;box-shadow:0 6px 0 color-mix(in srgb,var(--wool),#000 24%)}
 .online{display:grid;gap:10px}
 .online label{font-weight:600;margin-bottom:-6px}
@@ -184,6 +183,12 @@ td.num{text-align:right;white-space:nowrap;font-weight:700}
 #quick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .big{font-family:var(--title),sans-serif;font-size:calc(var(--fs)*2.5);line-height:1.1;margin:0}
 #ask table{margin:10px 0 14px}
+/* 판 결과: 승패·금액·버튼은 가운데, 점수 내역과 사람별 금액은 따로 */
+#ask.end{text-align:center;padding:26px 22px 14px}#ask.end>h2{font-size:calc(var(--fs)*1.5);margin:0 0 6px}#ask.end>p{margin:8px 0}#ask.end>.big{margin:0 0 20px;font-size:calc(var(--fs)*2.625)}#ask.end>.link{display:block;margin:4px auto 0}#ask.end>.main{width:100%;margin-top:4px}
+.plus{color:var(--red)}.minus{color:#2c5a9e}
+#ask .bill{margin:0 0 16px;font-size:calc(var(--fs)*1)}.bill td{padding:8px 4px;border-bottom-color:color-mix(in srgb,var(--line),transparent 45%)}.bill td:first-child{text-align:left;font-weight:400;white-space:normal;overflow-wrap:anywhere}.bill tr:last-child td{border:0}.bill .mult .num{color:var(--red)}
+.pots{display:grid;gap:6px;margin:0 0 16px}.pot{display:flex;align-items:center;gap:10px;padding:8px 12px 8px 8px;border-radius:var(--radius);background:color-mix(in srgb,var(--line),transparent 72%)}.pot.won{background:color-mix(in srgb,var(--yellow),transparent 62%)}
+.pot .face-btn{padding:0;min-width:0;min-height:0;width:36px;height:36px;flex:none}.pot img{width:36px;height:36px;flex:none;border-radius:8px}.pot .nm{flex:1;min-width:0;text-align:left;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pot .sums{flex:none;text-align:right;line-height:1.25}.pot b{display:block;font-size:calc(var(--fs)*1.125)}.pot small{font-size:calc(var(--fs)*.8125);opacity:.75}
 #toast{position:fixed;z-index:99;left:50%;top:14px;transform:translateX(-50%);background:var(--dark);color:var(--ondark);padding:10px 18px;border-radius:var(--radius);width:max-content;max-width:calc(100vw - 32px)}
 #toast:empty{display:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -207,7 +212,14 @@ td.num{text-align:right;white-space:nowrap;font-weight:700}
 .watching #chat-btn,.watching #start{display:none}
 
 /* 상점 · 랭킹 · 친구 */
-.hub{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.hub>span{flex:1;white-space:nowrap}.hub button{padding:6px 12px}
+.hub{display:flex;gap:8px}.hub>button{flex:1}
+/* 보유 냥: 첫 화면과 게임 화면 오른쪽 위에 고정 */
+.coin{display:flex;align-items:center;gap:7px;flex:none;width:max-content;height:34px;padding:0 13px 0 6px;border:2px solid var(--yellow);border-radius:99px;background:var(--dark);color:var(--ondark);font-size:calc(var(--fs)*.9375);line-height:1;white-space:nowrap}.coin[hidden]{display:none}
+.coin svg{width:20px;height:20px;flex:none}
+.home-coin{position:fixed;top:10px;right:12px;z-index:5}body:not(:has(#home:not([hidden]))) .home-coin{display:none}body:has(.home-coin:not([hidden])) #home{padding-top:54px}
+.row-coin{order:-9;margin-left:auto}.menu-coin{display:none}
+@container app (max-width:640px){.row-coin{height:28px;padding-inline:4px 11px;font-size:calc(var(--fs)*.875)}#menu{min-height:38px}}
+@container app (min-width:641px){#table>.row-coin{display:none}.menu-coin:not([hidden]){display:flex}}.hub button{padding:6px 12px}
 #asks-n{font-style:normal;background:var(--red);color:var(--onred);border-radius:99px;padding:0 7px;margin-left:4px;font-size:calc(var(--fs)*.8125)}#asks-n:empty{display:none}
 .wide{width:100%;margin-top:12px}
 #picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;max-width:300px;margin:12px auto}
