@@ -3,6 +3,7 @@ import { CARDS, cryptoRandom, shuffle } from './engine.js';
 import { cleanText, cleanStats, AVATAR } from './profile.js';
 
 export const START_MONEY = 10000;
+export const MAX_GIVE = 100_000_000; // 관리자가 한 번에 줄 수 있는 냥
 export const DRAW_BELOW = 10000; // 이보다 적을 때만 짝 맞추기를 시작할 수 있다
 export const MATCH = { pairs: 12, tries: 25, ms: 30000, pay: 1000, bonus: 8000 }; // 짝 맞추기: 쌍, 기회, 제한 시간, 한 쌍의 냥, 모두 맞히면 더 주는 냥
 export const KEY = /^[a-z2-9]{20}$/; // 브라우저마다 하나씩 간직하는 열쇠. 한 계정에 여러 기기의 열쇠가 붙는다
@@ -174,6 +175,21 @@ export class Accounts {
   }
 
   face(a) { return { no: a.no, code: a.code, name: a.name, avatar: a.avatar, money: a.money }; }
+
+  /** 이름이나 고유번호(앞에 No. 를 붙여도 된다)로 가입한 유저를 찾는다 */
+  lookup(text) {
+    const s = String(text ?? '').trim(), no = s.replace(/^no\.?\s*/i, '').toUpperCase();
+    const byNo = [...this.byCode.values()].find((a) => a.no && a.no === no);
+    return /^no\./i.test(s) ? byNo : (s && this.named(s)) || byNo;
+  }
+
+  /** 관리자가 냥을 준다. 줄 수 없는 수면 false */
+  give(a, n) {
+    if (!Number.isInteger(n) || n < 1 || n > MAX_GIVE) return false;
+    a.money += n;
+    this.save(a);
+    return true;
+  }
 
   me(a) {
     const friend = (x) => ({ ...this.face(x), money: undefined }); // 친구의 보유 냥은 보내지 않는다

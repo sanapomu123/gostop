@@ -167,6 +167,27 @@ async function manageGifts(req, res, id) {
   } catch (e) { console.error('기프티콘 관리 오류:', e.message); if (!res.headersSent) res.writeHead(500, { connection: 'close' }).end(); }
 }
 
+/** 관리자: 유저 찾기({ who })와 냥 주기({ no, money }) */
+async function give(req, res) {
+  const done = (code, o) => { res.writeHead(code, { 'content-type': TYPES['.json'], 'cache-control': 'no-store', connection: 'close' }).end(o && JSON.stringify(o)); };
+  const no = refuse(req);
+  if (no) return done(no);
+  let m = '';
+  try {
+    for await (const c of req) { m += c; if (m.length > 1000) return done(413); }
+    m = JSON.parse(m);
+  } catch { return done(400); }
+  const a = accounts.lookup(m?.no ? `No.${m.no}` : m?.who);
+  if (!a) return done(404);
+  if (m.no) {
+    if (!accounts.give(a, m.money)) return done(400);
+    await store.flush();
+    seatOf(a)?.sync();
+    console.log(`관리자가 No.${a.no} 에게 ${m.money}냥을 줌`);
+  }
+  done(200, { name: a.name, no: a.no, money: a.money });
+}
+
 async function saveTheme(req, res) {
   const done = (code) => { res.writeHead(code, { connection: 'close', ...KEEP }).end(); };
   const no = refuse(req);
@@ -195,6 +216,7 @@ const server = http.createServer(async (req, res) => {
   try { p = decodeURIComponent(req.url.split('?')[0]); } catch { res.writeHead(400).end(); return; }
   if (p === '/health') { res.writeHead(200, KEEP).end('ok'); return; }
   if (p === '/admin' && req.method === 'POST') { res.writeHead(refuse(req) || 204).end(); return; }
+  if (p === '/give' && req.method === 'POST') { await give(req, res); return; }
   if (p === '/api' && req.method === 'POST') { await api(req, res); return; }
   if (p === '/gifts' || (p.startsWith('/gifts/') && req.method === 'DELETE')) { await manageGifts(req, res, p.slice(7)); return; }
   if (p.startsWith('/gifts/')) { // 진열용 그림

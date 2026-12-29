@@ -940,6 +940,35 @@ $('admin-form').onsubmit = async (e) => {
   paintAdmin();
   if (!await loadDraft()) toast(t('admin.hello'));
 };
+// 관리자: 유저를 찾아 확인한 뒤에 냥을 준다
+let target = null; // 찾은 유저 { name, no, money }
+function paintGive() {
+  const n = Number($('give-money').value);
+  $('give-see').hidden = !target;
+  $('give-see').textContent = target ? t('give.see', { name: target.name, no: target.no, now: have(target.money), after: have(target.money + n) }) : '';
+  $('give-go').textContent = target ? t('give.go', { n: have(n) }) : t('give.find');
+}
+$('give-open').onclick = () => { target = null; $('give-form').reset(); paintGive(); openDialog($('give')); };
+for (const id of ['give-who', 'give-money']) $(id).oninput = () => { target = null; paintGive(); }; // 고치면 다시 찾는다
+$('give-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const n = Number($('give-money').value), giving = target, who = $('give-who').value;
+  $('give-go').disabled = true;
+  let status = 0, r = null;
+  try {
+    const res = await fetch('give', { method: 'POST', headers: { 'x-password': encodeURIComponent(adminPw ?? '') }, body: JSON.stringify(giving ? { no: giving.no, money: n } : { who }) });
+    status = res.status;
+    if (res.ok) r = await res.json();
+  } catch { status = 0; }
+  $('give-go').disabled = false;
+  if (r && !giving) target = $('give-who').value === who ? r : null; // 찾는 사이에 고쳤으면 다시 찾는다
+  else {
+    target = null;
+    if (r) { $('give-form').reset(); refreshHub(); }
+    toast(r ? t('give.done', { name: r.name, n: have(n) }) : t({ 403: 'admin.wrong', 404: 'give.nobody', 429: 'admin.many' }[status] ?? (giving ? 'give.fail' : 'msg.noserver')));
+  }
+  paintGive();
+};
 async function logout() {
   adminPw = null;
   tab.del('admin');

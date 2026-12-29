@@ -16,7 +16,7 @@
 <div id="app">
 <main id="home" class="screen">
   <button type="button" class="round more" aria-label="더 보기" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/></svg></button>
-  <div class="more-list" hidden><button type="button" data-open="rules"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9 9h6M9 13h6"/></svg><span data-t="home.rules">규칙 보기</span></button><button type="button" data-open="view"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></svg><span data-t="view.open">투명도</span></button><button type="button" data-edit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4L16 5l3 3L9 18z"/></svg><span data-t="home.edit">꾸미기</span></button></div>
+  <div class="more-list" hidden><button type="button" data-open="rules"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9 9h6M9 13h6"/></svg><span data-t="home.rules">규칙 보기</span></button><button type="button" data-open="view"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></svg><span data-t="view.open">투명도</span></button><button type="button" data-edit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4L16 5l3 3L9 18z"/></svg><span data-t="home.edit">꾸미기</span></button><button type="button" class="needs-server" data-admin id="give-open"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></svg><span data-t="give.open">냥 주기</span></button></div>
   <div class="fan" id="fan" aria-hidden="true"></div>
   <p class="lead" id="lead"></p>
   <form id="enter" class="sheet">
@@ -99,6 +99,11 @@
 <dialog id="ask"></dialog>
 <dialog id="view"><h2 data-t="view.title">화면 투명도</h2><p data-t="view.help">내 화면에만 적용되고, 다음에 들어와도 그대로예요.</p><label for="view-range"><span data-t="view.label">투명도</span> <output id="view-now" for="view-range"></output></label><input id="view-range" type="range" min="0" max="90" step="5"><div class="row"><button type="button" class="plain" id="view-reset" data-t="view.reset">원래대로</button><button type="button" class="second" data-close data-t="view.close">닫기</button></div></dialog>
 <dialog id="pass"><h2 data-t="pass.title">우리끼리만 쳐요</h2><p data-t="pass.help">초대한 친구에게 받은 입장 비밀번호를 적어 주세요. 한 번만 적으면 기억해요.</p><form id="pass-form"><label for="pass-pw" data-t="pass.pw">입장 비밀번호</label><input id="pass-pw" type="password" autocomplete="off" required><div class="row"><button type="button" class="plain" data-close data-t="pass.cancel">취소</button><button class="second" data-t="pass.ok">입장</button></div></form></dialog>
+<dialog id="give"><h2 data-t="give.title">유저에게 냥 주기</h2><form id="give-form">
+  <label for="give-who" data-t="give.who">유저 이름 또는 고유번호</label><input id="give-who" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" data-t-ph="give.who.hint" placeholder="예: 혜림 또는 K7M2Q" required>
+  <label for="give-money" data-t="give.money">줄 냥</label><input id="give-money" type="number" inputmode="numeric" min="1" max="100000000" step="1" required>
+  <p id="give-see" role="status" hidden></p>
+  <div class="row"><button type="button" class="plain" data-close data-t="give.close">닫기</button><button class="second" id="give-go"></button></div></form></dialog>
 <dialog id="admin"><h2 data-t="admin.title">관리자 로그인</h2><form id="admin-form"><label for="admin-pw" data-t="admin.pw">비밀번호</label><input id="admin-pw" type="password" autocomplete="current-password"><div class="row"><button type="button" class="plain" data-close data-t="admin.cancel">취소</button><button class="second" data-t="admin.ok">로그인</button></div></form></dialog>
 <dialog id="mini"><h2 data-t="mini.title">미니게임</h2><p class="soon" data-t="mini.soon">준비 중이에요</p>
   <button type="button" class="second wide" data-close data-t="mini.close">닫기</button></dialog>

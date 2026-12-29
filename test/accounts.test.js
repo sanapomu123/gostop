@@ -308,3 +308,19 @@ test('친구 방의 전적은 서버가 센다', () => {
   assert.equal(b.run(x, { op: 'reset' }).stats.g, 0);
   r.close();
 });
+
+test('관리자: 이름이나 고유번호로 찾아 냥을 준다', () => {
+  const saved = [], s = new Accounts([], { save: (a) => saved.push(a.code) });
+  const a = s.register('a'.repeat(20), { name: '혜림' }, 'x'), b = s.register('b'.repeat(20), { name: a.no }, 'x'); // 남의 번호를 이름으로 쓴 사람
+  assert.ok(a.no && b.no);
+  assert.equal(s.lookup(' 혜림 '), a);
+  assert.equal(s.lookup(`no.${a.no.toLowerCase()}`), a);
+  assert.equal(s.lookup(a.no), b);
+  assert.equal(s.lookup(b.no), b);
+  for (const x of ['', undefined, null, 'No.', '없는사람', {}]) assert.equal(s.lookup(x), undefined);
+  saved.length = 0;
+  for (const n of [0, -5, 1.5, NaN, Infinity, '100', null, 1e12]) assert.equal(s.give(a, n), false);
+  assert.deepEqual([a.money, saved.length], [10000, 0]);
+  assert.ok(s.give(a, 5000));
+  assert.deepEqual([a.money, saved], [15000, [a.code]]);
+});
