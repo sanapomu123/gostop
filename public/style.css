@@ -317,3 +317,7 @@ summary{cursor:pointer;padding:10px 0;font-weight:600}
 .picking #app,.picking #app *,.picking dialog *{cursor:crosshair!important}
 @media(max-width:760px){#editor{inset:auto 0 0 0;width:auto;height:48dvh}.editing #app{margin:0;height:52dvh}.editing dialog[open]{right:0;bottom:48dvh;max-width:calc(100vw - 24px);max-height:calc(52dvh - 16px)}.e-top{padding:8px 14px}}
 .sheet .coin,dialog .coin{background:var(--sub);color:var(--onsub)}
+#art-title{margin-top:6px}#art-kinds{display:flex;flex-wrap:wrap;gap:4px}#art-kinds button{flex:1 0 auto;min-height:36px;padding:4px 7px;border-radius:99px;background:var(--plain);color:var(--onplain);font-size:calc(var(--fs)*.8125);font-weight:600}#art-kinds [aria-pressed=true]{background:var(--sub);color:var(--onsub)}
+#arts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}#arts button{min-height:0;padding:0;aspect-ratio:1;overflow:hidden;border:3px solid var(--line);border-radius:12px}#arts [aria-pressed=true]{border-color:var(--red);box-shadow:0 0 0 2px var(--red)}#arts svg{display:block;width:100%;height:100%}
+/* 로그인 전: 아바타는 이름 줄 옆에, 비밀번호 줄은 전체 너비로 */
+.me:has(#me-new:not([hidden])){display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px}.me #me-new:not([hidden]){display:contents}.me:has(#me-new:not([hidden])) #me{grid-row:1/3;align-self:end}.me #me-new>.needs-server{grid-column:1/-1}.me #me-new>label.needs-server{margin-top:8px}

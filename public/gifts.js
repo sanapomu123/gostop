@@ -103,6 +103,33 @@ export function createGifts({ ask, again, nyang, money, toast, openDialog, passw
       return c.toDataURL('image/jpeg', quality).split(',')[1];
     } finally { URL.revokeObjectURL(url); }
   }
+  // 일러스트를 고르면 진열용 그림이 되고, 상품 이름이 비어 있으면 이름도 채운다. 사진을 직접 올리면 그 사진을 쓴다
+  let kind = '', art = null, named = '';
+  const mark = () => $('arts').childNodes.forEach((b) => b.setAttribute('aria-pressed', b.title === art?.name));
+  async function drawArts() {
+    const { GIFT_ART } = await import('./gift-art.js');
+    kind ||= Object.keys(GIFT_ART)[0];
+    $('art-kinds').replaceChildren(...Object.keys(GIFT_ART).map((k) => {
+      const b = btn(k, () => { kind = k; drawArts(); });
+      b.setAttribute('aria-pressed', k === kind);
+      return b;
+    }));
+    $('arts').replaceChildren(...GIFT_ART[kind].map((a) => {
+      const b = btn('', async () => {
+        art = a; mark();
+        const data = await shrink(new Blob([a.svg], { type: 'image/svg+xml' }), 480, 0.9).catch(() => null);
+        if (art !== a) return; // 그새 다른 그림을 골랐다
+        if (!data) { art = null; mark(); toast(t('msg.giftfail')); return; }
+        drop('pic', data);
+        if (!$('gift-name').value || $('gift-name').value === named) $('gift-name').value = named = a.name;
+      });
+      b.innerHTML = a.svg;
+      b.title = a.name;
+      b.setAttribute('aria-label', a.name);
+      return b;
+    }));
+    mark();
+  }
   function drop(key, data) {
     files[key] = data;
     $(`gift-${key}`).parentElement.querySelector('.see').replaceChildren(...(data ? [el('img', { src: `data:image/jpeg;base64,${data}`, alt: '' })] : ['＋']));
@@ -112,7 +139,7 @@ export function createGifts({ ask, again, nyang, money, toast, openDialog, passw
       const file = e.target.files[0];
       e.target.value = '';
       if (!file) return;
-      try { drop(key, await shrink(file, max, q)); } catch { toast(t('gift.badphoto')); }
+      try { const data = await shrink(file, max, q); if (key === 'pic') { art = null; mark(); } drop(key, data); } catch { toast(t('gift.badphoto')); }
     };
   }
   async function listed() {
@@ -123,7 +150,8 @@ export function createGifts({ ask, again, nyang, money, toast, openDialog, passw
       el('div', {}, el('b', { textContent: g.name }), el('small', { textContent: nyang(g.price) }), ...valid(g), el('small', { textContent: g.buyer === null ? t('gift.onsale') : t('gift.buyer', { name: g.buyer }) })),
       twice(t('gift.drop'), t('gift.drop.sure'), async () => { if (!(await manage('DELETE', g.id)).ok) toast(t('msg.giftfail')); listed(); open(); }, 'plain'))));
   }
-  $('gift-admin').onclick = () => { drop('pic', null); drop('photo', null); $('gift-form').reset(); $('gift-list').replaceChildren(); openDialog($('gift-new')); listed(); };
+  const clear = () => { art = null; named = ''; mark(); drop('pic', null); drop('photo', null); $('gift-form').reset(); };
+  $('gift-admin').onclick = () => { clear(); drawArts().catch(() => toast(t('msg.giftfail'))); $('gift-list').replaceChildren(); openDialog($('gift-new')); listed(); };
   $('gift-form').onsubmit = async (e) => {
     e.preventDefault();
     if (!files.photo) { toast(t('gift.needphoto')); return; }
@@ -131,7 +159,7 @@ export function createGifts({ ask, again, nyang, money, toast, openDialog, passw
     const r = await manage('POST', '', JSON.stringify({ name: $('gift-name').value, price: Number($('gift-price').value), until: $('gift-until').value, ...files }));
     $('gift-add').disabled = false;
     if (!r.ok) { toast(t(r.status === 403 ? 'admin.wrong' : 'msg.giftfail')); return; }
-    drop('pic', null); drop('photo', null); e.target.reset();
+    clear();
     toast(t('gift.added'));
     listed(); open();
   };
