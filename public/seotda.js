@@ -114,7 +114,7 @@ export function createSeotda(hooks) {
     $('sd-middle').append(box);
   }
 
-  /** 광땡이 공개되면 패를 잠깐 보여 준 뒤 빛살과 함께 크게 띄운다 */
+  /** 광땡이 공개되면 패를 잠깐 보여 준 뒤 빛과 함께 크게 띄운다 */
   function gwang(ev) {
     $('seotda').querySelector('.gwang')?.remove();
     const i = ev?.type === 'open' ? gwangSeat(s) : -1;
@@ -122,7 +122,7 @@ export function createSeotda(hooks) {
     const kind = rank(s.picks[i]).name, box = el('div', `gwang${kind === '38광땡' ? ' top' : ''}`), cards = el('div', 'cards');
     box.setAttribute('role', 'status');
     cards.append(...s.picks[i].map((id) => card(id)));
-    box.append(el('i', 'rays'), cards, el('p', 'won', `${kind}!`), el('p', 'who-is', name(i)));
+    box.append(el('i', 'glow'), cards, el('p', 'won', `${kind}!`), el('p', 'who-is', name(i)));
     $('seotda').append(box);
   }
 
