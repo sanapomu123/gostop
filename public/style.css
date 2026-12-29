@@ -3,6 +3,9 @@
 [hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:color-mix(in srgb,var(--wool) calc(var(--screen,1)*100%),#fff);color:var(--onwool);font:var(--fs)/1.5 var(--body),"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow:hidden;word-break:keep-all;overflow-wrap:break-word}
+/* iOS 26부터 사파리는 상태 표시줄 밑을 흐리게 만든다. 맨 위에 배경색이 있는 고정 띠(폭 90% 이상, 높이 10px 초과)가 있으면
+   그 색으로 칠하고 흐림을 끈다. background-clip:text 라서 실제로는 아무것도 그리지 않는다 */
+#edge{position:fixed;top:0;left:0;right:0;height:12px;z-index:2147483647;pointer-events:none;background-color:color-mix(in srgb,var(--wool) calc(var(--screen,1)*100%),#fff);-webkit-background-clip:text;background-clip:text}
 #app{container:app/size;height:100dvh;overflow:auto}
 #bg{position:fixed;inset:0;z-index:-1;background:var(--image) center/cover;opacity:calc(var(--imagea)*var(--screen,1))}
 [data-pattern=wool] #app{background:repeating-linear-gradient(0deg,#0000000d 0 2px,transparent 2px 5px),repeating-linear-gradient(90deg,#ffffff08 0 2px,transparent 2px 5px)}
