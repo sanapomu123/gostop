@@ -4,8 +4,7 @@ import { Seon } from './seon.js';
 import { cleanText as clean, cleanProfile, addGame } from './profile.js';
 import { START_MONEY } from './accounts.js';
 
-const BOT_NAMES = ['봇 순이', '봇 돌이', '봇 영감'];
-const BOT_ODDS = { '봇 순이': 34, '봇 돌이': 33, '봇 영감': 33 }; // 나올 비율(%)
+const BOT_NAMES = ['봇 순이', '봇 돌이', '봇 영감', '봇 카푹'];
 const MAX_WATCHERS = 20;
 // 봇과 혼자 연습하는 사람의 냥. 모자라면 판을 시작할 때 다시 채운다.
 const playMoney = () => ({ money: START_MONEY, play: true });
@@ -139,9 +138,8 @@ export class Room {
   }
 
   makeBot() {
-    const free = BOT_NAMES.filter((n) => !this.players.some((p) => p.name === n)); // 셋 가운데 아직 없는 봇을 비율대로
-    const lots = free.flatMap((n) => Array(BOT_ODDS[n]).fill(n));
-    const name = lots[Math.floor(Math.random() * lots.length)] ?? BOT_NAMES[0];
+    const free = BOT_NAMES.filter((n) => !this.players.some((p) => p.name === n)); // 넷 가운데 아직 없는 봇을 똑같은 확률로
+    const name = free[Math.floor(Math.random() * free.length)] ?? BOT_NAMES[0];
     return { name, token: null, bot: true, send: null, acct: playMoney() };
   }
 

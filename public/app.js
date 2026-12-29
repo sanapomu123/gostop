@@ -103,7 +103,7 @@ function solo(n, count = true, Kind = Room) {
   if (!room.round) goHome(t('msg.poor', { name: myName() || t('game.guest'), n: have(room.need) }));
 }
 
-const BOTS = { '봇 순이': 'game.bot1', '봇 돌이': 'game.bot2', '봇 영감': 'game.bot3' };
+const BOTS = { '봇 순이': 'game.bot1', '봇 돌이': 'game.bot2', '봇 영감': 'game.bot3', '봇 카푹': 'game.bot4' };
 function nameBots() { for (const p of room.players) if (p.bot) { p.id ??= p.name; p.name = t(BOTS[p.id]); p.avatar = BOT_AVATARS[p.id]; } }
 
 const isCabo = () => room?.game === 'cabo';

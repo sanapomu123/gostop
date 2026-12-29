@@ -71,4 +71,21 @@ export const BOT_ART = {
     bar(7, 10, 7, 14, hair); bar(4, 13, 6, 18, hair); bar(3, 18, 6, 31, hair); bar(7, 21, 7, 31, hair); bar(8, 25, 8, 31, hair); outline();
     box(15, 2, 16, 4, '#c79884'); bar(10, 4, 12, 4, light); bar(8, 5, 9, 6, light); bar(6, 8, 6, 14, light); bar(5, 15, 5, 18, light); bar(4, 19, 4, 23, light); bar(5, 24, 5, 28, light);
   }),
+  // 갈색 긴 머리에 앞머리, 한쪽 귀를 드러내고 금색 귀걸이, 하늘색 셔츠 깃과 황갈색 재킷
+  'bot:4': dots((d) => {
+    const { dot, box, oval, bar, outline } = d, hair = '#5a382c', dark = '#3a221c', light = '#8a5c49';
+    const jacket = '#a88558', rib = '#93713f', shirt = '#a9cbea', fold = '#7fa9d0';
+    oval(15.5, 13, 12, 11.6, hair); bar(4, 13, 9, 31, hair); box(8, 12, 23, 26, dark);
+    oval(15.5, 33, 14, 6.5, jacket); for (let x = 3; x < 30; x += 2) box(x, 29, x, 31, rib);
+    face(d, { skin: '#fbd9c5', shade: '#e6b098', iris: '#5d4037', brow: dark, blush: '#f39c8e', lip: '#dd5f68', near: 1 });
+    box(14, 28, 17, 28, shirt); box(13, 29, 18, 29, fold);
+    for (const [y, x0, x1] of [[25, 10, 12], [26, 9, 13], [27, 9, 14], [28, 9, 13], [29, 9, 11]]) bar(x0, y, x1, y, shirt); // 셔츠 깃
+    bar(12, 29, 12, 29, fold); bar(14, 28, 14, 28, fold);
+    oval(15.5, 7, 9, 4, hair); box(8, 8, 23, 10, hair); bar(7, 9, 7, 14, hair); bar(8, 11, 9, 11, hair);
+    for (const x of [11, 12, 14, 17, 19, 20]) dot(x, 11, hair); // 끝이 가벼운 앞머리
+    bar(4, 13, 6, 31, hair); box(24, 18, 25, 31, hair); box(23, 23, 24, 31, hair); outline();
+    box(6, 15, 7, 18, '#f5c6b0'); box(6, 16, 6, 17, '#dd9d86'); box(6, 19, 7, 19, '#f2c14a'); // 드러난 귀와 귀걸이
+    box(11, 30, 12, 31, LINE); box(19, 30, 20, 31, LINE); // 단추
+    bar(10, 6, 10, 9, light); bar(13, 5, 13, 9, light); box(4, 17, 4, 27, light); box(26, 16, 26, 28, light);
+  }),
 };

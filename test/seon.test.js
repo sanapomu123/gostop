@@ -118,7 +118,7 @@ test('방: 나가기 예약은 다른 사람에게도 보이고, 취소하거나
   r.close();
 });
 
-test('방: 세 봇이 골고루 나오고 한 방에 같은 봇은 없다', () => {
+test('방: 네 봇이 골고루 나오고 한 방에 같은 봇은 없다', () => {
   const all = new Set();
   for (let k = 0; k < 60; k++) {
     const r = new Room('ABCD', { botMs: 1e6 }), a = r.join({ name: '가' }, () => {}).player;
@@ -128,5 +128,5 @@ test('방: 세 봇이 골고루 나오고 한 방에 같은 봇은 없다', () =
     names.forEach((n) => all.add(n));
     r.close();
   }
-  assert.equal(all.size, 3);
+  assert.equal(all.size, 4);
 });

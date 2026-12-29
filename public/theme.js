@@ -78,7 +78,7 @@ export const TEXT = {
   'game.go': '{n}고', 'game.gopop': '🌈 {n}고! 🌈', 'game.ppeok': '{n}뻑', 'game.pass': '뒤집기만 ({n})',
   'game.myturn': '내 차례예요', 'game.turn': '{name} 차례', 'game.gostop': '고 할까요, 스톱 할까요?', 'game.choose': '가져올 패를 고르세요',
   'game.think': '{name}: 고민 중', 'game.over': '판이 끝났어요', 'game.mult': '이번 판 ×{n}',
-  'game.soundon': '소리 켬', 'game.soundoff': '소리 끔', 'game.guest': '나', 'game.bot1': '[봇] 짼해', 'game.bot2': '[봇] 징징', 'game.bot3': '[봇] 세린',
+  'game.soundon': '소리 켬', 'game.soundoff': '소리 끔', 'game.guest': '나', 'game.bot1': '[봇] 짼', 'game.bot2': '[봇] 징징', 'game.bot3': '[봇] 세린', 'game.bot4': '[봇] 카푹',
   'ask.bomb': '폭탄을 던질까요?', 'ask.bomb.yes': '폭탄',
   'ask.shake': '흔들고 낼까요?', 'ask.shake.yes': '흔들기',
   'ask.seon': '선 정하기', 'ask.seon.help': '패를 한 장 고르세요. 가장 높은 월을 고른 사람이 선이에요.', 'ask.seon.wait': '모두 고를 때까지 기다려요.', 'ask.seon.back': '돌아가기', 'ask.seon.won': '{name} 선!', 'ask.seon.month': '{n}월', 'ask.seon.card': '{n}번째 패',
