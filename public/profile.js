@@ -45,7 +45,7 @@ export function avatarImg(code, cls = 'avatar') {
 }
 
 const num = (n) => n.toLocaleString('ko-KR');
-/** 보유 냥(money, 알 때만)과 전적(s, 봇은 없음) */
+/** 전적(s)과 보유 냥(money, 알 때만) */
 function statsTable(s, money) {
   const rows = [
     ['profile.games', (s) => t('profile.record', { w: num(s.w), l: num(s.g - s.w - s.d), d: num(s.d) })],
@@ -55,9 +55,10 @@ function statsTable(s, money) {
     ['profile.net', (s) => t('game.money', { n: `${s.net > 0 ? '+' : s.net < 0 ? '−' : ''}${num(Math.abs(s.net))}` })],
   ];
   const body = el('tbody'), row = (k, v) => body.append(el('tr', {}, el('td', { textContent: t(k) }), el('td', { className: 'num', textContent: v })));
-  const have = () => { if (money !== undefined) row('profile.have', t('game.money', { n: num(money) })); };
-  if (!s) have();
-  else for (const [k, f] of rows) { if (k === 'profile.net') have(); row(k, f(s)); }
+  for (const [k, f] of rows) {
+    if (k === 'profile.net' && money !== undefined) row('profile.have', t('game.money', { n: num(money) }));
+    row(k, f(s));
+  }
   return el('table', {}, body);
 }
 
@@ -68,7 +69,7 @@ export function showCard(p, action) {
     el('div', { className: 'p-head' }, avatarImg(p.avatar, 'avatar big-avatar'), el('div', {}, el('h2', { textContent: p.name }), ...(p.no ? [el('small', { className: 'no', textContent: t('user.no', { n: p.no }) })] : []), el('p', { textContent: p.bio || '' }))),
   ];
   if (p.bot) kids.push(el('p', { textContent: t('profile.bot') }));
-  kids.push(statsTable(p.bot ? null : p.stats, p.total));
+  else kids.push(statsTable(p.stats, p.total));
   d.replaceChildren(...kids, el('div', { className: 'row' }, ...(action ? [action] : []), btn(t('profile.close'), () => d.close(), 'second')));
   d.scrollTop = 0;
   if (!d.open) hooks.openDialog(d);
