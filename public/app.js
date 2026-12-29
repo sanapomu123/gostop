@@ -130,7 +130,7 @@ function receive(m) {
   if (!running) run(epoch);
 }
 
-const WAIT = { pick: 700, seon: 2600, deal: 700, special: 600, bomb: 700, shake: 1300, go: 800, win: 1400, nagari: 1000, bonus: 600, take: 420, steal: 650 };
+const WAIT = { pick: 700, seon: 2600, deal: 700, special: 600, bomb: 700, shake: 2200, go: 800, win: 1400, nagari: 1000, bonus: 600, take: 420, steal: 650 };
 const CABO_WAIT = { cabo: 1300, fail: 2400, reveal: 3000, trade: 1100, deal: 500 };
 async function run(e) {
   running = true;
@@ -356,10 +356,10 @@ function render({ ev, state: s }) {
     return c;
   });
   for (const [id, c] of nodes) {
-    // 흔들 수 있는 패(손에 같은 달 세 장)는 흔들기를 먼저 알린다. 흔들고 나면 사라진다
-    const shake = s.options[CARDS[id].m] === 'shake' && s.hand.includes(id);
-    c.toggleAttribute('data-shake', shake);
-    if (shake) c.dataset.sure = t('game.shake'); else if (sure.has(id)) c.dataset.sure = t('game.sure'); else delete c.dataset.sure;
+    // 흔들거나 폭탄을 낼 수 있는 패는 굳은자보다 먼저 알린다. 흔들고 나면 사라진다
+    const opt = s.hand.includes(id) && s.options[CARDS[id].m];
+    c.toggleAttribute('data-shake', opt === 'shake');
+    if (opt) c.dataset.sure = t(`game.${opt}`); else if (sure.has(id)) c.dataset.sure = t('game.sure'); else delete c.dataset.sure;
   }
   if (s.passes[s.you] > 0) {
     const b = button('flip-btn', '', () => act({ type: 'pass' }));
@@ -391,9 +391,7 @@ function render({ ev, state: s }) {
 
   warn([...alarms(s.caps), ...made(s.caps).map((k) => `${k}:made`)], !before || ev?.type === 'deal');
   if (ev?.type === 'go' && get('layout', 'alarm')) { popup(ev.seat, 'go', 'rainbow', t('game.gopop', { n: s.go[ev.seat] })); dodge(); }
-  if (ev?.type === 'shake') {
-    toast(t('msg.shake', { name: room.players[ev.seat]?.name, cards: ev.cards.map(cardName).join(', ') }));
-  }
+  shook(ev);
   status();
   prompt(s);
 }
@@ -512,6 +510,23 @@ function showSeon(s) {
     head, grid, quit,
   ]);
   $('ask').setAttribute('aria-live', 'polite');
+}
+
+/** 흔들면 그 패 세 장을 바닥 가운데에 펼쳐 모두에게 보여 준다. 다음 장면에서 사라진다 */
+function shook(ev) {
+  $('middle').querySelector('.shook')?.remove();
+  if (ev?.type !== 'shake') return;
+  const box = el('div', 'shook'), cards = el('div', 'cards');
+  box.setAttribute('role', 'status');
+  cards.append(...ev.cards.map((id) => {
+    const c = el('div', 'card');
+    c.innerHTML = cardFace(id);
+    c.setAttribute('role', 'img');
+    c.setAttribute('aria-label', cardName(id));
+    return c;
+  }));
+  box.append(el('p', 'who-is', room.players[ev.seat]?.name ?? ''), el('p', 'won', t('game.shook')), cards);
+  $('middle').append(box);
 }
 
 /** 남이 고/스톱을 고르는 동안 바닥 가운데에 창을 띄우고, 누구든 스톱하면 결과가 나오기 전에 모두에게 알린다 */

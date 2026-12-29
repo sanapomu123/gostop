@@ -88,7 +88,7 @@ export const TEXT = {
   'result.win': '이겼어요!', 'result.lose': '{name} 승리', 'result.draw': '나가리', 'result.draw.help': '아무도 나지 못했어요. 다음 판은 점수가 두 배예요.',
   'result.practice': '연습 냥이라 내 보유 냥은 그대로예요.', 'result.short': '가진 만큼만 냈어요.', 'result.draw.go': '냥 벌러 가기',
   'ask.gukjin': '국진을 무엇으로 쓸까요?', 'ask.gukjin.yeol': '열끗', 'ask.gukjin.pi': '쌍피', 'ask.gukjin.short': '점수 부족',
-  'game.have': '보유 {n}', 'game.sure': '굳은자', 'game.shake': '흔들기', 'game.alarm': '{kind} 비상!', 'game.made.고도리': '🕊️ 고도리 🕊️', 'game.made.청단': '🟦 청단 🟦', 'game.made.홍단': '🟥 홍단 🟥', 'game.made.초단': '⬜️ 초단 ⬜️', 'game.made.삼광': '🎴 삼광 🎴', 'game.made.사광': '🎴 사광 🎴', 'game.made.오광': '🎴 오광 🎴', 'game.gukjin': '국진을 고르세요', 'game.watching': '관전 중이에요. 손패는 보이지 않아요.', 'game.watchers': '관전 {n}명', 'lobby.watching': '관전 중', 'lobby.watchers': '관전: {names}',
+  'game.have': '보유 {n}', 'game.sure': '굳은자', 'game.shake': '흔들기', 'game.bomb': '폭탄', 'game.shook': '흔들었어요!', 'game.alarm': '{kind} 비상!', 'game.made.고도리': '🕊️ 고도리 🕊️', 'game.made.청단': '🟦 청단 🟦', 'game.made.홍단': '🟥 홍단 🟥', 'game.made.초단': '⬜️ 초단 ⬜️', 'game.made.삼광': '🎴 삼광 🎴', 'game.made.사광': '🎴 사광 🎴', 'game.made.오광': '🎴 오광 🎴', 'game.gukjin': '국진을 고르세요', 'game.watching': '관전 중이에요. 손패는 보이지 않아요.', 'game.watchers': '관전 {n}명', 'lobby.watching': '관전 중', 'lobby.watchers': '관전: {names}',
   'cabo.points': '{n}점', 'cabo.called': '카보!', 'cabo.deck': '더미 {n}', 'cabo.peek': '내 카드 보기', 'cabo.spy': '훔쳐보기', 'cabo.trade': '맞바꾸기',
   'cabo.card': '{name} {n}번째 카드', 'cabo.cardv': '{name} {n}번째 카드, {v}', 'cabo.start': '카드를 외우는 중', 'cabo.lobby.start': '{n}명으로 시작', 'cabo.lobby.empty': '빈자리',
   'cabo.ready': '외웠어요', 'cabo.ok': '확인했어요', 'cabo.draw': '더미에서 뽑기', 'cabo.take': '버린 {v} 가져오기', 'cabo.call': '카보!', 'cabo.swap': '고른 카드와 바꾸기 ({n})', 'cabo.back': '도로 놓기',
@@ -137,7 +137,7 @@ export const TEXT = {
   'msg.again': '다시 연결됐어요.', 'msg.noserver': '서버에 연결하지 못했어요.', 'msg.retry': '연결이 끊겨 다시 잇는 중이에요…',
   'msg.kicked': '방장이 자리를 비웠어요. 다른 방에 들어가 주세요.', 'msg.replaced': '다른 창에서 이 자리로 들어왔어요.',
   'msg.name': '이름을 먼저 적어 주세요.', 'msg.code': '방 코드 네 글자를 적어 주세요.', 'msg.copied': '초대 링크를 복사했어요.', 'msg.copyfail': '아래 링크를 길게 눌러 복사해 주세요.',
-  'msg.shake': '{name} 흔들기: {cards}',
+
   'msg.full': '방이 꽉 찼어요. ‘관전’을 누르면 볼 수 있어요.', 'msg.playing': '지금 게임 중이에요. ‘관전’을 누르면 볼 수 있어요.', 'msg.busy': '방이 너무 많아요. 잠시 뒤 다시 해 주세요.', 'msg.noroom': '그런 방이 없어요. 코드를 확인해 주세요.',
   'term.month': '{m}월 {kind}', 'term.sheets': '{kind} {n}장',
 };
