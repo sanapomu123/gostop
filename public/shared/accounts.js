@@ -1,12 +1,12 @@
-// 계정: 보유 냥, 친구, 패 고르기, 랭킹. 서버가 들고 있고, 연습판에서는 브라우저가 들고 있다.
+// 계정: 고유번호, 보유 머니, 전적, 친구, 패 고르기, 랭킹. 서버가 들고 있고, 연습판에서는 브라우저가 들고 있다.
 import { cryptoRandom } from './engine.js';
-import { cleanText, AVATAR } from './profile.js';
+import { cleanText, cleanStats, AVATAR } from './profile.js';
 
 export const START_MONEY = 10000;
 export const DRAW_BELOW = 10000; // 이보다 적을 때만 패를 고를 수 있다
-export const KEY = /^[a-z2-9]{20}$/; // 브라우저가 만들어 간직하는 계정 열쇠
+export const KEY = /^[a-z2-9]{20}$/; // 브라우저마다 하나씩 간직하는 열쇠. 한 계정에 여러 기기의 열쇠가 붙는다
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const MAX_ACCOUNTS = 5000, MAX_FRIENDS = 100, NEW_PER_MIN = 60, ONLINE_MS = 45000;
+const MAX_KEYS = 20, MAX_ACCOUNTS = 5000, MAX_FRIENDS = 100, NEW_PER_MIN = 60, ONLINE_MS = 45000;
 
 export const newKey = () => Array.from(globalThis.crypto.getRandomValues(new Uint8Array(20)), (b) => 'abcdefghijklmnopqrstuvwxyz234567'[b % 32]).join('');
 
@@ -17,15 +17,103 @@ export function pickPrize(odds, rng = cryptoRandom) {
 
 export class Accounts {
   /** save(계정): 바뀐 계정을 저장. where(계정): 지금 있는 방 { code, playing } */
-  constructor(list = [], { save = () => {}, hash = (k) => k, where = () => null, odds = [{ prize: 0, pct: 100 }], rng = cryptoRandom } = {}) {
-    Object.assign(this, { save, hash, where, odds, rng });
+  constructor(list = [], { save = () => {}, remove = () => {}, hash = (k) => k, where = () => null, odds = [{ prize: 0, pct: 100 }], rng = cryptoRandom } = {}) {
+    Object.assign(this, { save, remove, hash, where, odds, rng });
     this.byCode = new Map();
     this.byKey = new Map();
     this.fresh = [];
+    const nos = new Set();
     for (const a of list) this.put(a);
+    // 배포로 서버 둘이 겹친 사이 같은 번호가 나갔으면 하나를 새 번호로 바꾼다
+    for (const a of list) if (a.no) { if (nos.has(a.no)) { a.no = this.nextNo(); this.save(a); } nos.add(a.no); }
   }
 
-  put(a) { this.byCode.set(a.code, a); this.byKey.set(a.key, a); }
+  /** 고유번호: 가입한 순서대로 1부터. 한 번 받으면 바뀌지 않는다. */
+  nextNo() { return Math.max(0, ...[...this.byCode.values()].map((a) => a.no ?? 0)) + 1; }
+
+  /** 다른 서버가 그사이 저장한 계정을 받아들인다. 같은 계정이면 내용만 바꾼다. */
+  merge(rows) {
+    for (const row of rows) {
+      const a = this.byCode.get(row.code);
+      if (a) { Object.assign(a, row); this.put(a); continue; }
+      const clash = row.no && [...this.byCode.values()].some((x) => x.no === row.no);
+      if (clash) row.no = this.nextNo();
+      this.put(row);
+      if (clash) this.save(row);
+    }
+  }
+
+  put(a) {
+    a.keys ??= [a.key];
+    delete a.key;
+    this.byCode.set(a.code, a);
+    for (const k of a.keys) this.byKey.set(k, a);
+  }
+
+  /** 이 이름으로 가입한 계정. 이름은 한 사람만 쓴다. */
+  named(name) {
+    const same = (s) => cleanText(s, 10).normalize('NFC').toLowerCase();
+    const n = same(name);
+    return n ? [...this.byCode.values()].find((a) => a.pw && same(a.name) === n) : undefined;
+  }
+
+  /** 처음 쓰는 이름으로 가입한다. pw 는 이미 암호화한 비밀번호. 이 기기에 가입 전 계정이 있으면 그 머니과 친구를 이어 쓴다. */
+  register(key, m, pw) {
+    if (this.named(m.name)) return null;
+    if (this.find(key)?.pw) this.logout(key);
+    const a = this.open(key);
+    if (!a) return null;
+    this.dress(a, m);
+    a.stats ??= cleanStats(m.stats); // 브라우저에만 있던 옛 전적
+    a.pw = pw;
+    a.no = this.nextNo();
+    this.save(a);
+    return a;
+  }
+
+  /** 이 기기를 계정 a 에 잇는다. 이 기기에 따로 생긴 가입 전 계정은 a 에 합친다. */
+  link(key, a, m = {}) {
+    const old = this.find(key);
+    if (old === a) return a;
+    if (old?.pw) this.logout(key);
+    else if (old) this.absorb(a, old, m);
+    const k = this.hash(key);
+    a.keys = [...a.keys, k];
+    for (const x of a.keys.splice(0, Math.max(0, a.keys.length - MAX_KEYS))) this.byKey.delete(x);
+    this.byKey.set(k, a);
+    this.save(a);
+    return a;
+  }
+
+  absorb(a, old, m) {
+    const [x, y] = [cleanStats(a.stats), cleanStats(old.stats ?? m.stats)];
+    a.stats = { g: x.g + y.g, w: x.w + y.w, d: x.d + y.d, net: x.net + y.net, run: x.run, best: Math.max(x.best, y.best), maxrun: Math.max(x.maxrun, y.maxrun) };
+    a.money = Math.max(a.money, old.money); // 더하면 새 계정을 만들 때마다 머니가 늘어난다
+    for (const o of this.byCode.values()) {
+      if (o === a || o === old) continue;
+      let touched = false;
+      for (const k of ['friends', 'asks']) {
+        if (!o[k].includes(old.code)) continue;
+        o[k] = [...new Set(o[k].map((c) => (c === old.code ? a.code : c)))];
+        touched = true;
+      }
+      if (touched) this.save(o);
+    }
+    for (const k of ['friends', 'asks']) a[k] = [...new Set([...a[k], ...old[k]])].filter((c) => c !== a.code && c !== old.code);
+    a.asks = a.asks.filter((c) => !a.friends.includes(c));
+    this.byCode.delete(old.code);
+    for (const k of old.keys) this.byKey.delete(k);
+    this.remove(old);
+  }
+
+  logout(key) {
+    const a = this.find(key);
+    if (!a) return;
+    const k = this.hash(key);
+    a.keys = a.keys.filter((x) => x !== k);
+    this.byKey.delete(k);
+    this.save(a);
+  }
   find(key) { return KEY.test(key) ? this.byKey.get(this.hash(key)) : undefined; }
 
   /** 있는 계정을 열거나 새로 만든다. 만들 수 없으면 null */
@@ -39,26 +127,29 @@ export class Accounts {
     this.fresh.push(now);
     let code;
     do code = Array.from({ length: 6 }, () => LETTERS[Math.floor(cryptoRandom() * LETTERS.length)]).join(''); while (this.byCode.has(code));
-    const a = { code, key: this.hash(key), name: '', avatar: null, money: START_MONEY, friends: [], asks: [] };
+    const a = { code, keys: [this.hash(key)], name: '', avatar: null, money: START_MONEY, friends: [], asks: [] };
     this.put(a);
     this.save(a);
     return a;
   }
 
-  dress(a, { name, avatar }) {
-    const n = cleanText(name, 10) || a.name;
-    const v = typeof avatar === 'string' && AVATAR.test(avatar) ? avatar : a.avatar;
-    if (n === a.name && v === a.avatar) return;
-    a.name = n; a.avatar = v;
-    this.save(a);
+  /** 화면이 보낸 프로필을 적는다. 다른 사람이 쓰는 이름이면 이름만 그대로 두고 false */
+  dress(a, { name, avatar, bio }) {
+    const old = JSON.stringify([a.name, a.avatar, a.bio]);
+    const free = !a.pw || (this.named(name ?? '') ?? a) === a;
+    if (free) a.name = cleanText(name, 10) || a.name;
+    if (typeof avatar === 'string' && AVATAR.test(avatar)) a.avatar = avatar;
+    if (typeof bio === 'string') a.bio = cleanText(bio, 30);
+    if (JSON.stringify([a.name, a.avatar, a.bio]) !== old) this.save(a);
+    return free;
   }
 
-  face(a) { return { code: a.code, name: a.name, avatar: a.avatar, money: a.money }; }
+  face(a) { return { no: a.no, code: a.code, name: a.name, avatar: a.avatar, money: a.money }; }
 
   me(a) {
     const people = (codes) => codes.map((c) => this.byCode.get(c)).filter(Boolean);
     return {
-      ...this.face(a),
+      ...this.face(a), bio: a.bio ?? '', stats: cleanStats(a.stats),
       asks: people(a.asks).map((x) => this.face(x)),
       friends: people(a.friends).map((x) => {
         const room = this.where(x);
@@ -70,10 +161,10 @@ export class Accounts {
   seen = new WeakMap(); // 마지막으로 본 시각. 저장하지 않는다
 
   rank(a) {
-    const all = [...this.byCode.values()].filter((x) => x.name).sort((x, y) => y.money - x.money);
-    // 냥이 같으면 순위도 같다
+    const all = [...this.byCode.values()].filter((x) => x.no).sort((x, y) => y.money - x.money);
+    // 머니가 같으면 순위도 같다
     const place = (x) => all.findIndex((y) => y.money === x.money) + 1;
-    return { count: all.length, top: all.slice(0, 100).map((x) => ({ ...this.face(x), code: undefined, place: place(x), me: x === a })), mine: a.name ? place(a) : 0 };
+    return { count: all.length, top: all.slice(0, 100).map((x) => ({ ...this.face(x), code: undefined, place: place(x), me: x === a })), mine: a.no ? place(a) : 0 };
   }
 
   /** 화면의 요청 하나를 처리한다. 실패하면 { error } */
@@ -81,8 +172,10 @@ export class Accounts {
     this.seen.set(a, Date.now());
     const other = typeof m.code === 'string' ? this.byCode.get(m.code.trim().toUpperCase()) : null;
     switch (m.op) {
-      case 'me': this.dress(a, m); return this.me(a);
+      case 'me': return this.me(a);
+      case 'dress': { const free = this.dress(a, m); return { ...this.me(a), taken: !free }; }
       case 'rank': return this.rank(a);
+      case 'reset': a.stats = cleanStats(); this.save(a); return this.me(a); // 전적 지우기
       case 'draw': {
         if (a.money >= DRAW_BELOW) return { error: 'rich' };
         const prize = pickPrize(this.odds, this.rng);

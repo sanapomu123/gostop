@@ -1,13 +1,15 @@
 import http from 'node:http';
 import { readFile, writeFile, rename } from 'node:fs/promises';
-import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
+import { promisify } from 'node:util';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { Room } from './public/shared/room.js';
 import { CaboRoom } from './public/shared/cabo-room.js';
-import { Accounts } from './public/shared/accounts.js';
+import { Accounts, KEY } from './public/shared/accounts.js';
 import { ODDS } from './public/shared/odds.js';
+import { cleanText } from './public/shared/profile.js';
 import { cleanTheme } from './public/theme.js';
 import { openStore } from './store.js';
 
@@ -26,7 +28,16 @@ const THEME_FILE = process.env.THEME_FILE || path.join(PUBLIC, 'theme.json');
 const hash = (s) => createHash('sha256').update(s).digest();
 let fails = 0;
 let siteFails = 0;
-setInterval(() => { fails = 0; siteFails = 0; }, 60000).unref();
+let logins = 0;
+const wrong = new Map(); // 이름 → 비밀번호를 틀린 횟수
+setInterval(() => { fails = 0; siteFails = 0; logins = 0; }, 60000).unref();
+setInterval(() => wrong.clear(), 10 * 60000).unref();
+
+// 유저 비밀번호는 그대로 적지 않고 되돌릴 수 없게 바꿔 둔다
+const derive = promisify(scrypt);
+const seal = async (pw) => { const salt = randomBytes(16).toString('hex'); return `${salt}:${(await derive(pw, salt, 32)).toString('hex')}`; };
+const matches = async (pw, sealed) => { const [salt, h] = sealed.split(':'); return timingSafeEqual(await derive(pw, salt, 32), Buffer.from(h, 'hex')); };
+const cleanPw = (pw) => (typeof pw === 'string' && pw.length >= 4 && pw.length <= 50 ? pw.normalize('NFC') : null);
 
 /** 입장할 수 있으면 '', 아니면 화면에 보낼 이유 */
 function siteRefuse(given) {
@@ -48,9 +59,11 @@ function refuse(req) {
 }
 
 const store = await openStore({ url: process.env.DATABASE_URL, file: process.env.DATA_FILE || path.join(HERE, 'data', 'accounts.json') });
+const KEEP = { 'x-keep': store.reload ? 'yes' : 'no' }; // 기록이 데이터베이스에 남는지
 const seats = new Map(); // 계정 → { room, token } 지금 앉은 자리
 const accounts = new Accounts(store.list, {
   save: store.save,
+  remove: store.remove,
   odds: ODDS,
   hash: (k) => createHash('sha256').update(k).digest('hex'),
   where(a) {
@@ -59,7 +72,38 @@ const accounts = new Accounts(store.list, {
   },
 });
 
-/** 계정 요청: 상점·친구·랭킹. 계정을 새로 만들 때만 입장 비밀번호를 확인한다. */
+// 새로 배포하면 옛 서버가 잠시 함께 돈다. 그동안 옛 서버가 적은 결과를 읽어 와 덮어쓰지 않게 한다.
+if (store.reload) {
+  const again = setInterval(() => store.reload().then((rows) => accounts.merge(rows), (e) => console.error('다시 읽기 실패:', e.message)), 15000).unref();
+  setTimeout(() => clearInterval(again), 5 * 60000).unref();
+}
+
+/** 이름과 비밀번호로 들어온다. 어느 기기든 같은 이름이면 같은 유저다. 처음 쓰는 이름은 make 일 때만 만든다. */
+async function login(m) {
+  const no = siteRefuse(m.pass);
+  if (no) return { error: no };
+  const pw = cleanPw(m.pw), name = cleanText(m.name, 10);
+  if (!name) return { error: 'name' };
+  if (!pw) return { error: 'short' };
+  if (!KEY.test(m.key)) return { error: 'bad' };
+  if (++logins > 60) return { error: 'passmany' };
+  const owner = accounts.named(name);
+  if (!owner) {
+    if (!m.make) return { error: 'newname' };
+    const sealed = await seal(pw);
+    if (accounts.named(name)) return { error: 'wrongpw' };
+    const a = accounts.register(m.key, m, sealed);
+    return a ? accounts.run(a, { op: 'me' }) : { error: 'busy' };
+  }
+  const n = wrong.get(owner) ?? 0;
+  if (n >= 10) return { error: 'manytries' };
+  wrong.set(owner, n + 1); // 확인하는 동안 한꺼번에 시도하지 못하게 먼저 센다
+  if (!await matches(pw, owner.pw)) return { error: 'wrongpw' };
+  wrong.delete(owner);
+  return accounts.run(accounts.link(m.key, owner, m), { op: 'me' });
+}
+
+/** 계정 요청: 로그인·프로필·상점·친구·랭킹 */
 async function api(req, res) {
   const done = (o) => { res.writeHead(200, { 'content-type': TYPES['.json'], 'cache-control': 'no-store' }).end(JSON.stringify(o)); };
   let m = '';
@@ -68,13 +112,18 @@ async function api(req, res) {
     m = JSON.parse(m);
   } catch { res.writeHead(400).end(); return; }
   if (!m || typeof m !== 'object') { res.writeHead(400).end(); return; }
-  let a = accounts.find(m.key);
-  if (m.op === 'check') { done(a ? {} : { error: 'nokey' }); return; }
-  if (!a) {
-    const no = siteRefuse(m.pass);
-    if (no) { done({ error: no }); return; }
-    a = accounts.open(m.key);
-    if (!a) { done({ error: 'busy' }); return; }
+  if (m.op === 'login') { done(await login(m)); return; }
+  const a = accounts.find(m.key);
+  if (!a?.pw) { done({ error: 'login' }); return; }
+  if (m.op === 'logout') { accounts.logout(m.key); done({}); return; }
+  if (m.op === 'password') {
+    const pw = cleanPw(m.pw);
+    if (!pw) { done({ error: 'short' }); return; }
+    if (++logins > 60) { done({ error: 'passmany' }); return; }
+    a.pw = await seal(pw);
+    store.save(a);
+    done({});
+    return;
   }
   const out = accounts.run(a, m);
   if (m.op === 'draw' && !out.error) seats.get(a)?.room.sync();
@@ -82,7 +131,7 @@ async function api(req, res) {
 }
 
 async function saveTheme(req, res) {
-  const done = (code) => { res.writeHead(code, { connection: 'close', 'x-keep': store.saveTheme ? 'yes' : 'no' }).end(); };
+  const done = (code) => { res.writeHead(code, { connection: 'close', ...KEEP }).end(); };
   const no = refuse(req);
   if (no) return done(no);
   const chunks = [];
@@ -107,7 +156,7 @@ async function saveTheme(req, res) {
 const server = http.createServer(async (req, res) => {
   let p;
   try { p = decodeURIComponent(req.url.split('?')[0]); } catch { res.writeHead(400).end(); return; }
-  if (p === '/health') { res.end('ok'); return; }
+  if (p === '/health') { res.writeHead(200, KEEP).end('ok'); return; }
   if (p === '/admin' && req.method === 'POST') { res.writeHead(refuse(req) || 204).end(); return; }
   if (p === '/api' && req.method === 'POST') { await api(req, res); return; }
   if (p === '/theme.json' && req.method === 'PUT') { await saveTheme(req, res); return; }
@@ -131,6 +180,9 @@ function createRoom(kind) {
   rooms.set(code, room);
   return room;
 }
+
+/** 이름과 프로필은 화면이 보낸 것 말고 계정에 적힌 것을 쓴다 */
+const worn = (a, msg) => ({ ...msg, name: a.name, avatar: a.avatar, bio: a.bio, stats: a.stats });
 
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 8192 });
 wss.on('connection', (ws) => {
@@ -159,11 +211,10 @@ wss.on('connection', (ws) => {
       const known = accounts.find(msg.key);
       const no = typeof msg.token === 'string' && known && old?.find(msg.token)?.acct === known ? '' : siteRefuse(msg.pass);
       if (no) { send({ t: 'error', code: no }); return; }
+      if (!known?.pw) { send({ t: 'error', code: 'login' }); return; }
       const r = msg.t === 'create' ? createRoom(msg.game) : old;
       if (!r) { send({ t: 'error', code: msg.t === 'create' ? 'busy' : 'noroom' }); return; }
-      const acct = known ?? accounts.open(msg.key);
-      if (!acct) { send({ t: 'error', code: 'busy' }); if (!r.online.length) rooms.delete(r.code); return; }
-      accounts.dress(acct, msg);
+      const acct = known;
       // 입장 확인(token)이 첫 상태보다 먼저 도착하도록 잠시 모아 둔다.
       const early = [];
       let ready = false;
@@ -172,7 +223,7 @@ wss.on('connection', (ws) => {
         send(o);
         if (o.t === 'kicked' || o.t === 'gone' || o.t === 'replaced') { room = null; player = null; }
       };
-      const got = r.join(msg, out, acct);
+      const got = r.join(worn(acct, msg), out, acct);
       if (got.error) { send({ t: 'error', code: got.error }); return; }
       if (!msg.watch) {
         // 다른 방에 앉아 있었다면 그 자리는 비운다
@@ -181,15 +232,16 @@ wss.on('connection', (ws) => {
         seats.set(acct, { room: r, token: got.player.token });
       }
       room = r;
-      player = { token: got.player.token, out };
+      player = { token: got.player.token, out, acct };
       send({ t: 'joined', code: r.code, token: player.token, watch: !!msg.watch });
       ready = true;
       early.forEach(send);
       return;
     }
     if (!room) return;
-    const { token } = player;
-    room.handle(token, msg);
+    const { token, acct } = player;
+    if (msg.t === 'profile') accounts.dress(acct, msg);
+    room.handle(token, msg.t === 'profile' ? worn(acct, msg) : msg);
     if (msg.t === 'leave') { room = null; player = null; }
   });
   ws.on('close', () => { if (room) room.disconnect(player.token, player.out); });
@@ -210,7 +262,10 @@ setInterval(() => {
   }
 }, 20000);
 
-for (const sig of ['SIGTERM', 'SIGINT']) process.once(sig, async () => { await store.flush(); process.exit(0); });
+for (const sig of ['SIGTERM', 'SIGINT']) process.once(sig, async () => {
+  for (let i = 0; i < 5; i++) { await store.flush(); if (!store.waiting()) break; await new Promise((r) => setTimeout(r, 1000)); }
+  process.exit(0);
+});
 
 const port = Number(process.env.PORT) || 3000;
 server.listen(port, () => {

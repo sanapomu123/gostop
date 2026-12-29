@@ -1,12 +1,12 @@
 // 방: 자리, 방장, 판 진행, 자동 진행. 통신 방식은 모른다 (send 함수만 받는다).
 import { Game, botAction } from './engine.js';
 import { Seon } from './seon.js';
-import { cleanText as clean, cleanProfile } from './profile.js';
+import { cleanText as clean, cleanProfile, addGame } from './profile.js';
 import { START_MONEY } from './accounts.js';
 
 const BOT_NAMES = ['봇 순이', '봇 돌이', '봇 영감'];
 const MAX_WATCHERS = 20;
-// 봇과 혼자 연습하는 사람의 냥. 모자라면 판을 시작할 때 다시 채운다.
+// 봇과 혼자 연습하는 사람의 머니. 모자라면 판을 시작할 때 다시 채운다.
 const playMoney = () => ({ money: START_MONEY, play: true });
 const FRAME_MS = 520; // 화면이 한 장면을 보여주는 시간
 
@@ -16,7 +16,7 @@ const newToken = () => [...globalThis.crypto.getRandomValues(new Uint8Array(16))
 export class Room {
   constructor(code, { turnMs = 60000, awayMs = 12000, botMs = 700, frameMs = FRAME_MS, local = false, seon = true, onPaid = () => {} } = {}) {
     Object.assign(this, { code, turnMs, awayMs, botMs, frameMs, local, seon, onPaid });
-    this.players = []; // { name, token, bot, send, acct } (acct.money = 보유 냥)
+    this.players = []; // { name, token, bot, send, acct } (acct.money = 보유 머니)
     this.watchers = []; // { name, token, send }
     this.host = null; // token
     this.unit = 100;
@@ -46,7 +46,7 @@ export class Room {
   get online() { return this.humans.filter((p) => p.send); }
   find(token) { return this.players.find((p) => !p.bot && p.token === token); }
 
-  get need() { return this.unit * 10; } // 판을 시작하는 데 있어야 하는 냥
+  get need() { return this.unit * 10; } // 판을 시작하는 데 있어야 하는 머니
 
   watch(msg, send) {
     if (this.watchers.length >= MAX_WATCHERS) return { error: 'manywatch' };
@@ -213,12 +213,21 @@ export class Room {
     this.sync(frames);
   }
 
-  /** 가진 만큼만 낸다. 이긴 사람은 실제로 걷힌 냥을 받는다. */
+  /** 가진 만큼만 낸다. 이긴 사람은 실제로 걷힌 머니를 받는다. */
   pay(r) {
     r.money = r.pay.map((v, i) => (v < 0 ? -Math.min(-v * this.unit, this.players[i].acct.money) : 0));
     if (r.winner >= 0) r.money[r.winner] = -r.money.reduce((a, b) => a + b, 0);
     r.short = r.pay.some((v, i) => v < 0 && r.money[i] !== v * this.unit);
-    const paid = this.players.map((p, i) => { p.acct.money += r.money[i]; return p.acct; });
+    // 사람이 둘 이상인 판만 전적에 남긴다(봇이 끼어도 센다). 도중에 나가 봇이 대신 친 자리는 나간 사람의 판이다.
+    const counts = !this.local && this.players.filter((p) => !p.acct.play).length >= 2;
+    const paid = this.players.map(({ acct }, i) => {
+      acct.money += r.money[i];
+      if (counts && !acct.play) {
+        const won = r.winner === i;
+        acct.stats = addGame(acct.stats, { outcome: r.winner < 0 ? 'draw' : won ? 'win' : 'lose', money: r.money[i], points: won ? Math.max(0, ...(r.losers ?? []).map((l) => l.points)) : 0 });
+      }
+      return acct;
+    });
     for (const p of this.players) if (p.bot && !p.acct.play) p.acct = playMoney();
     this.onPaid(paid.filter((a) => !a.play));
   }
@@ -244,7 +253,7 @@ export class Room {
       host: this.players.findIndex((x) => x.token && x.token === this.host),
       you: this.players.indexOf(p),
       left: this.deadline ? this.deadline - Date.now() : 0,
-      players: this.players.map((x) => ({ name: x.name, bot: x.bot, on: x.bot || !!x.send, total: x.acct.money, bio: x.bio, avatar: x.avatar, stats: x.stats })),
+      players: this.players.map((x) => ({ name: x.name, bot: x.bot, on: x.bot || !!x.send, total: x.acct.money, bio: x.bio, avatar: x.avatar, stats: x.acct.stats ?? x.stats, no: x.acct.no })),
     };
   }
 

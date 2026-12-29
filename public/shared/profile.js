@@ -19,7 +19,7 @@ export function cleanProfile(raw) {
   };
 }
 
-/** 한 판 결과를 전적에 더한다. money 는 내가 딴(잃은) 냥, points 는 이긴 점수. */
+/** 한 판 결과를 전적에 더한다. money 는 내가 딴(잃은) 머니, points 는 이긴 점수. */
 export function addGame(stats, { outcome, money, points }) {
   const s = cleanStats(stats);
   s.g++;

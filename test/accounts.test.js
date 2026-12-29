@@ -9,7 +9,7 @@ import { Room } from '../public/shared/room.js';
 import { Game, GUKJIN, botAction, score } from '../public/shared/engine.js';
 import { openStore } from '../store.js';
 
-test('새 계정은 1만 냥, 같은 열쇠는 같은 계정', () => {
+test('새 계정은 1만 머니, 같은 열쇠는 같은 계정', () => {
   const b = new Accounts();
   const k = newKey();
   assert.match(k, KEY);
@@ -19,7 +19,7 @@ test('새 계정은 1만 냥, 같은 열쇠는 같은 계정', () => {
   assert.equal(b.open('짧음'), null);
 });
 
-test('패 고르기: 정한 확률대로, 1만 냥보다 적을 때만', () => {
+test('패 고르기: 정한 확률대로, 1만 머니보다 적을 때만', () => {
   assert.equal(ODDS.reduce((s, o) => s + o.pct, 0), 100);
   assert.deepEqual([0, 0.2999, 0.3, 0.7499, 0.75, 0.9499, 0.95, 0.9999].map((x) => pickPrize(ODDS, () => x)), [0, 0, 1000, 1000, 10000, 10000, 100000, 100000]);
   const hits = {};
@@ -42,22 +42,23 @@ test('친구: 요청, 수락, 끊기', () => {
   assert.equal(b.run(y, { op: 'me' }).asks[0].code, x.code);
   assert.equal(b.run(y, { op: 'accept', code: x.code }).friends.length, 1);
   assert.equal(b.run(x, { op: 'me' }).friends.length, 1);
-  assert.ok(!JSON.stringify(b.run(x, { op: 'me' })).includes(y.key));
+  assert.ok(!JSON.stringify(b.run(x, { op: 'me' })).includes(y.keys[0]));
   b.run(x, { op: 'drop', code: y.code });
   assert.deepEqual([x.friends, y.friends], [[], []]);
 });
 
-test('랭킹은 보유 냥 순서', () => {
+test('랭킹은 보유 머니 순서', () => {
   const b = new Accounts();
-  const [x, y, z] = [1, 2, 3].map((i) => { const a = b.open(newKey()); a.name = `사람${i}`; a.money = i * 100; return a; });
+  const [x, y, z] = [1, 2, 3].map((i) => { const a = b.register(newKey(), { name: `사람${i}` }, 'pw'); a.money = i * 100; return a; });
+  b.open(newKey()).money = 99999; // 가입하지 않은 계정은 오르지 않는다
   y.money = z.money;
   const r = b.run(x, { op: 'rank' });
   assert.deepEqual(r.top.map((p) => p.place), [1, 1, 3]);
   assert.equal(r.mine, 3);
-  assert.ok(!JSON.stringify(r).includes(x.key));
+  assert.ok(!JSON.stringify(r).includes(x.keys[0]));
 });
 
-test('정산: 가진 만큼만 내고 냥의 합은 그대로', () => {
+test('정산: 가진 만큼만 내고 머니의 합은 그대로', () => {
   const paid = [];
   const r = new Room('ABCD', { seon: false, onPaid: (l) => paid.push(...l) });
   const [a, b] = [{ money: 1500 }, { money: 10000 }];
@@ -67,10 +68,10 @@ test('정산: 가진 만큼만 내고 냥의 합은 그대로', () => {
   assert.deepEqual([a.money, b.money, res.money, res.short], [0, 11500, [-1500, 1500], true]);
   assert.equal(paid.length, 2);
   r.handle(r.host, { t: 'start' });
-  assert.equal(r.game, null); // 냥이 모자라면 시작하지 않는다
+  assert.equal(r.game, null); // 머니가 모자라면 시작하지 않는다
   // 패를 받자마자 총통으로 끝나면 '도중'이 없으니 다시 나눈다
   do { a.money = 1000; b.money = 11500; r.handle(r.host, { t: 'start' }); assert.ok(r.game); } while (!r.playing);
-  // 도중에 나가도 정산은 나간 사람 몫, 다음 판부터는 봇의 냥
+  // 도중에 나가도 정산은 나간 사람 몫, 다음 판부터는 봇의 머니
   const seat = r.players.findIndex((p) => p.acct === a);
   r.leave(r.players[seat].token);
   assert.ok(r.players[seat].bot);
@@ -126,11 +127,17 @@ const check = async (opt) => {
   const s = await openStore(opt);
   const b = new Accounts(s.list, { save: s.save });
   const k = newKey();
-  const a = b.open(k); a.money = 777; a.name = "가'나"; b.save(a);
+  const name = `'${k.slice(0, 8)}`;
+  const a = b.register(k, { name }, 'pw'); a.money = 777; b.save(a);
+  const gone = b.open(newKey()); await s.flush(); s.remove(gone);
+  const no = a.no; a.stats = { g: 3, w: 2, d: 0, best: 9, net: 500, run: 1, maxrun: 2 }; b.save(a);
   await s.flush();
+  assert.equal(s.waiting(), 0);
   const again = new Accounts((await openStore(opt)).list);
   assert.equal(again.open(k).money, 777);
-  assert.equal(again.open(k).name, "가'나");
+  assert.equal(again.open(k).name, name);
+  assert.deepEqual([again.open(k).no, again.open(k).stats.w], [no, 2]);
+  assert.equal(again.byCode.has(gone.code), false);
 };
 test('파일에 저장하고 다시 읽는다', async () => {
   const file = path.join(await mkdtemp(path.join(os.tmpdir(), 'gostop-')), 'd', 'a.json');
@@ -143,5 +150,98 @@ test('PostgreSQL에 저장하고 다시 읽는다', { skip: !process.env.TEST_DA
   await (await openStore({ url })).saveTheme({ text: { a: '가' } });
   const s = await openStore({ url });
   assert.equal(s.theme().text.a, '가');
-  assert.ok(s.list.every((a) => a.key));
+  assert.ok(s.list.every((a) => a.keys ?? a.key));
+});
+
+test('배포 중 겹친 두 서버: 옛 서버가 적은 결과를 새 서버가 받는다', { skip: !process.env.TEST_DATABASE_URL && 'TEST_DATABASE_URL 없음' }, async () => {
+  const url = process.env.TEST_DATABASE_URL;
+  const server = async () => { const s = await openStore({ url }); return { s, b: new Accounts(s.list, { save: s.save }) }; };
+  const [k, k2] = [newKey(), newKey()];
+  const old = await server();
+  const id = () => newKey().slice(0, 8);
+  const a = old.b.register(k, { name: id() }, 'pw'), c = old.b.register(k2, { name: id() }, 'pw');
+  await old.s.flush();
+  const now = await server();
+  a.money = 123; old.b.save(a); c.money = 1; old.b.save(c); const late = old.b.register(newKey(), { name: id() }, 'pw');
+  const mine = now.b.open(k2); mine.money = 555; now.b.save(mine); // 새 서버가 먼저 고친 계정은 그대로
+  const fresh = now.b.register(newKey(), { name: id() }, 'pw'); // 번호가 겹친다
+  assert.equal(fresh.no, late.no);
+  await old.s.flush();
+  now.b.merge(await now.s.reload());
+  assert.deepEqual([now.b.open(k).money, mine.money], [123, 555]);
+  const nos = [...now.b.byCode.values()].map((x) => x.no).filter(Boolean);
+  assert.equal(new Set(nos).size, nos.length);
+  await now.s.flush();
+});
+
+test('가입: 이름은 한 사람만, 고유번호는 가입한 순서대로 바뀌지 않는다', () => {
+  const b = new Accounts([{ code: 'AAAAAA', key: 'x', name: '가', friends: [], asks: [] }, { code: 'BBBBBB', keys: ['y'], name: '나', no: 7, pw: 'p', friends: [], asks: [] }]);
+  const k = newKey();
+  const a = b.register(k, { name: ' 가 ' }, 'pw');
+  assert.deepEqual([a.no, a.name, b.find(k) === a], [8, '가', true]);
+  assert.equal(b.register(newKey(), { name: '나' }, 'pw'), null);
+  assert.equal(b.run(a, { op: 'dress', name: '나' }).taken, true);
+  assert.equal(a.name, '가');
+  assert.deepEqual([b.run(a, { op: 'dress', name: '다', bio: '안녕' }).taken, a.name, a.bio, a.no], [false, '다', '안녕', 8]);
+  assert.ok(!JSON.stringify([b.run(a, { op: 'me' }), b.run(a, { op: 'rank' })]).includes('pw'));
+});
+
+test('같은 고유번호가 저장돼 있으면 켤 때 하나를 바꾼다', () => {
+  const saved = [];
+  const b = new Accounts([1, 2, 2, 3].map((no, i) => ({ code: `C${i}`, keys: [`k${i}`], no, pw: 'p', name: `n${i}` })), { save: (a) => saved.push(a.code) });
+  assert.deepEqual([[...b.byCode.values()].map((a) => a.no), saved], [[1, 2, 4, 3], ['C2']]);
+});
+
+test('여러 기기: 같은 유저로 이어지고, 따로 생긴 계정은 합쳐진다', () => {
+  const removed = [];
+  const b = new Accounts([], { remove: (a) => removed.push(a.code) });
+  const [phone, laptop, pal] = [newKey(), newKey(), newKey()];
+  const p = b.open(phone), l = b.open(laptop), f = b.register(pal, { name: '친구' }, 'pw');
+  p.money = 5000; l.money = 12000;
+  l.stats = { g: 2, w: 1, d: 0, best: 30, net: 2000, run: 1, maxrun: 1 };
+  b.accept(f, l); f.asks = [p.code];
+  const a = b.register(phone, { name: '철수', stats: { g: 5, w: 3, d: 0, best: 12, net: -900, run: 0, maxrun: 2 } }, 'pw');
+  assert.equal(a, p); // 쓰던 계정으로 가입한다
+  assert.equal(b.link(laptop, a), a);
+  assert.deepEqual([b.find(phone), b.find(laptop)], [a, a]);
+  assert.deepEqual([a.money, a.friends, f.friends, f.asks], [12000, [f.code], [a.code], [a.code]]);
+  assert.deepEqual(a.stats, { g: 7, w: 4, d: 0, best: 30, net: 1100, run: 0, maxrun: 2 });
+  assert.deepEqual(removed, [l.code]);
+  assert.equal(b.run(f, { op: 'rank' }).count, 2);
+  b.logout(laptop);
+  assert.deepEqual([b.find(phone), b.find(laptop)], [a, undefined]);
+  // 다른 유저로 로그인된 기기에서 바꿔 들어와도 그 유저는 그대로 남는다
+  b.link(pal, a);
+  assert.deepEqual([b.find(pal), b.named('친구')], [a, f]);
+});
+
+test('친구 방의 전적은 서버가 센다', () => {
+  const b = new Accounts();
+  const mine = { g: 5, w: 3, d: 0, best: 12, net: 900, run: 1, maxrun: 2 };
+  const [x, y] = [b.register(newKey(), { name: '가', stats: mine }, 'pw'), b.register(newKey(), { name: '나' }, 'pw')];
+  b.run(x, { op: 'dress', stats: { ...mine, w: 999 } });
+  assert.deepEqual(x.stats, mine);
+  const r = new Room('ABCD', { seon: false });
+  r.join({ name: '가' }, () => {}, x); r.join({ name: '나' }, () => {}, y);
+  r.pay({ winner: 0, pay: [20, -20], losers: [{ seat: 1, points: 20 }] });
+  assert.deepEqual(x.stats, { g: 6, w: 4, d: 0, best: 20, net: 2900, run: 2, maxrun: 2 });
+  assert.deepEqual([y.stats.g, y.stats.w, y.stats.net], [1, 0, -2000]);
+  assert.deepEqual([r.info(r.players[0]).players[0].stats.w, r.info(r.players[0]).players[1].no], [4, 2]);
+  // 봇이 끼어도 사람이 둘이면 센다. 사람이 혼자면 세지 않고, 사람이 나가 봇이 대신 친 판은 센다.
+  const r3 = new Room('EFGH', { seon: false });
+  r3.join({ name: '가' }, () => {}, x); r3.join({ name: '나' }, () => {}, y);
+  r3.players.push(r3.makeBot());
+  r3.pay({ winner: 0, pay: [20, -10, -10], losers: [{ seat: 1, points: 10 }] });
+  assert.deepEqual([x.stats.g, y.stats.g, r3.players[2].acct.stats], [7, 2, undefined]);
+  const r1 = new Room('IJKL', { seon: false });
+  r1.join({ name: '가' }, () => {}, x); r1.players.push(r1.makeBot(), r1.makeBot());
+  r1.pay({ winner: 0, pay: [20, -10, -10], losers: [{ seat: 1, points: 10 }] });
+  assert.equal(x.stats.g, 7);
+  r1.close();
+  Object.assign(r.players[1], { ...r.makeBot(), acct: y });
+  r.pay({ winner: 0, pay: [5, -5], losers: [{ seat: 1, points: 5 }] });
+  assert.deepEqual([x.stats.g, y.stats.g], [8, 3]);
+  r3.close();
+  assert.equal(b.run(x, { op: 'reset' }).stats.g, 0);
+  r.close();
 });

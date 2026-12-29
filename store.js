@@ -3,7 +3,7 @@ import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
 export async function openStore({ url, file }) {
-  let load, write;
+  let load, write, drop;
   const all = new Map();
   if (url) {
     const { default: pg } = await import('pg');
@@ -15,6 +15,7 @@ export async function openStore({ url, file }) {
       'insert into gostop_accounts (code, data) select x->>\'code\', x from jsonb_array_elements($1::jsonb) x on conflict (code) do update set data = excluded.data',
       [JSON.stringify(list)],
     );
+    drop = (code) => db.query('delete from gostop_accounts where code = $1', [code]);
   } else {
     load = async () => {
       try { return JSON.parse(await readFile(file, 'utf8')); } catch (e) { if (e.code === 'ENOENT') return []; throw e; }
@@ -31,6 +32,7 @@ export async function openStore({ url, file }) {
   const list = rows.filter((a) => a.code !== '#theme');
   for (const a of list) all.set(a.code, a);
 
+  const touched = new Set(); // 이 서버가 고친 계정
   let dirty = new Set(), timer = null, busy = Promise.resolve();
   const flush = () => {
     clearTimeout(timer); timer = null;
@@ -46,5 +48,12 @@ export async function openStore({ url, file }) {
     return busy;
   };
   const saveTheme = url && (async (t) => { await write([{ code: '#theme', theme: t }]); theme = t; });
-  return { list, flush, theme: () => theme, saveTheme, save(a) { all.set(a.code, a); dirty.add(a); timer ??= setTimeout(flush, 200); } };
+  /** 다시 읽는다. 이 서버가 이미 고친 계정은 뺀다. */
+  const reload = url && (async () => (await load()).filter((a) => a.code !== '#theme' && !touched.has(a.code)));
+  /** 다른 계정에 합쳐진 계정을 지운다 */
+  const remove = (a) => {
+    all.delete(a.code); dirty.delete(a); touched.add(a.code);
+    busy = busy.then(() => (url ? drop(a.code) : write())).catch((e) => console.error('계정 지우기 실패:', e.message));
+  };
+  return { list, flush, remove, reload, waiting: () => dirty.size, theme: () => theme, saveTheme, save(a) { all.set(a.code, a); touched.add(a.code); dirty.add(a); timer ??= setTimeout(flush, 200); } };
 }

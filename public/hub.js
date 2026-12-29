@@ -1,4 +1,4 @@
-// 상점(패 고르기·기프티콘), 랭킹, 친구, 계정. 냥은 서버가 관리하고 연습판에서는 브라우저가 관리한다.
+// 상점(패 고르기·기프티콘), 랭킹, 친구, 계정. 머니는 서버가 관리하고 연습판에서는 브라우저가 관리한다.
 import { t } from './theme.js';
 import { Accounts, KEY, newKey, DRAW_BELOW } from './shared/accounts.js';
 import { avatarImg } from './profile.js';
@@ -15,6 +15,7 @@ let info = null; // 마지막으로 받은 내 계정
 let bank = null; // 연습판의 계정 장부
 
 export const myKey = () => key;
+export const resetStats = () => call({ op: 'reset' }).then((r) => !r.error);
 export const bankAccount = () => bank?.open(key);
 export const keepBank = () => { if (bank) { hooks.saved.set('bank', JSON.stringify([...bank.byCode.values()])); refresh(); } };
 
@@ -28,29 +29,16 @@ export async function loadHub(h) {
     try { list = JSON.parse(h.saved.get('bank')) ?? []; } catch { /* 깨진 저장값은 무시 */ }
     bank = new Accounts(Array.isArray(list) ? list : [], { odds: ODDS, save: () => queueMicrotask(keepBank) });
   }
-  moved = !!h.saved.get('moved');
   refresh();
   if (h.hasServer) setInterval(() => { if (!document.hidden) refresh(); }, 20000);
   $('draw-again').onclick = deal;
   $('friend-form').onsubmit = (e) => { e.preventDefault(); act('ask', $('friend-code').value); };
-  $('key-copy').onclick = async () => {
-    try { await navigator.clipboard.writeText(key); hooks.toast(t('friend.keycopied')); } catch { $('key-show').textContent = key; }
-  };
-  $('key-form').onsubmit = async (e) => {
-    e.preventDefault();
-    const k = $('key-in').value.trim().toLowerCase();
-    if ((await call({ op: 'check' }, k)).error) { hooks.toast(t('msg.nokey')); return; }
-    hooks.saved.set('key', k);
-    hooks.saved.set('moved', '1');
-    location.reload();
-  };
 }
 
-let moved = false; // 방금 이어하기로 들어왔다
-async function call(m, k = key) {
-  if (bank) return structuredClone(bank.run(bank.open(k), m));
+async function call(m) {
+  if (bank) return structuredClone(bank.run(bank.open(key), m));
   try {
-    const r = await fetch('api', { method: 'POST', body: JSON.stringify({ ...m, key: k, pass: hooks.saved.get('pass') || '' }) });
+    const r = await fetch('api', { method: 'POST', body: JSON.stringify({ ...m, key, pass: hooks.saved.get('pass') || '' }) });
     return r.ok ? await r.json() : { error: 'noserver' };
   } catch { return { error: 'noserver' }; }
 }
@@ -59,7 +47,7 @@ async function call(m, k = key) {
 async function ask(m, again) {
   const r = await call(m);
   if (!r.error) return r;
-  if (r.error === 'pass') hooks.askPass(again); else hooks.toast(t(`msg.${r.error}`));
+  if (r.error === 'pass') hooks.askPass(again); else if (r.error === 'login') hooks.signedOut(true); else hooks.toast(t(`msg.${r.error}`));
   return null;
 }
 
@@ -70,21 +58,41 @@ function paint() {
   if ($('friends').open) paintFriends();
 }
 export async function refresh() {
-  const { name, avatar } = moved ? {} : hooks.card();
-  const r = await call({ op: 'me', name, avatar });
-  if (r.error) return;
-  if (moved) { moved = false; hooks.saved.del('moved'); if (r.name) hooks.adopt(r); }
-  info = r;
-  paint();
+  const r = await call({ op: 'me' });
+  if (r.error === 'login') hooks.signedOut(false);
+  if (!r.error) got(r);
 }
+function got(r) { info = r; hooks.synced(r, !bank); paint(); }
+
+/** 이 기기에서 고친 프로필을 계정에 적는다 */
+export async function push(card) {
+  if (bank) return;
+  const r = await call({ op: 'dress', ...card });
+  if (r.error) return;
+  got(r);
+  if (r.taken) { hooks.toast(t('login.taken')); if ($('p-name')) $('p-name').value = r.name; }
+}
+/** 이름과 비밀번호로 들어온다. 성공하면 '', 아니면 이유 */
+export async function login(card, pw, make) {
+  const r = await call({ op: 'login', ...card, pw, make });
+  if (r.error) return r.error;
+  got(r);
+  return '';
+}
+export async function logout() {
+  const r = await call({ op: 'logout' });
+  if (r.error && r.error !== 'login') { hooks.toast(t(`msg.${r.error}`)); return false; }
+  hooks.saved.del('key');
+  return true;
+}
+export const setPassword = (pw) => call({ op: 'password', pw }).then((r) => r.error ?? '');
 
 const OPEN = { shop: openShop, rank: openRank, friends: openFriends };
 export const openHub = (what) => OPEN[what]();
 async function load(what) {
-  const { name, avatar } = hooks.card();
-  const r = await ask({ op: 'me', name, avatar }, () => openHub(what));
+  const r = await ask({ op: 'me' }, () => openHub(what));
   if (!r) return false;
-  info = r;
+  got(r);
   if (!$(what).open) hooks.openDialog($(what));
   paint();
   return true;
@@ -141,11 +149,11 @@ async function openRank() {
   if (!r) return;
   $('rank-mine').textContent = r.mine ? t('rank.mine', { n: r.mine, all: r.count, money: nyang(info.money) }) : t('rank.noname');
   $('rank-list').replaceChildren(...r.top.map((p) => el('li', { className: p.me ? 'me-row' : '' },
-    el('b', { className: 'place', textContent: p.place }), avatarImg(p.avatar), el('span', { textContent: p.name }), el('b', { textContent: nyang(p.money) }))));
+    el('b', { className: 'place', textContent: p.place }), avatarImg(p.avatar), el('div', {}, el('span', { textContent: p.name }), el('small', { textContent: t('user.no', { n: p.no }) })), el('b', { textContent: nyang(p.money) }))));
 }
 
 // ---------- 친구 ----------
-function openFriends() { $('key-show').textContent = ''; return load('friends'); }
+function openFriends() { return load('friends'); }
 async function act(op, code) {
   const r = await ask({ op, code }, () => openHub('friends'));
   if (!r) return;
@@ -156,7 +164,7 @@ async function act(op, code) {
 function paintFriends() {
   $('my-code').textContent = info.code;
   const person = (p, note, ...buttons) => el('li', {}, avatarImg(p.avatar),
-    el('div', {}, el('b', { textContent: p.name || t('friend.noname') }), el('small', { textContent: note })), ...buttons);
+    el('div', {}, el('b', { textContent: p.name || t('friend.noname') }), el('small', { textContent: `${t('user.no', { n: p.no })}${note ? ` · ${note}` : ''}` })), ...buttons);
   $('ask-list').replaceChildren(...info.asks.map((p) => person(p, t('friend.wants'),
     btn(t('friend.yes'), () => act('accept', p.code), 'second'), btn(t('friend.no'), () => act('drop', p.code)))));
   const order = (p) => (p.room ? 0 : p.online ? 1 : 2);

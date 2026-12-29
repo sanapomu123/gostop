@@ -5,10 +5,10 @@ import { createCabo } from './cabo.js';
 import { cardFace, backSVG, cardName } from './cards.js';
 import { t, term, get, setTheme, collectText, applyTheme } from './theme.js';
 import { openEditor } from './editor.js';
-import { me, loadProfile, save, card, record, avatarImg, showCard, openProfile } from './profile.js';
+import { me, loadProfile, save, card, avatarImg, showCard, openProfile, synced } from './profile.js';
 import { BOT_AVATARS } from './avatars.js';
 import { START_MONEY, DRAW_BELOW } from './shared/accounts.js';
-import { loadHub, openHub, myKey, bankAccount, keepBank, refresh as refreshHub } from './hub.js';
+import { loadHub, openHub, myKey, bankAccount, keepBank, resetStats, push, login, logout as signOff, setPassword, refresh as refreshHub } from './hub.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -61,7 +61,7 @@ function online(first) {
         history.replaceState(null, '', `#${m.code}`);
         return;
       }
-      if (m.t === 'error') { closed = true; ws.close(); if (link === my) { if (m.code === 'pass') askPass(() => online(first), first.code); else { goHome(t(`msg.${m.code}`)); if (first.code) $('code').value = first.code; } } return; }
+      if (m.t === 'error') { closed = true; ws.close(); if (link === my) { if (m.code === 'pass') askPass(() => online(first), first.code); else if (m.code === 'login') { goHome(); if (first.code) $('code').value = first.code; signedOut(true); } else { goHome(t(`msg.${m.code}`)); if (first.code) $('code').value = first.code; } } return; }
       if (link === my) receive(m);
     };
     ws.onclose = () => {
@@ -75,7 +75,6 @@ function online(first) {
   open();
 }
 
-let soloId = ''; // 전적에 셀 연습판. 꾸미기 미리보기는 세지 않는다
 /** 입장 비밀번호를 묻고, 하려던 입장을 이어서 한다 */
 let waiting = null;
 function askPass(next, code) {
@@ -94,8 +93,8 @@ $('pass-form').onsubmit = (e) => {
   waiting();
 };
 
+/** 혼자 연습. 꾸미기 미리보기(count 가 아닐 때)는 머니를 쓰지 않는다. */
 function solo(n, count = true, Kind = Room) {
-  soloId = count ? `solo${Date.now()}` : '';
   const r = new Kind('', { local: true, onPaid: keepBank, seon: count });
   const acct = count && bankAccount() ? bankAccount() : { money: START_MONEY, play: true };
   const { player } = r.join({ ...card(), name: myName() || t('game.guest') }, (m) => receive(structuredClone(m)), acct);
@@ -118,24 +117,15 @@ function receive(m) {
   if (m.t === 'replaced') { goHome(t('msg.replaced')); return; }
   if (m.t !== 'state') return;
   room = m.room;
+  if (!room.local && room.you >= 0) me.online = room.players[room.you].stats; // 전적은 서버가 센다
   nameBots();
   document.body.classList.toggle('watching', watching());
   if (!m.frames.length) { epoch++; queue = []; running = false; view = null; showLobby(); return; }
-  tally(m.frames.at(-1).state);
   show(isCabo() ? 'cabo' : 'table');
   queue.push(...m.frames);
   // 창이 가려져 밀렸으면 최신 상태로 건너뛴다
   if (document.hidden || queue.length > 40) queue = queue.slice(-1);
   if (!running) run(epoch);
-}
-
-function tally({ phase, result: r, you }) {
-  if (isCabo() || phase !== 'over' || you < 0 || (room.local && !soloId)) return;
-  record(`${room.code || soloId}:${room.round}`, room.local, {
-    outcome: r.winner < 0 ? 'draw' : r.winner === you ? 'win' : 'lose',
-    money: r.money[you],
-    points: r.winner === you ? Math.max(...r.losers.map((l) => l.points)) : 0,
-  });
 }
 
 const WAIT = { pick: 700, seon: 2600, deal: 700, special: 600, bomb: 700, shake: 1300, go: 800, win: 1400, nagari: 1000, bonus: 600, take: 420, steal: 650 };
@@ -265,20 +255,19 @@ function baksNow(s, i) {
 function seatPanel(s, i) {
   const p = room.players[i] ?? { name: '', on: true, total: 0 };
   const box = el('div', `seat${s.turn === i && s.phase !== 'over' ? ' turn' : ''}`);
-  // 줄이 넘치면 아바타 밑이 아니라 이름 밑으로 내려가게 글자는 따로 묶는다
-  const row = el('div', 'who'), who = el('div', 'info');
+  const row = el('div', 'who'), info = el('div', 'info'), who = el('div', 'line');
   if (get('layout', 'showavatar') && p.name) row.append(face(i));
-  row.append(who);
+  row.append(info);
   who.append(el('b', '', p.name), el('span', 'pt', t('game.points', { n: s.scores[i].total })));
   if (get('layout', 'showpi')) who.append(el('span', '', t('game.pi', { n: s.scores[i].pi })));
   if (i !== s.you && get('layout', 'showcount')) who.append(el('span', '', t('game.count', { n: s.counts[i] })));
-  const tags = el('span', 'tags');
+  const tags = el('div', 'tags'); // 비어 있어도 한 줄을 차지해서, 꼬리표가 생겨도 화면이 밀리지 않는다
   if (s.go[i]) tags.append(el('i', 'good', t('game.go', { n: s.go[i] })));
   if (s.ppeoks[i]) tags.append(el('i', '', t('game.ppeok', { n: s.ppeoks[i] })));
   for (const b of baksNow(s, i)) tags.append(el('i', '', term(b)));
-  if (!p.on) tags.append(el('i', '', t('game.off')));
+  if (!p.on) tags.append(el('i', 'off', t('game.off')));
   if (get('layout', 'shownet')) who.append(el('span', 'net', t('game.have', { n: have(p.total) })));
-  if (tags.childElementCount) who.append(tags); // 꼬리표는 늘 이름 아랫줄
+  info.append(who, tags); // 꼬리표는 늘 이름 아랫줄
   const caps = el('div', 'caps');
   for (const k in GROUP) {
     const ids = s.caps[i].filter((id) => (id === GUKJIN && s.gukjin === 'pi' ? 'pi' : CARDS[id].k) === k);
@@ -705,33 +694,85 @@ setScreen(Number(saved.get('screen')));
 const myName = () => me.name;
 $('name').oninput = () => { me.name = $('name').value.trim(); };
 $('name').onchange = () => save();
+$('login').onclick = () => as(() => {});
+$('login-pw').onkeydown = (e) => { if (e.key === 'Enter' && !$('code').value.trim()) { e.preventDefault(); $('login').click(); } };
 $('me').onclick = () => openProfile();
 $('me-edit').onclick = () => openProfile(true);
 document.querySelectorAll('[data-profile]').forEach((b) => { b.onclick = () => openProfile(); });
 $('profile').addEventListener('close', () => paintMe());
 /** 이름을 이미 정했으면 첫 화면에서는 보여주기만 한다 */
-function adopt({ name, avatar }) { me.name = name; me.avatar = avatar ?? me.avatar; save(false); paintMe(); } // 이어하기: 계정의 이름과 아바타를 쓴다
 function paintMe() {
-  $('me-show').hidden = !me.name;
-  $('me-new').hidden = !!me.name;
+  const known = HAS_SERVER ? signed : !!me.name;
+  $('me-show').hidden = !known;
+  $('me-new').hidden = known;
   $('me-name').textContent = me.name;
 }
-function remember() {
-  if (!myName()) { paintMe(); $('name').focus(); toast(t('msg.name')); return false; }
-  save();
-  return true;
+let signed = !!saved.get('signed'); // 이 기기가 로그인돼 있다
+function signIn(on) {
+  signed = on;
+  if (on) saved.set('signed', '1'); else saved.del('signed');
+  paintMe();
+}
+function signedOut(tell) {
+  signIn(false);
+  if (tell) { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); $(me.name ? 'login-pw' : 'name').focus(); toast(t(me.name ? 'login.need' : 'msg.name')); }
+}
+/** 로그인하고 나서 fn 을 한다. 로그인돼 있으면 바로 한다. */
+let entering = false;
+async function as(fn, make = false) {
+  if (!HAS_SERVER || signed) { fn(); return; }
+  if (entering) return;
+  me.name = $('name').value.trim();
+  const pw = $('login-pw').value;
+  if (!me.name) { signedOut(true); return; }
+  if (pw.length < 4) { $('login-pw').focus(); toast(t(pw ? 'msg.short' : 'login.need')); return; }
+  entering = true;
+  const no = await login(card(), pw, make);
+  entering = false;
+  if (!no) { $('login-pw').value = ''; signIn(true); fn(); return; }
+  if (no === 'pass') { askPass(() => as(fn, make)); return; }
+  if (no === 'newname') {
+    $('newuser-title').textContent = t('login.new', { name: me.name });
+    $('newuser-ok').onclick = () => { $('newuser').close(); as(fn, true); };
+    openDialog($('newuser'));
+    return;
+  }
+  if (no === 'wrongpw') $('login-pw').select();
+  toast(t(`msg.${no}`));
+}
+/** 프로필 고치기에 붙는 비밀번호 바꾸기와 로그아웃 */
+function accountTools() {
+  if (!HAS_SERVER || !signed) return [];
+  const pw = el('input', '');
+  Object.assign(pw, { type: 'password', id: 'p-pw', maxLength: 50, autocomplete: 'new-password', placeholder: t('login.hint') });
+  const label = el('label', '', t('login.newpw'));
+  label.htmlFor = 'p-pw';
+  const row = el('div', 'row');
+  row.append(pw, button('second', t('login.change'), async () => {
+    const no = pw.value.length < 4 ? 'short' : await setPassword(pw.value);
+    if (!no) pw.value = '';
+    toast(t(no ? `msg.${no}` : 'login.changed'));
+  }));
+  const out = button('link', t('login.out'), async () => {
+    if (!out.dataset.sure) { out.dataset.sure = 1; out.textContent = t('login.out.sure'); return; }
+    if (!await signOff()) return;
+    saved.del('signed');
+    saved.set('profile', JSON.stringify({ drawings: me.drawings })); // 다음 사람에게 이름과 전적을 남기지 않는다
+    location.reload();
+  });
+  return [label, row, out];
 }
 function joinRoom(code, watch = false) {
   online({ t: 'join', code, watch, ...card(), token: watch ? null : saved.get(`t:${code}`) });
 }
-$('cabo-create').onclick = () => { $('mini').close(); if (remember()) online({ t: 'create', game: 'cabo', ...card() }); };
+$('cabo-create').onclick = () => { $('mini').close(); as(() => online({ t: 'create', game: 'cabo', ...card() })); };
 document.querySelectorAll('[data-cabo]').forEach((b) => { b.onclick = () => { $('mini').close(); solo(Number(b.dataset.cabo), true, CaboRoom); }; });
-$('create').onclick = () => { if (remember()) online({ t: 'create', ...card() }); };
+$('create').onclick = () => as(() => online({ t: 'create', ...card() }));
 function enter(watch) {
-  if (!HAS_SERVER || !remember()) return;
+  if (!HAS_SERVER) return;
   const code = $('code').value.trim().toUpperCase();
   if (code.length !== 4) { toast(t('msg.code')); $('code').focus(); return; }
-  joinRoom(code, watch);
+  as(() => joinRoom(code, watch));
 }
 $('enter').onsubmit = (e) => { e.preventDefault(); enter(false); };
 $('watch').onclick = () => enter(true);
@@ -770,6 +811,7 @@ function profileChanged(tell) {
   $('me').setAttribute('aria-label', t('profile.open'));
   const now = JSON.stringify(card());
   if (tell && link && !sample && now !== shown) link.send({ t: 'profile', ...card(), name: me.name || t('game.guest') });
+  if (tell && signed && !sample) push(card());
   shown = now;
 }
 
@@ -879,9 +921,9 @@ collectText();
 paintAdmin();
 const theme = draft() ?? await siteTheme();
 setTheme(theme);
-loadProfile({ saved, toast, openDialog, onChange: profileChanged, inGame });
+loadProfile({ saved, toast, openDialog, onChange: profileChanged, inGame, reset: resetStats, account: accountTools });
 paintMe();
-await loadHub({ saved, toast, openDialog, hasServer: HAS_SERVER, askPass, card: () => ({ ...card(), name: myName() }), adopt, enter: (code, watch) => { if (remember()) joinRoom(code, watch); } });
+await loadHub({ saved, toast, openDialog, hasServer: HAS_SERVER, askPass, signedOut, synced: (r, server) => { synced(r, server); if (server) signIn(true); }, enter: (code, watch) => as(() => joinRoom(code, watch)) });
 refresh();
 if (!HAS_SERVER) {
   document.body.classList.add('no-server');
@@ -892,10 +934,10 @@ if (!HAS_SERVER) {
     $('code').value = code;
     const was = tab.get(`t:${code}`);
     if (was) { joinRoom(code, was === 'watch'); return; } // 새로고침: 바로 제자리로
-    if (myName()) { joinRoom(code); return; } // 저장된 프로필이 있으면 묻지 않고 입장
+    if (signed) { joinRoom(code); return; } // 로그인돼 있으면 묻지 않고 입장
     lead = ['home.lead.invite', { code }]; paintLead();
     $('create').hidden = true;
-    $('name').focus();
+    $(me.name ? 'login-pw' : 'name').focus();
   };
   fromLink();
   addEventListener('hashchange', fromLink);

@@ -1,6 +1,6 @@
-// 내 프로필: 이름·한마디·아바타·전적(이 브라우저에 저장)과 32×32 도트 그림판
+// 내 프로필: 이름·한마디·아바타·전적(서버의 계정에도 저장)과 32×32 도트 그림판
 import { t } from './theme.js';
-import { cleanText, cleanProfile, cleanStats, addGame, AVATAR, EMPTY_STATS } from './shared/profile.js';
+import { cleanText, cleanProfile, cleanStats, AVATAR, EMPTY_STATS } from './shared/profile.js';
 import { SIZE, PALETTE, PRESETS, avatarURL, encode, decode } from './avatars.js';
 
 const $ = (id) => document.getElementById(id);
@@ -8,8 +8,8 @@ const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.crea
 const btn = (text, onclick, className = 'plain') => el('button', { type: 'button', textContent: text, onclick, className });
 const MAX_DRAWINGS = 8;
 
-export const me = { name: '', bio: '', avatar: PRESETS[0], drawings: [], online: { ...EMPTY_STATS }, solo: { ...EMPTY_STATS }, last: [] };
-let hooks; // { saved, toast, openDialog, onChange, inGame }
+export const me = { name: '', bio: '', avatar: PRESETS[0], drawings: [], online: { ...EMPTY_STATS }, no: 0 };
+let hooks; // { saved, toast, openDialog, onChange, inGame, reset, account }
 
 export function loadProfile(h) {
   hooks = h;
@@ -21,8 +21,6 @@ export function loadProfile(h) {
   me.avatar = p.avatar ?? PRESETS[Math.floor(Math.random() * PRESETS.length)];
   me.drawings = Array.isArray(raw?.drawings) ? raw.drawings.filter((d) => typeof d === 'string' && AVATAR.test(d)).slice(0, MAX_DRAWINGS) : [];
   me.online = cleanStats(raw?.online);
-  me.solo = cleanStats(raw?.solo);
-  me.last = Array.isArray(raw?.last) ? raw.last.slice(-20).map(String) : [];
   save(false);
 }
 export function save(tell = true) {
@@ -32,13 +30,11 @@ export function save(tell = true) {
 /** 방에 들어갈 때 함께 보내는 정보 */
 export const card = () => ({ name: me.name, bio: me.bio, avatar: me.avatar, stats: me.online });
 
-/** 끝난 판을 전적에 더한다. 같은 판(key)은 한 번만 센다. */
-export function record(key, solo, game) {
-  if (me.last.includes(key)) return;
-  me.last = [...me.last.slice(-19), key];
-  const k = solo ? 'solo' : 'online';
-  me[k] = addGame(me[k], game);
-  save();
+/** 서버에 있는 내 번호와 전적을 받는다. 친구와 친 전적은 서버 것이 맞다. */
+export function synced({ no, name, bio, avatar, stats }, server) {
+  me.no = no;
+  if (server) { me.name = name; me.bio = bio; me.avatar = avatar ?? me.avatar; me.online = cleanStats(stats); }
+  save(false);
 }
 
 export function avatarImg(code, cls = 'avatar') {
@@ -48,7 +44,7 @@ export function avatarImg(code, cls = 'avatar') {
 }
 
 const num = (n) => n.toLocaleString('ko-KR');
-function statsTable(list) {
+function statsTable(s) {
   const rows = [
     ['profile.games', (s) => t('profile.record', { w: num(s.w), l: num(s.g - s.w - s.d), d: num(s.d) })],
     ['profile.rate', (s) => (s.g ? `${Math.round(s.w / s.g * 100)}%` : '–')],
@@ -57,8 +53,7 @@ function statsTable(list) {
     ['profile.net', (s) => t('game.money', { n: `${s.net > 0 ? '+' : s.net < 0 ? '−' : ''}${num(Math.abs(s.net))}` })],
   ];
   const body = el('tbody');
-  if (list.length > 1) body.append(el('tr', {}, el('td'), ...list.map(([k]) => el('td', { className: 'num', textContent: t(k) }))));
-  for (const [k, f] of rows) body.append(el('tr', {}, el('td', { textContent: t(k) }), ...list.map(([, s]) => el('td', { className: 'num', textContent: f(s) }))));
+  for (const [k, f] of rows) body.append(el('tr', {}, el('td', { textContent: t(k) }), el('td', { className: 'num', textContent: f(s) })));
   return el('table', {}, body);
 }
 
@@ -66,10 +61,10 @@ function statsTable(list) {
 export function showCard(p, action) {
   const d = $('profile');
   const kids = [
-    el('div', { className: 'p-head' }, avatarImg(p.avatar, 'avatar big-avatar'), el('div', {}, el('h2', { textContent: p.name }), el('p', { textContent: p.bio || '' }))),
+    el('div', { className: 'p-head' }, avatarImg(p.avatar, 'avatar big-avatar'), el('div', {}, el('h2', { textContent: p.name }), ...(p.no ? [el('small', { className: 'no', textContent: t('user.no', { n: p.no }) })] : []), el('p', { textContent: p.bio || '' }))),
   ];
   if (p.bot) kids.push(el('p', { textContent: t('profile.bot') }));
-  else kids.push(statsTable(p.solo ? [['profile.online', p.stats], ['profile.solo', p.solo]] : [['profile.online', p.stats]]));
+  else kids.push(statsTable(p.stats));
   d.replaceChildren(...kids, el('div', { className: 'row' }, btn(t('profile.close'), () => d.close()), ...(action ? [action] : [])));
   d.scrollTop = 0;
   if (!d.open) hooks.openDialog(d);
@@ -79,8 +74,8 @@ export function showCard(p, action) {
 export function openProfile(edit = false) {
   if (hooks.inGame() || !edit) {
     const name = me.name || t('game.guest');
-    if (hooks.inGame()) showCard({ name, avatar: me.avatar, stats: me.online, solo: me.solo });
-    else showCard({ name, bio: me.bio, avatar: me.avatar, stats: me.online, solo: me.solo }, btn(t('profile.modify'), () => openProfile(true), 'second'));
+    if (hooks.inGame()) showCard({ name, no: me.no, avatar: me.avatar, stats: me.online });
+    else showCard({ name, no: me.no, bio: me.bio, avatar: me.avatar, stats: me.online }, btn(t('profile.modify'), () => openProfile(true), 'second'));
     return;
   }
   const d = $('profile');
@@ -113,9 +108,10 @@ export function openProfile(edit = false) {
     label('p-bio', t('profile.bio')), bio,
     el('h3', { textContent: t('profile.presets') }), pickRow(PRESETS), ...mine,
     btn(t('profile.draw'), () => openDraw(), 'second wide'),
-    el('h3', { textContent: t('profile.stats') }), statsTable([['profile.online', me.online], ['profile.solo', me.solo]]),
+    el('h3', { textContent: t('profile.stats') }), statsTable(me.online),
+    ...hooks.account(),
     el('div', { className: 'row' },
-      btn(t('profile.reset'), (e) => sure(e.target, 'profile.reset.sure', () => { me.online = { ...EMPTY_STATS }; me.solo = { ...EMPTY_STATS }; save(); openProfile(true); })),
+      btn(t('profile.reset'), (e) => sure(e.target, 'profile.reset.sure', async () => { if (!await hooks.reset()) { hooks.toast(t('msg.noserver')); return; } me.online = { ...EMPTY_STATS }; save(); openProfile(true); })),
       btn(t('profile.done'), () => openProfile(), 'second')),
   );
   if (!d.open) hooks.openDialog(d);
