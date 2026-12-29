@@ -1,0 +1,139 @@
+// 기프티콘 진열대와 내 기프티콘, 관리자 등록 화면. 사진은 이 브라우저에서 줄이고 위치 정보를 떼어 올린다.
+import { t } from './theme.js';
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const btn = (textContent, onclick, className) => el('button', { type: 'button', textContent, onclick, className });
+const BOX = '<svg viewBox="0 0 80 80" aria-hidden="true"><path d="M12 36h56v34H12z" fill="#c4212b"/><path d="M8 24h64v14H8z" fill="#de4846"/><path d="M34 24h12v46H34z" fill="#f2b82e"/><path d="M40 24c-6-14-22-14-20-5 1 5 12 5 20 5zm0 0c6-14 22-14 20-5-1 5-12 5-20 5z" fill="none" stroke="#f2b82e" stroke-width="5"/></svg>';
+const PAGE = 4; // 한 쪽에 보이는 기프티콘. 더 있으면 옆으로 넘긴다
+const dot = (d) => d.replaceAll('-', '.');
+
+export function createGifts({ ask, again, nyang, money, toast, openDialog, password }) {
+  let view = { shelf: [], mine: [] };
+  const picture = (g) => {
+    const box = el('span', { className: 'gift-pic' });
+    if (g.pic) box.append(el('img', { src: `gifts/${g.id}`, alt: '', loading: 'lazy' })); else box.innerHTML = BOX;
+    return box;
+  };
+  const valid = (g) => (g.until ? [el('small', { textContent: t('gift.valid', { d: dot(g.until) }) })] : []);
+  /** 두 번 눌러야 하는 버튼 */
+  const twice = (text, sure, fn, cls) => {
+    const b = btn(text, () => {
+      if (b.dataset.sure) { b.disabled = true; fn(b); return; }
+      b.dataset.sure = 1; b.textContent = sure;
+      setTimeout(() => { if (!b.disabled) { delete b.dataset.sure; b.textContent = text; } }, 4000);
+    }, cls);
+    return b;
+  };
+
+  function paint() {
+    const have = money();
+    const cards = view.shelf.map((g) => {
+      const off = g.sold || g.late;
+      const get = off || have < g.price
+        ? el('button', { type: 'button', disabled: true, className: 'plain', textContent: t(g.sold ? 'gift.soldout' : g.late ? 'gift.late' : 'gift.short') })
+        : twice(t('gift.get'), t('gift.sure'), () => buy(g), 'get');
+      return el('article', { className: off ? 'gift off' : 'gift' }, picture(g), el('b', { textContent: g.name }), el('i', { textContent: nyang(g.price) }), ...valid(g), get,
+        ...(off ? [el('span', { className: 'stamp', textContent: t(g.sold ? 'gift.sold' : 'gift.late') })] : []));
+    });
+    const shelf = $('shelf'), at = shelf.scrollLeft, pages = [];
+    for (let i = 0; i < cards.length; i += PAGE) pages.push(el('div', { className: 'page' }, ...cards.slice(i, i + PAGE)));
+    shelf.replaceChildren(...(pages.length ? pages : [el('p', { className: 'soon', textContent: t('gift.none') })]));
+    shelf.scrollLeft = at;
+    $('pager').hidden = pages.length < 2;
+    turned();
+    $('my-gifts').replaceChildren(...view.mine.map((g) => el('article', { className: 'my-gift' }, picture(g),
+      el('div', {}, el('b', { textContent: g.name }), ...valid(g), el('small', { textContent: t('gift.when', { d: dot(new Date(g.bought + 9 * 3600e3).toISOString().slice(0, 10)) }) })), btn(t('gift.look'), () => look(g), 'second'))),
+    ...(view.mine.length ? [] : [el('p', { className: 'soon', textContent: t('gift.mine.none') })]));
+  }
+  /** 몇 쪽을 보고 있는지 */
+  const page = () => Math.round($('shelf').scrollLeft / ($('shelf').clientWidth || 1));
+  function turned() {
+    const n = $('shelf').children.length, i = page(), [prev, now, next] = $('pager').children;
+    now.textContent = `${i + 1} / ${n}`;
+    prev.disabled = i <= 0; next.disabled = i >= n - 1;
+  }
+  const go = (d) => $('shelf').scrollTo({ left: (page() + d) * $('shelf').clientWidth, behavior: 'smooth' });
+  $('shelf').onscroll = turned;
+  $('pager').firstElementChild.onclick = () => go(-1);
+  $('pager').lastElementChild.onclick = () => go(1);
+
+  async function open() {
+    $('gift-admin').hidden = !ask || !password();
+    const r = ask && await ask({ op: 'gifts' }, again);
+    if (r) { view = r; money(r.money); }
+    paint();
+  }
+  async function buy(g) {
+    const r = await ask({ op: 'buy', id: g.id }, again);
+    if (r) {
+      money(r.money);
+      if (r.photo) show(r, t('gift.got'));
+    }
+    open();
+  }
+  async function look(g) {
+    const r = await ask({ op: 'photo', id: g.id }, again);
+    if (r) show({ ...g, ...r }, g.name);
+  }
+  function show(g, title) {
+    const d = $('gift-got'), src = `data:image/jpeg;base64,${g.photo}`, [img, name, until] = d.querySelector('.ticket').children;
+    d.querySelector('h2').textContent = title;
+    Object.assign(img, { src, alt: g.name });
+    name.textContent = g.name;
+    until.textContent = g.until ? t('gift.valid', { d: dot(g.until) }) : '';
+    Object.assign($('gift-save'), { href: src, download: `${g.name}.jpg` });
+    openDialog(d);
+  }
+
+  // ---------- 관리자 ----------
+  const files = { pic: null, photo: null };
+  const manage = (method, id = '', body) => fetch(`gifts${id && `/${id}`}`, { method, body, headers: { 'x-password': encodeURIComponent(password() ?? '') } }).catch(() => ({ ok: false, status: 0 }));
+  /** 긴 변을 max 로 줄인 JPEG(base64). 다시 그리므로 사진에 적힌 위치 정보도 빠진다. */
+  async function shrink(file, max, quality) {
+    const url = URL.createObjectURL(file);
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = el('canvas', { width: Math.max(1, Math.round(img.naturalWidth * k)), height: Math.max(1, Math.round(img.naturalHeight * k)) }), x = c.getContext('2d');
+      x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+      x.drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL('image/jpeg', quality).split(',')[1];
+    } finally { URL.revokeObjectURL(url); }
+  }
+  function drop(key, data) {
+    files[key] = data;
+    $(`gift-${key}`).parentElement.querySelector('.see').replaceChildren(...(data ? [el('img', { src: `data:image/jpeg;base64,${data}`, alt: '' })] : ['＋']));
+  }
+  for (const [key, max, q] of [['pic', 480, 0.85], ['photo', 1800, 0.93]]) {
+    $(`gift-${key}`).onchange = async (e) => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      try { drop(key, await shrink(file, max, q)); } catch { toast(t('gift.badphoto')); }
+    };
+  }
+  async function listed() {
+    const r = await manage('GET');
+    if (!r.ok) { toast(t(r.status === 403 ? 'admin.wrong' : 'msg.giftfail')); return; }
+    $('gift-warn').hidden = r.headers.get('x-keep') === 'yes';
+    $('gift-list').replaceChildren(...(await r.json()).map((g) => el('article', { className: 'my-gift' }, picture(g),
+      el('div', {}, el('b', { textContent: g.name }), el('small', { textContent: nyang(g.price) }), ...valid(g), el('small', { textContent: g.buyer === null ? t('gift.onsale') : t('gift.buyer', { name: g.buyer }) })),
+      twice(t('gift.drop'), t('gift.drop.sure'), async () => { if (!(await manage('DELETE', g.id)).ok) toast(t('msg.giftfail')); listed(); open(); }, 'plain'))));
+  }
+  $('gift-admin').onclick = () => { drop('pic', null); drop('photo', null); $('gift-form').reset(); $('gift-list').replaceChildren(); openDialog($('gift-new')); listed(); };
+  $('gift-form').onsubmit = async (e) => {
+    e.preventDefault();
+    if (!files.photo) { toast(t('gift.needphoto')); return; }
+    $('gift-add').disabled = true;
+    const r = await manage('POST', '', JSON.stringify({ name: $('gift-name').value, price: Number($('gift-price').value), until: $('gift-until').value, ...files }));
+    $('gift-add').disabled = false;
+    if (!r.ok) { toast(t(r.status === 403 ? 'admin.wrong' : 'msg.giftfail')); return; }
+    drop('pic', null); drop('photo', null); e.target.reset();
+    toast(t('gift.added'));
+    listed(); open();
+  };
+  return { open };
+}

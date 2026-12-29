@@ -1,6 +1,7 @@
 // 상점(냥 획득하기·기프티콘), 랭킹, 친구, 계정. 냥은 서버가 관리하고 연습판에서는 브라우저가 관리한다.
 import { t } from './theme.js';
 import { Accounts, KEY, newKey, DRAW_BELOW, MATCH } from './shared/accounts.js';
+import { createGifts } from './gifts.js';
 import { CARDS } from './shared/engine.js';
 import { avatarImg } from './profile.js';
 import { backSVG, cardFace, cardName } from './cards.js';
@@ -14,6 +15,7 @@ let hooks; // { saved, toast, openDialog, hasServer, card, askPass, enter(code, 
 let key = '';
 let info = null; // 마지막으로 받은 내 계정
 let bank = null; // 연습판의 계정 장부
+let gifts; // 기프티콘 진열대 화면
 
 export const myKey = () => key;
 export const resetStats = () => call({ op: 'reset' }).then((r) => !r.error);
@@ -32,6 +34,9 @@ export async function loadHub(h) {
   refresh();
   if (h.hasServer) setInterval(() => { if (!document.hidden) refresh(); }, 20000);
   $('match-go').onclick = startMatch;
+  $('match-intro').firstElementChild.innerHTML = [0, 1].map((id) => `<span>${cardFace(id)}</span>`).join('');
+  for (const b of $('shop').querySelectorAll('[data-tab]')) b.onclick = () => showTab(b.dataset.tab);
+  gifts = createGifts({ ask: bank ? null : ask, again: () => openShop(tab), nyang, money: (n) => { if (n !== undefined) { info.money = n; paint(); } return info?.money ?? 0; }, toast: h.toast, openDialog: h.openDialog, password: h.password });
   $('friend-form').onsubmit = (e) => { e.preventDefault(); act('ask', $('friend-code').value); };
 }
 
@@ -94,7 +99,7 @@ export async function logout() {
 }
 export const setPassword = (pw) => call({ op: 'password', pw }).then((r) => r.error ?? '');
 
-const OPEN = { shop: openShop, rank: openRank, friends: openFriends };
+const OPEN = { shop: () => openShop(), match: () => openMatch(), rank: openRank, friends: openFriends };
 export const openHub = (what) => OPEN[what]();
 async function load(what) {
   const r = await ask({ op: 'me' }, () => openHub(what));
@@ -108,15 +113,27 @@ async function load(what) {
 // ---------- 상점 ----------
 const LOOK = 600; // 틀린 두 장을 보여 주는 시간
 const game = { now: null, over: false, busy: false, end: 0, timer: 0 }; // 화면에 깔린 짝 맞추기 판
-async function openShop() {
-  if (!await load('shop') || game.busy) return;
-  const r = await ask({ op: 'match' }, () => openHub('shop'));
+let tab = 'gifts';
+async function openShop(to) {
+  if (!await load('shop')) return;
+  showTab(to ?? 'gifts');
+}
+const openMatch = () => openShop('match');
+function showTab(to) {
+  tab = to;
+  for (const b of $('shop').querySelectorAll('[data-tab]')) { b.classList.toggle('on', b.dataset.tab === to); b.setAttribute('aria-pressed', b.dataset.tab === to); }
+  for (const x of ['gifts', 'mine', 'match']) $(`tab-${x}`).hidden = x !== to;
+  if (to === 'match') resumeMatch(); else gifts.open();
+}
+async function resumeMatch() {
+  if (game.busy) return;
+  const r = await ask({ op: 'match' }, openMatch);
   if (r && !game.busy) lay(r);
 }
 async function startMatch() {
   if (game.busy) return;
   game.busy = true;
-  const r = await ask({ op: 'match', start: true }, () => openHub('shop'));
+  const r = await ask({ op: 'match', start: true }, openMatch);
   game.busy = false;
   if (r) lay(r);
 }
@@ -144,7 +161,7 @@ function lay(r) {
 function tick() {
   const ms = game.over ? 0 : Math.max(0, game.end - performance.now()), s = Math.ceil(ms / 1000);
   if (!game.over) {
-    $('match-time').textContent = t('shop.time', { n: s });
+    $('match-time').textContent = s;
     $('match-bar').classList.toggle('hurry', s <= 10);
     $('match-bar').style.setProperty('--left', ms / MATCH.ms);
   }
@@ -160,21 +177,30 @@ function turn(i, card) {
   b.setAttribute('aria-label', up ? t('shop.open', { n: i + 1, card: cardName(card) }) : t('shop.card', { n: i + 1 }));
 }
 function paintShop() {
-  const g = game.now, rich = info.money >= DRAW_BELOW;
-  $('match').hidden = $('match-bar').hidden = !g;
-  $('match-help').hidden = !!g && !(game.over && rich);
-  $('match-help').textContent = t('shop.how', { pay: nyang(MATCH.pay), pairs: MATCH.pairs, bonus: nyang(MATCH.bonus), tries: MATCH.tries, sec: MATCH.ms / 1000 });
-  if (rich && (!g || game.over)) $('match-help').textContent = `${g ? '' : `${$('match-help').textContent} `}${t('shop.rich', { n: nyang(DRAW_BELOW) })}`;
-  $('match-go').hidden = !!g && !(game.over && !rich);
+  const g = game.now, rich = info.money >= DRAW_BELOW, idle = !g || game.over;
+  $('match-felt').hidden = !g;
+  $('match-intro').hidden = !!g;
+  if (!g) {
+    const rule = (value, note) => el('div', {}, el('dd', { textContent: value }), el('dt', { textContent: note }));
+    $('match-rules').replaceChildren(rule(t('shop.sec', { n: MATCH.ms / 1000 }), t('shop.sec.help')), rule(t('shop.tries', { n: MATCH.tries }), t('shop.tries.help')),
+      rule(`+${nyang(MATCH.pay)}`, t('shop.pay.help')), rule(`+${nyang(MATCH.bonus)}`, t('shop.bonus.help')));
+  }
+  $('match-help').hidden = !(idle && rich);
+  $('match-help').textContent = t('shop.rich', { n: nyang(DRAW_BELOW) });
+  $('match-go').hidden = !idle || (!!g && rich);
   $('match-go').disabled = rich;
   $('match-go').textContent = t(g ? 'shop.retry' : 'shop.start');
-  $('match-out').hidden = !game.over;
+  $('match-out').hidden = !g || !game.over;
+  $('match').classList.toggle('done', game.over);
   if (!g) return;
   tick();
   $('match-left').textContent = t('shop.left', { n: g.left });
   $('match-pairs').textContent = t('shop.pairs', { n: g.pairs, all: MATCH.pairs });
-  $('match-won').textContent = `+${nyang(g.won)}`;
-  $('match-out').textContent = game.over ? t(g.pairs === MATCH.pairs ? 'shop.clear' : g.left ? 'shop.timeup' : 'shop.done', { n: nyang(g.won), pairs: g.pairs }) : '';
+  $('match-won').textContent = nyang(g.won);
+  const [title, sum, note] = $('match-out').children;
+  title.textContent = t(g.pairs === MATCH.pairs ? 'shop.clear' : g.left ? 'shop.timeup' : 'shop.done');
+  sum.textContent = `+${nyang(g.won)}`;
+  note.textContent = t('shop.got', { n: g.pairs });
 }
 async function flip(i) {
   if (game.busy || game.over || spot(i).classList.contains('open')) return;
@@ -183,7 +209,7 @@ async function flip(i) {
   const r = await call({ op: 'flip', i });
   if (r.error) { // 다른 기기에서 뒤집었으면 판을 다시 맞추고, 시간이 다 됐으면 끝낸다
     game.busy = false;
-    if (r.error === 'bad') openShop(); else if (r.error === 'nomatch') { game.over = true; paint(); } else hooks.toast(t(`msg.${r.error}`));
+    if (r.error === 'bad') resumeMatch(); else if (r.error === 'nomatch') { game.over = true; paint(); } else hooks.toast(t(`msg.${r.error}`));
     return;
   }
   turn(i, r.card);

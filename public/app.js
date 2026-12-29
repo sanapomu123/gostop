@@ -594,7 +594,7 @@ function showResult(s) {
   if (r.short) out.push(el('p', '', t('result.short')));
   const low = !watching() && room.players[room.you].total < DRAW_BELOW;
   if (HAS_SERVER && room.local) out.push(el('p', '', t('result.practice')));
-  else if (low) out.push(button('plain wide', t('result.draw.go'), () => openHub('shop')));
+  else if (low) out.push(button('plain wide', t('result.draw.go'), () => openHub('match')));
   overButtons(out);
   ask(`over${room.round}${room.host}${room.players.map((p) => p.name + p.total)}`, out);
 }
@@ -930,7 +930,7 @@ const theme = draft() ?? await siteTheme();
 setTheme(theme);
 loadProfile({ saved, toast, openDialog, onChange: profileChanged, inGame, reset: resetStats, account: accountTools });
 paintMe();
-await loadHub({ saved, toast, openDialog, hasServer: HAS_SERVER, askPass, signedOut, synced: (r, server) => { synced(r, server); if (server) signIn(true); }, enter: (code, watch) => as(() => joinRoom(code, watch)) });
+await loadHub({ saved, toast, openDialog, hasServer: HAS_SERVER, askPass, signedOut, password: () => adminPw, synced: (r, server) => { synced(r, server); if (server) signIn(true); }, enter: (code, watch) => as(() => joinRoom(code, watch)) });
 refresh();
 if (!HAS_SERVER) {
   document.body.classList.add('no-server');

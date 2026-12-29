@@ -63,7 +63,7 @@ export const LAYOUT = {
 
 export const GROUPS = {
   home: '첫 화면', lobby: '대기실', game: '게임판', ask: '선택 창', result: '결과 창',
-  chat: '한마디', profile: '프로필', draw: '그림판', avatar: '아바타 이름', mini: '미니게임', cabo: '카보', shop: '상점', rank: '랭킹', friend: '친구', quit: '나가기 창', view: '화면 투명도', pass: '입장 비밀번호', admin: '관리자 로그인', term: '화투 용어', msg: '안내 메시지', rules: '규칙',
+  chat: '한마디', profile: '프로필', draw: '그림판', avatar: '아바타 이름', mini: '미니게임', cabo: '카보', shop: '상점', gift: '기프티콘', rank: '랭킹', friend: '친구', quit: '나가기 창', view: '화면 투명도', pass: '입장 비밀번호', admin: '관리자 로그인', term: '화투 용어', msg: '안내 메시지', rules: '규칙',
 };
 
 // 화면에 따라 바뀌는 문구. 고정 문구는 index.html 의 data-t 에서 읽어 더한다.
@@ -99,9 +99,13 @@ export const TEXT = {
   'cabo.say.take': '{name}, 버린 카드를 가져감', 'cabo.say.draw': '{name}, 카드를 뽑음', 'cabo.say.discard': '{name}, 버림', 'cabo.say.swap': '{name}, {n}장 바꿈', 'cabo.say.begin': '시작!', 'cabo.say.reveal': '카드 공개!',
   'cabo.win': '이번 판은 {name} 승리', 'cabo.champ': '최종 우승 {name}!', 'cabo.moon': '{name} 12·12·13·13 완성! 나머지는 모두 50점이에요.', 'cabo.missed': '{name} 카보 실패로 10점이 더해졌어요.',
   'cabo.col.name': '이름', 'cabo.col.cards': '카드', 'cabo.col.score': '이번 판', 'cabo.col.total': '합계', 'cabo.next': '다음 판', 'cabo.newgame': '0점부터 다시',
-  'shop.rich': '보유 냥이 {n}보다 적을 때 할 수 있어요.', 'shop.how': '같은 달끼리 짝을 맞춰 보세요. 한 쌍에 {pay}, {pairs}쌍을 모두 맞히면 {bonus}을 더 받아요. {sec}초 안에 {tries}번까지 뒤집을 수 있어요.', 'shop.time': '{n}초', 'shop.timeup': '시간이 다 됐어요. {pairs}쌍 +{n}',
-  'shop.start': '시작하기', 'shop.retry': '한 판 더', 'shop.left': '기회 {n}번', 'shop.pairs': '{n}/{all}쌍', 'shop.card': '{n}번째 패', 'shop.open': '{n}번째 패, {card}',
-  'shop.clear': '모두 맞혔어요! +{n}', 'shop.done': '기회를 다 썼어요. {pairs}쌍 +{n}',
+  'shop.rich': '보유 냥이 {n}보다 적을 때 할 수 있어요.', 'shop.sec': '{n}초', 'shop.sec.help': '제한 시간', 'shop.tries': '{n}번', 'shop.tries.help': '뒤집을 기회', 'shop.pay.help': '한 쌍마다', 'shop.bonus.help': '모두 맞히면',
+  'shop.start': '시작하기', 'shop.retry': '한 판 더', 'shop.left': '남은 기회 {n}번', 'shop.pairs': '{n}/{all}', 'shop.card': '{n}번째 패', 'shop.open': '{n}번째 패, {card}',
+  'shop.clear': '모두 맞혔어요!', 'shop.done': '기회를 다 썼어요', 'shop.timeup': '시간이 다 됐어요', 'shop.got': '{n}쌍 성공',
+  'gift.get': '획득하기', 'gift.sure': '한 번 더 누르면 획득', 'gift.short': '냥 부족', 'gift.sold': '매진', 'gift.soldout': '판매 완료', 'gift.late': '기간 만료', 'gift.got': '🎁 획득했어요!', 'gift.look': '보기',
+  'gift.valid': '{d}까지', 'gift.when': '{d} 획득', 'gift.none': '아직 진열된 기프티콘이 없어요.', 'gift.mine.none': '아직 획득한 기프티콘이 없어요.',
+  'gift.added': '진열했어요.', 'gift.needphoto': '진짜 기프티콘 사진을 골라 주세요.', 'gift.badphoto': '이 사진은 읽을 수 없어요. 화면을 캡처한 사진으로 해 보세요.', 'gift.drop': '치우기', 'gift.drop.sure': '정말 치우기', 'gift.buyer': '{name}님이 획득', 'gift.onsale': '판매 중',
+  'msg.nogift': '없어진 기프티콘이에요.', 'msg.sold': '방금 다른 사람이 획득했어요.', 'msg.expired': '유효 기간이 지난 기프티콘이에요.', 'msg.inplay': '게임 중에는 획득할 수 없어요. 판이 끝난 뒤에 해 주세요.', 'msg.nomoney': '냥이 부족해요.', 'msg.giftfail': '처리하지 못했어요. 잠시 뒤 다시 해 주세요.',
   'rank.mine': '내 순위 {n}위 / {all}명 · {money}', 'rank.noname': '이름을 정하면 랭킹에 올라가요.',
   'login.need': '이름과 비밀번호를 적어 주세요.', 'login.new': '‘{name}’은(는) 처음 쓰는 이름이에요. 새로 만들까요?', 'login.taken': '다른 사람이 쓰는 이름이에요.',
   'login.newpw': '비밀번호 바꾸기', 'login.change': '바꾸기', 'login.changed': '비밀번호를 바꿨어요.', 'login.out': '로그아웃', 'login.out.sure': '한 번 더 누르면 로그아웃해요',

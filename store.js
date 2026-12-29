@@ -3,11 +3,11 @@ import { readFile, writeFile, rename, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 
 export async function openStore({ url, file }) {
-  let load, write, drop;
+  let load, write, drop, db;
   const all = new Map();
   if (url) {
     const { default: pg } = await import('pg');
-    const db = new pg.Pool({ connectionString: url, max: 3 });
+    db = new pg.Pool({ connectionString: url, max: 3 });
     db.on('error', (e) => console.error('데이터베이스 연결 오류:', e.message));
     await db.query('create table if not exists gostop_accounts (code text primary key, data jsonb not null)');
     load = async () => (await db.query('select data from gostop_accounts')).rows.map((r) => r.data);
@@ -55,5 +55,5 @@ export async function openStore({ url, file }) {
     all.delete(a.code); dirty.delete(a); touched.add(a.code);
     busy = busy.then(() => (url ? drop(a.code) : write())).catch((e) => console.error('계정 지우기 실패:', e.message));
   };
-  return { list, flush, remove, reload, waiting: () => dirty.size, theme: () => theme, saveTheme, save(a) { all.set(a.code, a); touched.add(a.code); dirty.add(a); timer ??= setTimeout(flush, 200); } };
+  return { db, list, flush, remove, reload, waiting: () => dirty.size, theme: () => theme, saveTheme, save(a) { all.set(a.code, a); touched.add(a.code); dirty.add(a); timer ??= setTimeout(flush, 200); } };
 }

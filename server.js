@@ -11,6 +11,7 @@ import { Accounts, KEY } from './public/shared/accounts.js';
 import { cleanText } from './public/shared/profile.js';
 import { cleanTheme } from './public/theme.js';
 import { openStore } from './store.js';
+import { openGifts, giftShop, jpeg, cleanDate } from './gifts.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(HERE, 'public');
@@ -57,7 +58,9 @@ function refuse(req) {
   return 403;
 }
 
-const store = await openStore({ url: process.env.DATABASE_URL, file: process.env.DATA_FILE || path.join(HERE, 'data', 'accounts.json') });
+const DATA_FILE = process.env.DATA_FILE || path.join(HERE, 'data', 'accounts.json');
+const store = await openStore({ url: process.env.DATABASE_URL, file: DATA_FILE });
+const gifts = await openGifts({ db: store.db, file: path.join(path.dirname(DATA_FILE), 'gifts.json') });
 const KEEP = { 'x-keep': store.reload ? 'yes' : 'no' }; // 기록이 데이터베이스에 남는지
 const seats = new Map(); // 계정 → { room, token } 지금 앉은 자리
 const accounts = new Accounts(store.list, {
@@ -75,6 +78,10 @@ if (store.reload) {
   const again = setInterval(() => store.reload().then((rows) => accounts.merge(rows), (e) => console.error('다시 읽기 실패:', e.message)), 15000).unref();
   setTimeout(() => clearInterval(again), 5 * 60000).unref();
 }
+
+const seatOf = (a) => { const s = seats.get(a); return s?.room.find(s.token) ? s.room : null; };
+const shop = giftShop({ gifts, save: store.save, playing: (a) => !!seatOf(a)?.playing });
+const MAX_GIFTS = 300, MAX_PIC = 400_000, MAX_PHOTO = 3_000_000;
 
 /** 이름과 비밀번호로 들어온다. 어느 기기든 같은 이름이면 같은 유저다. 처음 쓰는 이름은 make 일 때만 만든다. */
 async function login(m) {
@@ -123,9 +130,41 @@ async function api(req, res) {
     done({});
     return;
   }
+  const sell = { gifts: () => shop.shelf(a), buy: () => shop.buy(a, m.id), photo: () => shop.photo(a, m.id) }[m.op];
+  if (sell) {
+    let r;
+    try { r = await sell(); } catch (e) { console.error('기프티콘 오류:', e.message); r = { error: 'giftfail' }; }
+    if (m.op === 'buy' && !r.error) { await store.flush(); seatOf(a)?.sync(); }
+    done(r);
+    return;
+  }
   const out = accounts.run(a, m);
   if (out.hit) seats.get(a)?.room.sync();
   done(out);
+}
+
+/** 관리자: 기프티콘 목록 보기(GET), 등록(POST), 치우기(DELETE) */
+async function manageGifts(req, res, id) {
+  const no = refuse(req);
+  if (no) { res.writeHead(no, { connection: 'close' }).end(); return; }
+  try {
+    if (req.method === 'DELETE') { await gifts.drop(id); res.writeHead(204).end(); return; }
+    if (req.method === 'POST') {
+      const chunks = [];
+      let size = 0;
+      for await (const c of req) { size += c.length; if (size > 5_000_000) { res.writeHead(413, { connection: 'close' }).end(); return; } chunks.push(c); }
+      let m;
+      try { m = JSON.parse(Buffer.concat(chunks).toString()); } catch { m = null; }
+      const name = cleanText(m?.name, 20), price = m?.price, photo = jpeg(m?.photo, MAX_PHOTO), pic = m?.pic ? jpeg(m.pic, MAX_PIC) : undefined, until = cleanDate(m?.until);
+      if (until === undefined || !name || !Number.isInteger(price) || price < 1 || price > 1e9 || !photo || pic === null) { res.writeHead(400).end(); return; }
+      if ((await gifts.list()).length >= MAX_GIFTS) { res.writeHead(409).end(); return; }
+      await gifts.add({ id: randomBytes(9).toString('hex'), name, price, until, at: Date.now(), pic, photo });
+      res.writeHead(204).end();
+      return;
+    }
+    const list = (await gifts.list()).filter((g) => !g.hidden).map((g) => ({ id: g.id, name: g.name, price: g.price, until: g.until ?? null, pic: g.pic, buyer: g.buyer ? g.buyerName : null, bought: g.bought }));
+    res.writeHead(200, { 'content-type': TYPES['.json'], 'cache-control': 'no-store', ...KEEP }).end(JSON.stringify(list));
+  } catch (e) { console.error('기프티콘 관리 오류:', e.message); if (!res.headersSent) res.writeHead(500, { connection: 'close' }).end(); }
 }
 
 async function saveTheme(req, res) {
@@ -157,6 +196,13 @@ const server = http.createServer(async (req, res) => {
   if (p === '/health') { res.writeHead(200, KEEP).end('ok'); return; }
   if (p === '/admin' && req.method === 'POST') { res.writeHead(refuse(req) || 204).end(); return; }
   if (p === '/api' && req.method === 'POST') { await api(req, res); return; }
+  if (p === '/gifts' || (p.startsWith('/gifts/') && req.method === 'DELETE')) { await manageGifts(req, res, p.slice(7)); return; }
+  if (p.startsWith('/gifts/')) { // 진열용 그림
+    const pic = await gifts.pic(p.slice(7)).catch(() => null);
+    if (!pic) { res.writeHead(404).end(); return; }
+    res.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'private, max-age=31536000, immutable', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex' }).end(pic);
+    return;
+  }
   if (p === '/theme.json' && req.method === 'PUT') { await saveTheme(req, res); return; }
   if (p === '/theme.json' && store.theme()) { res.writeHead(200, { 'content-type': TYPES['.json'], 'cache-control': 'no-cache' }).end(JSON.stringify(store.theme())); return; }
   const file = p === '/theme.json' ? THEME_FILE : path.join(PUBLIC, p === '/' ? 'index.html' : p);
