@@ -199,7 +199,7 @@ td.num{text-align:right;white-space:nowrap;font-weight:700}
 @keyframes alarm{from{scale:.7;opacity:0}}
 
 /* 굳은자 · 관전 */
-#hand .card[data-sure]::after{content:attr(data-sure);position:absolute;left:0;right:0;bottom:0;padding:1px 0;background:var(--yellow);color:#211;font-size:clamp(9px,calc(var(--w)*.17),14px);line-height:1.35;font-weight:700;text-align:center;border-radius:0 0 calc(var(--w)*var(--cardr)) calc(var(--w)*var(--cardr))}
+#hand .card[data-sure]::after{content:attr(data-sure);position:absolute;left:0;right:0;bottom:0;padding:1px 0;background:var(--yellow);color:#211;font-size:clamp(10px,calc(var(--w)*.2),14px);line-height:1.3;font-weight:700;text-align:center;border-radius:0 0 calc(var(--w)*var(--cardr)) calc(var(--w)*var(--cardr))}
 .watch-note{align-self:center;margin:0}
 .watching #chat-btn,.watching #start{display:none}
 
