@@ -1,4 +1,4 @@
-// 화투 48장은 hwatu.webp 한 장(8×6, 카드 번호 순)에서 잘라 쓰고, 보너스패와 뒷면만 직접 그린다.
+// 화투 48장은 hwatu-hd.webp 한 장(8×6, 카드 번호 순)에서 잘라 쓰고, 보너스패와 뒷면만 직접 그린다.
 import { CARDS } from './shared/engine.js';
 import { t } from './theme.js';
 

@@ -629,7 +629,7 @@ function overButtons(out, again = 'result.again') {
   }
   if (!watching() && room.host === room.you) {
     out.push(button('main', t(again), () => link.send({ t: 'start' })));
-    if (!room.local) out.push(button('link', t('result.lobby'), () => link.send({ t: 'lobby' })));
+    if (!room.local) { out.push(button('link', t('result.lobby'), () => link.send({ t: 'lobby' }))); return; } // 방장은 대기실에서 나간다
   } else out.push(el('p', '', t('result.wait')));
   out.push(button('link', t(room.local ? 'result.home' : 'result.leave'), leave));
 }
@@ -1061,7 +1061,7 @@ document.querySelectorAll('[data-edit]').forEach((b) => {
 
 // ---------- 시작 ----------
 document.querySelectorAll('.card.back').forEach((c) => { c.innerHTML = backSVG; });
-$('fan').innerHTML = '<img src="home.webp" width="378" height="440" alt="">';
+$('fan').innerHTML = '<img src="home-hd.webp" width="378" height="440" alt="">';
 collectText();
 paintAdmin();
 const theme = draft() ?? await siteTheme();

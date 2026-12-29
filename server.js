@@ -235,7 +235,8 @@ const server = http.createServer(async (req, res) => {
   if (!type || (file !== THEME_FILE && !file.startsWith(PUBLIC + path.sep))) { res.writeHead(404).end('Not found'); return; }
   try {
     const body = await readFile(file);
-    res.writeHead(200, { 'content-type': type, 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex, nofollow' });
+    res.writeHead(200, { 'content-type': type, 'cache-control': type === 'image/webp' ? 'public, max-age=2592000' : 'no-cache', // 그림은 바꿀 때 이름도 바꾼다
+      'x-content-type-options': 'nosniff', 'x-robots-tag': 'noindex, nofollow' });
     res.end(body);
   } catch { res.writeHead(404).end('Not found'); }
 });

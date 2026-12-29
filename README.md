@@ -90,10 +90,10 @@ WebSocket을 지원하는 Node 호스팅이면 됩니다.
 | `public/bot-art.js` | 봇 아바타 네 장(32×32 도트) |
 | `public/gift-art.js` | 진열용 일러스트. `ART`에 이름과 그림을 더하면 고를 수 있다 |
 | `public/app.js`, `cards.js`, `style.css` | 화면 |
-| `public/home.webp` | 첫 화면의 화투 네잎클로버 |
+| `public/home-hd.webp` | 첫 화면의 화투 네잎클로버 |
 | `public/theme.js`, `editor.js` | 꾸미기 설정과 편집기 |
 | `public/profile.js`, `avatars.js`, `shared/profile.js` | 프로필, 그림판, 전적 |
-| `public/hwatu.webp` | 화투 그림. `tools/make-sprite.py`가 `tools/hwatu-source.webp`에서 만듦 |
+| `public/hwatu-hd.webp` | 화투 그림. `tools/make-sprite.py`가 `tools/hwatu-source.webp`에서 만듦(키우고 테두리를 맞춤). 그림은 브라우저가 30일 저장하므로 바꾸면 이름도 바꾼다 |
 
 패는 서버가 섞고 나눕니다. 광이나 고도리 패가 처음부터 한 사람 손이나 바닥에 몰리면 다시 섞습니다. 보너스 쌍피 두 장이 첫 바퀴에 다 나올 수 있을 때도 다시 섞습니다. 상대 손패와 더미 순서는 브라우저로 보내지 않습니다.
 차례마다 60초이고, 시간이 지나거나 연결이 12초 넘게 끊기면 봇이 한 번 대신 칩니다.
