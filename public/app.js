@@ -245,7 +245,7 @@ function face(i) {
   const b = button('face-btn', '', () => { if (i === room.you && !sample) openProfile(); else showCard(room.players[i]); });
   b.append(avatarImg(p.avatar));
   b.setAttribute('aria-label', t('profile.see', { name: p.name }) + (p.leaving ? `, ${t('game.leaving')}` : ''));
-  if (p.leaving && i !== room.you) {
+  if (p.leaving) {
     const out = el('span', 'out');
     out.title = t('game.leaving');
     out.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4H5v16h8M10 12h10M16 8l4 4-4 4"/></svg>';
