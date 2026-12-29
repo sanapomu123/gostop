@@ -5,7 +5,7 @@ import { cleanText as clean, cleanProfile, addGame } from './profile.js';
 import { START_MONEY } from './accounts.js';
 
 const BOT_NAMES = ['봇 순이', '봇 돌이', '봇 영감'];
-const BOT_ODDS = { '봇 순이': 4, '봇 돌이': 3, '봇 영감': 3 }; // 나올 비율. 봇 순이(짼해)만 살짝 높다
+const BOT_ODDS = { '봇 순이': 34, '봇 돌이': 33, '봇 영감': 33 }; // 나올 비율(%)
 const MAX_WATCHERS = 20;
 // 봇과 혼자 연습하는 사람의 냥. 모자라면 판을 시작할 때 다시 채운다.
 const playMoney = () => ({ money: START_MONEY, play: true });
