@@ -62,6 +62,13 @@ function statsTable(s, money) {
   return el('table', {}, body);
 }
 
+/** 글자 앞의 빈 틈만큼 당겨, 크기가 다른 두 줄도 획이 같은 자리에서 시작하게 한다 */
+const pen = document.createElement('canvas').getContext('2d');
+function flushLeft(e) {
+  const c = getComputedStyle(e);
+  pen.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`;
+  e.style.marginLeft = `${pen.measureText(e.textContent[0] ?? '').actualBoundingBoxLeft}px`;
+}
 /** 다른 사람의 프로필 보기 */
 export function showCard(p, action) {
   const d = $('profile');
@@ -70,6 +77,7 @@ export function showCard(p, action) {
   ];
   if (!p.bot) kids.push(statsTable(p.stats, p.total));
   d.replaceChildren(...kids, el('div', { className: 'row' }, ...(action ? [action] : []), btn(t('profile.close'), () => d.close(), 'second')));
+  if (p.bot) d.querySelectorAll('.p-head h2,.p-head p').forEach(flushLeft);
   d.scrollTop = 0;
   if (!d.open) hooks.openDialog(d);
 }
