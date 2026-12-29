@@ -17,8 +17,9 @@
 <div id="app">
 <main id="home" class="screen">
   <button type="button" class="round more" aria-label="더 보기" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/></svg></button>
-  <div class="more-list" hidden><button type="button" data-open="rules"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9 9h6M9 13h6"/></svg><span data-t="home.rules">규칙 보기</span></button><button type="button" data-open="view"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></svg><span data-t="view.open">투명도</span></button><button type="button" data-edit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4L16 5l3 3L9 18z"/></svg><span data-t="home.edit">꾸미기</span></button><button type="button" class="needs-server" data-admin id="give-open"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></svg><span data-t="give.open">냥 주기</span></button></div>
+  <div class="more-list" hidden><button type="button" data-open="rules"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9 9h6M9 13h6"/></svg><span data-t="home.rules">규칙 보기</span></button><button type="button" data-open="seotda-ranks"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l8-3 5 14-8 3zM15 5h5v13h-2"/></svg><span data-t="sd.ranks">족보</span></button><button type="button" data-open="view"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></svg><span data-t="view.open">투명도</span></button><button type="button" data-edit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4L16 5l3 3L9 18z"/></svg><span data-t="home.edit">꾸미기</span></button><button type="button" class="needs-server" data-admin id="give-open"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></svg><span data-t="give.open">냥 주기</span></button></div>
   <div class="fan" id="fan" aria-hidden="true"></div>
+  <div class="duo fan" id="sd-fan" aria-hidden="true"></div>
   <p class="lead" id="lead"></p>
   <form id="enter" class="sheet">
     <div class="me">
@@ -30,6 +31,11 @@
       <div class="row needs-server"><input id="login-pw" type="password" maxlength="50" autocomplete="current-password" data-t-ph="login.hint" placeholder="4자 이상"><button type="button" class="second" id="login" data-t="login.go">로그인</button></div></div>
     </div>
     <div class="hub"><button type="button" class="plain" data-hub="shop" data-t="home.shop">상점</button><button type="button" class="plain needs-server" data-hub="rank" data-t="home.rank">랭킹</button><button type="button" class="plain needs-server" data-hub="friends"><span data-t="home.friends">친구</span><i id="asks-n"></i></button></div>
+    <div class="channels">
+      <button type="button" data-channel="gostop"><span class="duo"></span><b data-t="channel.gostop">고스톱</b><small data-t="channel.gostop.n">2~3명</small></button>
+      <button type="button" data-channel="seotda"><span class="duo"></span><b data-t="channel.seotda">섯다</b><small data-t="channel.seotda.n">2~4명</small></button>
+    </div>
+    <div class="ch-head"><button type="button" class="round" id="ch-back" aria-label="채널 고르기로"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg></button><b id="ch-name"></b></div>
     <div class="online">
       <div class="row" id="join-row">
         <input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" data-t-ph="home.code" placeholder="방 코드" aria-label="방 코드 네 글자">
@@ -38,20 +44,24 @@
       </div>
       <button type="submit" id="join" class="main" data-t="home.join">입장하기</button>
     </div>
-    <div class="solo">
+    <div class="solo" data-for="gostop">
       <span data-t="home.solo">혼자 연습하기</span>
       <button type="button" class="plain" data-solo="2" data-t="home.solo2">맞고 (2인)</button>
       <button type="button" class="plain" data-solo="3" data-t="home.solo3">고스톱 (3인)</button>
     </div>
-    <button type="button" class="second" data-open="mini" data-t="home.mini">미니게임</button>
+    <div class="solo" data-for="seotda">
+      <span data-t="home.solo">혼자 연습하기</span>
+      <button type="button" class="plain" data-seotda="2" data-t="home.seotda2">두 장 섯다</button>
+      <button type="button" class="plain" data-seotda="3" data-t="home.seotda3">세 장 섯다</button>
+    </div>
   </form>
 </main>
 
 <main id="lobby" class="screen" hidden>
   <button type="button" class="round more" aria-label="더 보기" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/></svg></button>
-  <div class="more-list" hidden><button type="button" data-open="rules"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9 9h6M9 13h6"/></svg><span data-t="home.rules">규칙 보기</span></button><button type="button" data-open="view"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></svg><span data-t="view.open">투명도</span></button><button type="button" data-hub="shop"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14l-1 11H6zM9 9V7a3 3 0 0 1 6 0v2"/></svg><span data-t="home.shop">상점</span></button></div>
+  <div class="more-list" hidden><button type="button" data-open="rules"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9 9h6M9 13h6"/></svg><span data-t="home.rules">규칙 보기</span></button><button type="button" data-open="seotda-ranks"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l8-3 5 14-8 3zM15 5h5v13h-2"/></svg><span data-t="sd.ranks">족보</span></button><button type="button" data-open="view"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></svg><span data-t="view.open">투명도</span></button><button type="button" data-hub="shop"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9h14l-1 11H6zM9 9V7a3 3 0 0 1 6 0v2"/></svg><span data-t="home.shop">상점</span></button></div>
   <h1 data-t="lobby.title">대기실</h1>
-  <p class="lead" id="lobby-game" data-t="lobby.cabo" hidden>미니게임 · 카보</p>
+  <p class="lead" id="lobby-game" hidden></p>
   <div class="sheet">
     <div class="invite">
       <span data-t="lobby.code">방 코드</span><strong id="room-code"></strong>
@@ -60,7 +70,8 @@
     <input id="link" readonly aria-label="초대 링크">
     <ul id="seats"></ul>
     <div class="row host-only"><button type="button" class="plain" id="add-bot" data-t="lobby.addbot">봇 추가</button><button type="button" class="plain" id="remove-bot" data-t="lobby.removebot">봇 빼기</button></div>
-    <label class="unit" id="unit-row" for="unit"><span data-t="lobby.unit">점당</span> <select id="unit"><option value="10">10냥</option><option value="100">100냥</option><option value="500">500냥</option><option value="1000">1,000냥</option></select></label>
+    <label class="unit" id="unit-row" for="unit"><span id="unit-name"></span> <select id="unit"><option value="10">10냥</option><option value="100">100냥</option><option value="500">500냥</option><option value="1000">1,000냥</option></select></label>
+    <label class="unit" id="cards-row" for="cards" hidden><span data-t="lobby.cards">방식</span> <select id="cards"><option value="2" data-t="home.seotda2">두 장 섯다</option><option value="3" data-t="home.seotda3">세 장 섯다</option></select></label>
     <p id="watchers" hidden></p>
     <button type="button" id="start" class="main"></button>
     <button type="button" id="sit" class="second" data-t="lobby.sit" hidden>자리에 앉기</button>
@@ -72,7 +83,7 @@
   <header id="menu">
     <span id="status" role="status" aria-live="polite"></span>
     <button type="button" class="round more" aria-label="더 보기" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/></svg></button>
-    <div class="more-list" hidden><button type="button" id="sound" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 9c2 2 2 4 0 6"/></svg><span>소리 켬</span></button><button type="button" data-open="rules"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9 9h6M9 13h6"/></svg><span data-t="game.rules">규칙</span></button><button type="button" data-open="view"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></svg><span data-t="view.open">투명도</span></button><button type="button" data-edit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4L16 5l3 3L9 18z"/></svg><span data-t="game.edit">꾸미기</span></button></div>
+    <div class="more-list" hidden><button type="button" id="sound" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16 9c2 2 2 4 0 6"/></svg><span>소리 켬</span></button><button type="button" data-open="rules"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16H6zM9 9h6M9 13h6"/></svg><span data-t="game.rules">규칙</span></button><button type="button" data-open="seotda-ranks"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7l8-3 5 14-8 3zM15 5h5v13h-2"/></svg><span data-t="sd.ranks">족보</span></button><button type="button" data-open="view"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></svg><span data-t="view.open">투명도</span></button><button type="button" data-edit><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19l1-4L16 5l3 3L9 18z"/></svg><span data-t="game.edit">꾸미기</span></button></div>
     <button type="button" class="round" id="chat-btn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg><span class="sr" data-t="game.chat">채팅</span></button>
     <span class="coin menu-coin" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#f2b92f" stroke="#8a5d0a" stroke-width="1.5"/><rect x="7" y="7" width="6" height="6" fill="#8a5d0a"/></svg><b></b></span>
     <button type="button" class="round" id="quit-btn" data-open="quit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H5v16h9M10 12h10m-4-4l4 4-4 4"/></svg><span class="sr" data-t="game.quit">나가기</span></button>
@@ -97,6 +108,13 @@
   <section id="c-mine"></section>
   <section id="c-actions"></section>
 </main>
+
+<main id="seotda" hidden>
+  <section id="sd-opps"></section>
+  <section id="sd-middle" aria-label="판돈"><span data-t="sd.pot">판돈</span><strong id="sd-pot"></strong><p id="sd-help"></p></section>
+  <section id="sd-mine"></section>
+  <section id="sd-actions"></section>
+</main>
 </div>
 
 <dialog id="ask"></dialog>
@@ -108,8 +126,50 @@
   <p id="give-see" role="status" hidden></p>
   <div class="row"><button type="button" class="plain" data-close data-t="give.close">닫기</button><button class="second" id="give-go"></button></div></form></dialog>
 <dialog id="admin"><h2 data-t="admin.title">관리자 로그인</h2><form id="admin-form"><label for="admin-pw" data-t="admin.pw">비밀번호</label><input id="admin-pw" type="password" autocomplete="current-password"><div class="row"><button type="button" class="plain" data-close data-t="admin.cancel">취소</button><button class="second" data-t="admin.ok">로그인</button></div></form></dialog>
-<dialog id="mini"><h2 data-t="mini.title">미니게임</h2><p class="soon" data-t="mini.soon">준비 중이에요</p>
-  <button type="button" class="second wide" data-close data-t="mini.close">닫기</button></dialog>
+<dialog id="seotda-rules" class="rulebook">
+  <h2 data-t="sdr.01">섯다 규칙</h2>
+  <section><h3 data-t="sdr.play">게임 방법</h3>
+    <ul><li data-t="sdr.play.1">1월부터 10월까지 광·열끗과 띠, 모두 20장으로 쳐요.</li><li data-t="sdr.play.2">두 장 섯다: 한 장 받고 베팅, 한 장 더 받고 베팅한 뒤 공개해요.</li><li data-t="sdr.play.3">세 장 섯다: 두 장 받고 베팅, 한 장 더 받고 베팅한 뒤 두 장을 골라 공개해요.</li><li data-t="sdr.play.4">모두 다이하면 남은 사람이 패를 보이지 않고 이겨요.</li></ul>
+  </section>
+  <section><h3 data-t="sdr.bet">베팅</h3>
+    <dl>
+      <div><dt data-t="sdr.bet.1">다이</dt><dd data-t="sdr.bet.1.v">포기하기</dd></div>
+      <div><dt data-t="sdr.bet.2">체크</dt><dd data-t="sdr.bet.2.v">안 걸고 넘기기</dd></div>
+      <div><dt data-t="sdr.bet.3">콜</dt><dd data-t="sdr.bet.3.v">앞사람만큼 걸기</dd></div>
+      <div><dt data-t="sdr.bet.4">삥</dt><dd data-t="sdr.bet.4.v">기본 판돈만큼</dd></div>
+      <div><dt data-t="sdr.bet.5">따당</dt><dd data-t="sdr.bet.5.v">앞사람의 두 배</dd></div>
+      <div><dt data-t="sdr.bet.6">하프</dt><dd data-t="sdr.bet.6.v">판돈의 절반 더</dd></div>
+      <div><dt data-t="sdr.bet.7">올인</dt><dd data-t="sdr.bet.7.v">가진 냥 전부</dd></div>
+    </dl>
+    <ul><li data-t="sdr.bet.more">올인은 상대가 받을 수 있는 만큼만 걸려요. 냥이 모자라 올인한 사람은 자기가 건 만큼씩만 따요.</li></ul>
+  </section>
+  <button type="button" class="link" data-close data-t="rules.36">닫기</button></dialog>
+<dialog id="seotda-ranks" class="rulebook">
+  <h2 data-t="sdr.rank">섯다 족보</h2>
+  <section><h3 data-t="sdr.rank.order">위에 있을수록 세요</h3>
+    <ol class="ranks">
+      <li><span class="duo" data-ids="8,28"></span><div><b data-t="sdr.rank.1">38광땡</b><small data-t="sdr.rank.1.v">3광 + 8광</small></div></li>
+      <li><span class="duo" data-ids="0,8"></span><div><b data-t="sdr.rank.2">13·18광땡</b><small data-t="sdr.rank.2.v">1광 + 3광·8광</small></div></li>
+      <li><span class="duo" data-ids="36,37"></span><div><b data-t="sdr.rank.3">장땡 ~ 1땡</b><small data-t="sdr.rank.3.v">같은 달 두 장</small></div></li>
+      <li><span class="duo" data-ids="1,5"></span><div><b data-t="sdr.rank.4">알리</b><small data-t="sdr.rank.4.v">1월 + 2월</small></div></li>
+      <li><span class="duo" data-ids="1,13"></span><div><b data-t="sdr.rank.5">독사</b><small data-t="sdr.rank.5.v">1월 + 4월</small></div></li>
+      <li><span class="duo" data-ids="1,33"></span><div><b data-t="sdr.rank.6">구삥</b><small data-t="sdr.rank.6.v">1월 + 9월</small></div></li>
+      <li><span class="duo" data-ids="1,37"></span><div><b data-t="sdr.rank.7">장삥</b><small data-t="sdr.rank.7.v">1월 + 10월</small></div></li>
+      <li><span class="duo" data-ids="13,37"></span><div><b data-t="sdr.rank.8">장사</b><small data-t="sdr.rank.8.v">4월 + 10월</small></div></li>
+      <li><span class="duo" data-ids="13,21"></span><div><b data-t="sdr.rank.9">세륙</b><small data-t="sdr.rank.9.v">4월 + 6월</small></div></li>
+      <li><span class="duo" data-ids="5,25"></span><div><b data-t="sdr.rank.10">갑오 ~ 망통</b><small data-t="sdr.rank.10.v">두 달을 더한 끝자리. 9가 갑오, 0이 망통</small></div></li>
+    </ol>
+  </section>
+  <section><h3 data-t="sdr.trick">특수 족보</h3>
+    <ol class="ranks">
+      <li><span class="duo" data-ids="12,24"></span><div><b data-t="sdr.trick.1">암행어사</b><small data-t="sdr.trick.1.v">13·18광땡을 이겨요. 그 밖에는 1끗</small></div></li>
+      <li><span class="duo" data-ids="8,24"></span><div><b data-t="sdr.trick.2">땡잡이</b><small data-t="sdr.trick.2.v">1땡부터 9땡까지 이겨요. 그 밖에는 망통</small></div></li>
+      <li><span class="duo" data-ids="13,33"></span><div><b data-t="sdr.trick.3">구사</b><small data-t="sdr.trick.3.v">가장 센 패가 알리 이하면 다시 쳐요. 아니면 3끗</small></div></li>
+      <li><span class="duo" data-ids="12,32"></span><div><b data-t="sdr.trick.4">멍텅구리 구사</b><small data-t="sdr.trick.4.v">가장 센 패가 9땡 이하면 다시 쳐요. 아니면 3끗</small></div></li>
+    </ol>
+    <ul><li data-t="sdr.trick.more">광땡과 특수 족보는 그림과 똑같은 패여야 해요. 구사만 띠가 섞여도 돼요.</li><li data-t="sdr.trick.tie">비기면 판돈을 그대로 두고 비긴 사람끼리 다시 쳐요.</li></ul>
+  </section>
+  <button type="button" class="link" data-close data-t="rules.36">닫기</button></dialog>
 <dialog id="cabo-rules">
   <h2 data-t="cabo.rule01">카보 규칙</h2>
   <p data-t="cabo.rule02">숫자의 합이 가장 낮은 사람이 이겨요. 네 장이 뒤집힌 채 놓이고, 처음에 그중 두 장만 볼 수 있어요.</p>
@@ -163,7 +223,7 @@
 <dialog id="draw"></dialog>
 <dialog id="quit"><h2 data-t="quit.title">게임에서 나갈까요?</h2><p id="quit-text"></p><button type="button" id="quit-book" class="main" data-t="quit.book">이번 판 끝나고 나가기</button><div class="row"><button type="button" class="plain" data-close data-t="quit.stay">계속 치기</button><button type="button" class="plain" data-leave data-t="quit.leave">지금 나가기</button></div></dialog>
 <dialog id="chat" aria-label="채팅"><div id="emoji"></div><div id="quick"></div><form id="chat-form" class="row"><input id="chat-text" maxlength="60" autocomplete="off" aria-label="보낼 말" data-t-ph="chat.hint" placeholder="직접 쓰기"><button class="second" data-t="chat.send">보내기</button></form><button type="button" class="link" data-close data-t="chat.close">닫기</button></dialog>
-<dialog id="rules">
+<dialog id="rules" class="rulebook">
   <h2 data-t="rules.01">규칙</h2>
   <section><h3 data-t="rules.play">게임 방법</h3>
     <ul><li data-t="rules.play.1">손패 한 장을 내고, 더미에서 한 장을 뒤집어요.</li><li data-t="rules.play.2">바닥에 같은 달 패가 있으면 가져와요.</li><li data-t="rules.play.3">맞고는 7점, 3인 고스톱은 3점부터 ‘고’나 ‘스톱’을 부를 수 있어요.</li></ul>

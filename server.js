@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { Room } from './public/shared/room.js';
 import { CaboRoom } from './public/shared/cabo-room.js';
+import { SeotdaRoom } from './public/shared/seotda-room.js';
 import { Accounts, KEY } from './public/shared/accounts.js';
 import { cleanText } from './public/shared/profile.js';
 import { cleanTheme } from './public/theme.js';
@@ -244,7 +245,7 @@ function createRoom(kind) {
   if (rooms.size >= MAX_ROOMS) return null;
   let code;
   do code = Array.from({ length: 4 }, () => LETTERS[randomInt(LETTERS.length)]).join(''); while (rooms.has(code));
-  const room = new (kind === 'cabo' ? CaboRoom : Room)(code, { onPaid: (list) => list.forEach(store.save) });
+  const room = new (kind === 'cabo' ? CaboRoom : kind === 'seotda' ? SeotdaRoom : Room)(code, { onPaid: (list) => list.forEach(store.save) });
   rooms.set(code, room);
   return room;
 }

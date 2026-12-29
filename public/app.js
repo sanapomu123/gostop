@@ -1,6 +1,8 @@
 import { CARDS, GUKJIN, alarms, made, bakOf, score } from './shared/engine.js';
 import { Room } from './shared/room.js';
+import { SeotdaRoom } from './shared/seotda-room.js';
 import { createCabo } from './cabo.js';
+import { createSeotda } from './seotda.js';
 import { cardFace, backSVG, cardName } from './cards.js';
 import { t, term, get, setTheme, collectText, applyTheme } from './theme.js';
 import { openEditor } from './editor.js';
@@ -60,7 +62,7 @@ function online(first) {
         history.replaceState(null, '', `#${m.code}`);
         return;
       }
-      if (m.t === 'error') { closed = true; ws.close(); if (link === my) { if (m.code === 'pass') askPass(() => online(first), first.code); else if (m.code === 'login') { goHome(); if (first.code) $('code').value = first.code; signedOut(true); } else { goHome(t(`msg.${m.code}`)); if (first.code) $('code').value = first.code; } } return; }
+      if (m.t === 'error') { closed = true; ws.close(); if (link === my) { if (m.code === 'pass') askPass(() => online(first), first.code); else if (m.code === 'login') { goHome(); if (first.code) putCode(first.code); signedOut(true); } else { goHome(t(`msg.${m.code}`)); if (first.code) putCode(first.code); } } return; }
       if (link === my) receive(m);
     };
     ws.onclose = () => {
@@ -79,7 +81,7 @@ let waiting = null;
 function askPass(next, code) {
   goHome(saved.get('pass') ? t('pass.wrong') : '');
   saved.del('pass');
-  if (code) $('code').value = code;
+  if (code) putCode(code);
   waiting = next;
   $('pass-pw').value = '';
   openDialog($('pass'));
@@ -93,12 +95,13 @@ $('pass-form').onsubmit = (e) => {
 };
 
 /** 혼자 연습. 꾸미기 미리보기(count 가 아닐 때)는 냥을 쓰지 않는다. */
-function solo(n, count = true, Kind = Room) {
+function solo(n, count = true, Kind = Room, setup = null) {
   const r = new Kind('', { local: true, onPaid: keepBank, seon: count });
   const acct = count && bankAccount() ? bankAccount() : { money: START_MONEY, play: true };
   const { player } = r.join({ ...card(), name: myName() || t('game.guest') }, (m) => receive(structuredClone(m)), acct);
   link = { send: (o) => r.handle(player.token, o), close: () => r.close() };
   for (let i = 1; i < n; i++) link.send({ t: 'addBot' });
+  if (setup) link.send(setup);
   link.send({ t: 'start' });
   if (!room.round) goHome(t('msg.poor', { name: myName() || t('game.guest'), n: have(room.need) }));
 }
@@ -107,6 +110,7 @@ const BOTS = { '봇 순이': 'game.bot1', '봇 돌이': 'game.bot2', '봇 영감
 function nameBots() { for (const p of room.players) if (p.bot) { p.id ??= p.name; p.name = t(BOTS[p.id]); p.avatar = BOT_AVATARS[p.id]; } }
 
 const isCabo = () => room?.game === 'cabo';
+const isSeotda = () => room?.game === 'seotda';
 const watching = () => !!room && room.you < 0;
 function receive(m) {
   if (m.t === 'chat') { bubble(m.seat, m.text); return; }
@@ -121,9 +125,10 @@ function receive(m) {
   else if (leaving && room.you >= 0 && !room.players[room.you].leaving) link.send({ t: 'book', on: true }); // 연결이 끊겼다 이어지면 예약을 다시 알린다
   if (!room.local && room.you >= 0) me.online = room.players[room.you].stats; // 전적은 서버가 센다
   nameBots();
+  paintKind();
   document.body.classList.toggle('watching', watching());
   if (!m.frames.length) { epoch++; queue = []; running = false; view = null; if (leaving) leave(); else showLobby(); return; }
-  show(isCabo() ? 'cabo' : 'table');
+  show(isCabo() ? 'cabo' : isSeotda() ? 'seotda' : 'table');
   queue.push(...m.frames);
   // 창이 가려져 밀렸으면 최신 상태로 건너뛴다
   if (document.hidden || queue.length > 40) queue = queue.slice(-1);
@@ -131,6 +136,7 @@ function receive(m) {
 }
 
 const WAIT = { pick: 700, seon: 2600, deal: 700, special: 600, bomb: 700, shake: 2200, go: 800, win: 1400, nagari: 1000, bonus: 600, take: 420, steal: 650 };
+const SEOTDA_WAIT = { deal: 600, second: 600, open: 2600, again: 2200, win: 900 };
 const CABO_WAIT = { cabo: 1300, fail: 2400, reveal: 3000, trade: 1100, deal: 500 };
 async function run(e) {
   running = true;
@@ -139,7 +145,7 @@ async function run(e) {
     render(f);
     if (f.ev) {
       sound(f.ev.type);
-      await new Promise((r) => setTimeout(r, (isCabo() ? CABO_WAIT : WAIT)[f.ev.type] ?? (isCabo() ? 650 : 480)));
+      await new Promise((r) => setTimeout(r, (isCabo() ? CABO_WAIT : isSeotda() ? SEOTDA_WAIT : WAIT)[f.ev.type] ?? (isCabo() || isSeotda() ? 650 : 480)));
     }
   }
   if (e === epoch) running = false;
@@ -147,15 +153,18 @@ async function run(e) {
 
 // ---------- 화면 전환 ----------
 function show(id) {
-  for (const s of ['home', 'lobby', 'table', 'cabo']) $(s).hidden = s !== id;
-  if ((id === 'table' || id === 'cabo') && $('menu').parentElement !== $(id)) $(id).prepend($('menu')); // 메뉴 줄은 함께 쓴다
+  for (const s of ['home', 'lobby', 'table', 'cabo', 'seotda']) $(s).hidden = s !== id;
+  if (['table', 'cabo', 'seotda'].includes(id) && $('menu').parentElement !== $(id)) $(id).prepend($('menu')); // 메뉴 줄은 함께 쓴다
 }
-const inGame = () => !$('table').hidden || !$('cabo').hidden;
+/** 섯다에서만 보이는 메뉴가 있다 */
+function paintKind() { document.body.classList.toggle('sd', room ? isSeotda() : channel === 'seotda'); }
+const inGame = () => !$('table').hidden || !$('cabo').hidden || !$('seotda').hidden;
 
 function goHome(msg) {
   const l = link;
+  if (room && !isCabo()) setChannel(room.game); // 치던 채널로 돌아온다
   leaving = departed = false; paintQuit();
-  link = null; room = null; view = null; queue = []; running = false; epoch++;
+  link = null; room = null; paintKind(); view = null; queue = []; running = false; epoch++;
   l?.close();
   closeAll();
   if (HAS_SERVER) history.replaceState(null, '', location.pathname + location.search);
@@ -191,7 +200,7 @@ function showLobby() {
   $('link').value = `${location.href.split('#')[0]}#${room.code}`;
   $('seats').replaceChildren(...Array.from({ length: room.max ?? 3 }, (_, i) => i).map((i) => {
     const p = room.players[i];
-    if (!p) return el('li', 'empty', t(i < 2 ? 'lobby.wait' : isCabo() ? 'cabo.lobby.empty' : 'lobby.empty'));
+    if (!p) return el('li', 'empty', t(i < 2 ? 'lobby.wait' : isCabo() || isSeotda() ? 'cabo.lobby.empty' : 'lobby.empty'));
     const li = el('li');
     li.append(face(i), el('b', '', i === room.you ? t('lobby.me', { name: p.name }) : p.name));
     if (i === room.host) li.append(el('span', '', t('lobby.host')));
@@ -203,7 +212,12 @@ function showLobby() {
   document.querySelector('.host-only').hidden = !host;
   $('add-bot').disabled = room.players.length >= (room.max ?? 3);
   $('unit-row').hidden = isCabo();
-  $('lobby-game').hidden = !isCabo();
+  $('unit-name').textContent = t(isSeotda() ? 'lobby.unit.sd' : 'lobby.unit');
+  $('cards-row').hidden = !isSeotda();
+  $('cards').value = room.cards ?? 2;
+  $('cards').disabled = !host;
+  $('lobby-game').hidden = !isCabo() && !isSeotda();
+  $('lobby-game').textContent = t(isCabo() ? 'lobby.cabo' : 'lobby.seotda');
   $('remove-bot').disabled = !room.players.some((p) => p.bot);
   $('unit').value = room.unit;
   $('unit').disabled = !host;
@@ -213,7 +227,7 @@ function showLobby() {
   $('sit').hidden = !watching();
   const n = room.players.length;
   $('start').disabled = !host || n < 2;
-  $('start').textContent = t(!host ? 'lobby.waithost' : n < 2 ? 'lobby.more' : isCabo() ? 'cabo.lobby.start' : n === 2 ? 'lobby.start2' : 'lobby.start3', { n });
+  $('start').textContent = t(!host ? 'lobby.waithost' : n < 2 ? 'lobby.more' : isCabo() || isSeotda() ? 'cabo.lobby.start' : n === 2 ? 'lobby.start2' : 'lobby.start3', { n });
 }
 
 // ---------- 게임판 ----------
@@ -309,7 +323,18 @@ const cabo = createCabo({
   room: () => room, act, face, panels: seatPanels, button, closeAll: () => { if (askKey) closeAll(); $('profile').close(); },
   ask: (key, out) => ask(key, out), overButtons,
 });
+const seotda = createSeotda({
+  room: () => room, act, face, panels: seatPanels, button, closeAll: () => { if (askKey) closeAll(); $('profile').close(); },
+  ask: (key, out) => ask(key, out), overButtons, have, won, paid: setMoney,
+});
 function render({ ev, state: s }) {
+  if (isSeotda()) {
+    view = s;
+    seotda.render({ ev, state: s });
+    if (askKey && s.phase !== 'over') closeAll();
+    status();
+    return;
+  }
   if (isCabo()) {
     view = s;
     const text = cabo.render({ ev, state: s });
@@ -406,6 +431,7 @@ function status() {
   const mine = s.turn === s.you;
   const parts = [];
   if (isCabo()) parts.push(cabo.status());
+  else if (isSeotda()) parts.push(seotda.status());
   else if (s.phase === 'seon') parts.push(t('ask.seon'));
   else if (s.phase === 'over') parts.push(t('game.over'));
   else if (mine) { if (s.phase !== 'anim') parts.push(t({ gostop: 'game.gostop', gukjin: 'game.gukjin', choose: 'game.choose', play: 'game.myturn' }[s.phase])); }
@@ -730,9 +756,10 @@ function sound(type) {
     const s = audio.createBufferSource(), g = audio.createGain();
     s.buffer = buf; g.gain.value = vol; s.connect(g).connect(audio.destination); s.start();
   };
-  if (type === 'play' || type === 'flip') slap(0.5);
+  if (['play', 'flip', 'second', 'call', 'bbing', 'double', 'half'].includes(type)) slap(0.5);
+  else if (type === 'allin') { slap(1); tone(520, 0, 0.15); tone(780, 0.12, 0.3); }
   else if (type === 'bomb') { slap(1); tone(70, 0, 0.4, 'sine', 0.5); }
-  else if (type === 'special' || type === 'bonus' || type === 'shake') { tone(660, 0, 0.15); tone(880, 0.1, 0.2); }
+  else if (type === 'special' || type === 'bonus' || type === 'shake' || type === 'again') { tone(660, 0, 0.15); tone(880, 0.1, 0.2); }
   else if (type === 'go') { tone(520, 0, 0.15); tone(780, 0.12, 0.3); }
   else if (type === 'win') [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.12, 0.3));
 }
@@ -826,7 +853,7 @@ function accountTools() {
 function joinRoom(code, watch = false) {
   online({ t: 'join', code, watch, ...card(), token: watch ? null : saved.get(`t:${code}`) });
 }
-$('create').onclick = () => as(() => online({ t: 'create', ...card() }));
+$('create').onclick = () => as(() => online({ t: 'create', game: channel, ...card() }));
 function enter(watch) {
   if (!HAS_SERVER) return;
   const code = $('code').value.trim().toUpperCase();
@@ -838,12 +865,32 @@ $('watch').onclick = () => enter(true);
 $('sit').onclick = () => { const { code } = room; leave(); joinRoom(code); };
 document.querySelectorAll('[data-hub]').forEach((b) => { b.onclick = () => openHub(b.dataset.hub); });
 document.querySelectorAll('[data-solo]').forEach((b) => { b.onclick = () => solo(Number(b.dataset.solo)); });
+document.querySelectorAll('[data-seotda]').forEach((b) => { b.onclick = () => solo(4, true, SeotdaRoom, { t: 'cards', cards: Number(b.dataset.seotda) }); });
+// 채널: 첫 화면('')에서 고르고 들어간다. 초대받아 온 사람은 어느 게임인지 몰라도 되므로 'invite'
+let channel = '';
+function setChannel(name) {
+  channel = name;
+  $('home').dataset.channel = name;
+  paintKind();
+  $('ch-name').textContent = name === 'invite' ? t('channel.invite') : name ? t('channel.in', { name: t(`channel.${name}`) }) : '';
+}
+/** 들어가려던 방 코드를 적어 둔다 */
+function putCode(code) { $('code').value = code; if (!channel) setChannel('invite'); }
+const DUO = { gostop: [0, 29, 44], seotda: [8, 28] };
+const duo = (box, ids) => box.replaceChildren(...ids.map((id) => { const c = el('span', 'card'); c.innerHTML = cardFace(id); return c; }));
+document.querySelectorAll('[data-channel] > .duo').forEach((x) => duo(x, DUO[x.parentElement.dataset.channel]));
+duo($('sd-fan'), DUO.seotda);
+document.querySelectorAll('.ranks .duo').forEach((x) => duo(x, x.dataset.ids.split(',').map(Number)));
+document.querySelectorAll('.channels [data-channel]').forEach((b) => { b.onclick = () => setChannel(b.dataset.channel); });
+$('ch-back').onclick = () => setChannel('');
+setChannel('');
 document.querySelectorAll('[data-open]').forEach((b) => {
   b.onclick = () => {
     if (b.dataset.open === 'quit' && leaving) { book(false); return; }
     if (b.dataset.open === 'quit') $('quit-book').hidden = watching();
     if (b.dataset.open === 'quit') $('quit-text').textContent = t(watching() ? 'quit.watch' : room?.local ? 'quit.solo' : 'quit.online');
-    openDialog($(b.dataset.open === 'rules' && isCabo() ? 'cabo-rules' : b.dataset.open));
+    const rules = isCabo() ? 'cabo-rules' : isSeotda() || (!room && channel === 'seotda') ? 'seotda-rules' : 'rules';
+    openDialog($(b.dataset.open === 'rules' ? rules : b.dataset.open));
   };
 });
 // ⋯ 메뉴: 고르거나 바깥을 누르면 닫힌다
@@ -858,6 +905,7 @@ document.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => b.c
 document.querySelectorAll('[data-leave]').forEach((b) => { b.onclick = leave; });
 $('add-bot').onclick = () => link.send({ t: 'addBot' });
 $('remove-bot').onclick = () => link.send({ t: 'removeBot' });
+$('cards').onchange = () => link.send({ t: 'cards', cards: Number($('cards').value) });
 $('unit').onchange = () => link.send({ t: 'unit', unit: Number($('unit').value) });
 $('start').onclick = () => link.send({ t: 'start' });
 $('copy').onclick = async () => {
@@ -1028,12 +1076,11 @@ if (!HAS_SERVER) {
   const fromLink = () => {
     const code = location.hash.slice(1).toUpperCase();
     if (!/^[A-Z]{4}$/.test(code) || link) return;
-    $('code').value = code;
+    putCode(code);
     const was = tab.get(`t:${code}`);
     if (was) { joinRoom(code, was === 'watch'); return; } // 새로고침: 바로 제자리로
     if (signed) { joinRoom(code); return; } // 로그인돼 있으면 묻지 않고 입장
     lead = ['home.lead.invite', { code }]; paintLead();
-    $('create').hidden = true;
     $(me.name ? 'login-pw' : 'name').focus();
   };
   fromLink();

@@ -28,9 +28,10 @@ export class Room {
     this.emptySince = Date.now();
   }
 
-  // ---------- 게임마다 다른 부분 (cabo-room.js 에서 바꾼다) ----------
+  // ---------- 게임마다 다른 부분 (cabo-room.js, seotda-room.js 에서 바꾼다) ----------
   get kind() { return 'gostop'; }
   get max() { return 3; }
+  get counts() { return true; } // 전적에 남기는 게임인가
   bot(g) { return g instanceof Seon ? g.bot() : botAction(g); }
   view(f, seat) { return (f.state.phase === 'seon' ? Seon : Game).view(f, seat); }
   newGame(n, first) { return new Game(n, { first, mult: this.mult }); }
@@ -239,8 +240,13 @@ export class Room {
     r.money = r.pay.map((v, i) => (v < 0 ? -Math.min(-v * this.unit, this.players[i].acct.money) : 0));
     if (r.winner >= 0) r.money[r.winner] = -r.money.reduce((a, b) => a + b, 0);
     r.short = r.pay.some((v, i) => v < 0 && r.money[i] !== v * this.unit);
+    this.credit(r);
+  }
+
+  /** r.money 를 저마다의 냥에 더하고 저장한다 */
+  credit(r) {
     // 사람이 둘 이상인 판만 전적에 남긴다(봇이 끼어도 센다). 도중에 나가 봇이 대신 친 자리는 나간 사람의 판이다.
-    const counts = !this.local && this.players.filter((p) => !p.acct.play).length >= 2;
+    const counts = this.counts && !this.local && this.players.filter((p) => !p.acct.play).length >= 2;
     const paid = this.players.map(({ acct }, i) => {
       acct.money += r.money[i];
       if (counts && !acct.play) {
