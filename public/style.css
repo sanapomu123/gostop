@@ -234,7 +234,7 @@ td.num{text-align:right;white-space:nowrap;font-weight:700}
 .sd-gwang .glow{position:absolute;top:50%;left:50%;width:150vmax;height:150vmax;margin:-75vmax;background:radial-gradient(circle,#fff3c480,#ffd75e47 12%,#f2b92f1f 24%,#f2b92f08 36%,#0000 46%);animation:gglow 1.6s .8s ease-in-out infinite alternate both}@keyframes gglow{from{scale:.8}to{scale:1.08}}
 .sd-gwang .cards{display:flex;gap:12px;position:relative}.sd-gwang .card{box-shadow:0 0 0 3px var(--yellow),0 0 22px #f2b92f80;animation:gcard .55s .9s cubic-bezier(.2,1.5,.4,1) both}.sd-gwang .card:first-child{rotate:-6deg}.sd-gwang .card:last-child{rotate:6deg;animation-delay:1.05s}@keyframes gcard{from{transform:scale(2.4) rotateY(180deg);opacity:0}}
 .sd-gwang p{margin:0;position:relative;color:#fff;font-weight:700}.sd-gwang .won{margin-top:10px;font-family:var(--title),"Apple SD Gothic Neo",sans-serif;font-size:calc(var(--fs)*3);line-height:1.15;color:#ffd75e;text-shadow:0 3px 0 #7a1f1d,0 0 14px #f2b92f80;animation:won .45s 1.25s cubic-bezier(.2,1.8,.4,1) both}.sd-gwang.top .won{font-size:calc(var(--fs)*3.75)}
-.sd-bots{margin:0;text-align:center}
+.bot-note{margin:0;text-align:center}
 body:not(.sd) [data-open=seotda-ranks]{display:none!important}
 .rulebook .ranks{list-style:none;margin:0;padding:0;display:grid;gap:0;line-height:1.4}.ranks li{display:flex;align-items:center;gap:14px;padding:9px 0}.ranks li+li{border-top:1px solid var(--line)}.ranks+ul{margin-top:12px!important}
 .ranks .duo{--w:36px;padding:0;flex:none;gap:3px}.ranks .duo .card{rotate:none;margin:0}.ranks b{display:block;font-size:calc(var(--fs)*1.0625)}.ranks small{display:block;font-size:calc(var(--fs)*.875)}

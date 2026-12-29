@@ -9,7 +9,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 /** 공개된 패 가운데 광땡을 쥔 자리. 없으면 -1 (1·3·8월 광은 한 장씩이라 한 판에 하나뿐이다) */
 export const gwangSeat = (s) => s.open.findIndex((o, i) => o && s.picks[i]?.length === 2 && rank(s.picks[i]).name.endsWith('광땡'));
 
-/** hooks: { room(), act, face(i), panels, button, ask, closeAll, overButtons(out), have(n), won(n), paid(n) } */
+/** hooks: { room(), act, face(i), panels, button, ask, closeAll, overButtons(out), have(n), won(n), paid(n), botNote(out, n) } */
 export function createSeotda(hooks) {
   let s = null; // 지금 보이는 상태
   let picked = []; // 세 장 섯다에서 고른 두 장
@@ -132,7 +132,7 @@ export function createSeotda(hooks) {
     const sign = (n) => (n > 0 ? 'plus' : n < 0 ? 'minus' : '');
     const mineWon = r.money[s.you < 0 ? r.winner : s.you];
     const out = [el('h2', '', r.winner === s.you ? t('result.win') : t('result.lose', { name: name(r.winner) })), el('p', `big ${sign(mineWon)}`, hooks.won(mineWon))];
-    if (r.bots[s.you]) out.push(el('p', 'sd-bots', t(r.bots[s.you] > 0 ? 'sd.bots' : 'sd.bots.lost', { n: hooks.have(Math.abs(r.bots[s.you])) })));
+    hooks.botNote(out, r.bots?.[s.you]);
     const pots = el('div', 'pots');
     room.players.forEach((p, i) => {
       const row = el('div', `pot${i === r.winner ? ' won' : ''}`), nm = el('span', 'nm', p.name), sums = el('span', 'sums');

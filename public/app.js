@@ -326,7 +326,7 @@ const cabo = createCabo({
 });
 const seotda = createSeotda({
   room: () => room, act, face, panels: seatPanels, button, closeAll: () => { if (askKey) closeAll(); $('profile').close(); },
-  ask: (key, out) => ask(key, out), overButtons, have, won, paid: setMoney,
+  ask: (key, out) => ask(key, out), overButtons, have, won, paid: setMoney, botNote,
 });
 function render({ ev, state: s }) {
   if (isSeotda()) {
@@ -621,6 +621,9 @@ function prompt(s) {
   }
 }
 
+/** 봇과 주고받아 냥에 넣지 않은 몫(n)을 결과 창에 알린다 */
+function botNote(out, n = 0) { if (n) out.push(el('p', 'bot-note', t(n > 0 ? 'result.bots' : 'result.bots.lost', { n: have(Math.abs(n)) }))); }
+
 function overButtons(out, again = 'result.again') {
   if (departed) {
     const e = epoch;
@@ -648,6 +651,7 @@ function showResult(s) {
     out.push(el('h2', '', r.winner === s.you ? t('result.win') : t('result.lose', { name: name(r.winner) })));
     const mine = r.money[s.you < 0 ? r.winner : s.you];
     out.push(el('p', `big${sign(mine)}`, won(mine)));
+    botNote(out, r.bots?.[s.you]);
     r.parts.forEach(([n, p]) => add(term(n), t('game.points', { n: p })));
     r.mults.forEach(([n, k]) => add(n.includes('·') ? t(`term.${n}`) : term(n), `×${k}`, 'mult'));
     r.losers.forEach((l) => l.baks.forEach((b) => add(`${name(l.seat)} ${term(b)}`, b === '독박' ? t('result.all') : '×2', 'mult')));
@@ -661,7 +665,7 @@ function showResult(s) {
     pots.append(row);
   });
   out.push(pots);
-  if (r.short) out.push(el('p', '', t('result.short')));
+  if (r.short && r.money.some((v) => v)) out.push(el('p', '', t('result.short')));
   const low = !watching() && room.players[room.you].total < DRAW_BELOW;
   if (HAS_SERVER && room.local) out.push(el('p', '', t('result.practice')));
   else if (low) out.push(button('plain wide', t('result.draw.go'), () => openHub('match')));
