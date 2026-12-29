@@ -732,6 +732,7 @@ function paintMe() {
   $('me-show').hidden = !known;
   $('me-new').hidden = known;
   $('me-name').textContent = me.name;
+  $('me-name').classList.toggle('long', me.name.length > 5); // 긴 이름은 두 줄로
 }
 let signed = !!saved.get('signed'); // 이 기기가 로그인돼 있다
 function signIn(on) {
