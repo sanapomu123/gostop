@@ -18,6 +18,16 @@ test('새 계정은 1만 냥, 같은 열쇠는 같은 계정', () => {
   assert.equal(b.open('짧음'), null);
 });
 
+test('친구 목록에 친구의 보유 냥을 보내지 않는다', () => {
+  const b = new Accounts();
+  const [x, y] = [b.open(newKey()), b.open(newKey())];
+  y.money = 77777;
+  b.run(y, { op: 'ask', code: x.code });
+  assert.ok(!JSON.stringify(b.run(x, { op: 'me' })).includes('77777'));
+  const me = JSON.parse(JSON.stringify(b.run(x, { op: 'accept', code: y.code })));
+  assert.deepEqual([me.friends.length, 'money' in me.friends[0], me.money], [1, false, 10000]);
+});
+
 test('짝 맞추기: 1만 냥보다 적을 때만, 뒤집은 패만 알려 준다', () => {
   let saves = 0;
   const b = new Accounts([], { save: () => saves++ });

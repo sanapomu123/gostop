@@ -488,7 +488,7 @@ function showSeon(s) {
   const quit = button('link', t(room.local ? 'result.home' : 'result.leave'), leave);
   if (done) quit.style.visibility = 'hidden'; // 창 높이가 바뀌지 않게 자리는 남긴다
   ask(`seon${room.round}${s.by}${room.players.map((p) => p.name)}`, [
-    el('h2', '', done ? t('ask.seon.won', { name: name(s.winner) }) : t('ask.seon')),
+    el('h2', 'seon-title', done ? t('ask.seon.won', { name: name(s.winner) }) : t('ask.seon')),
     el('p', 'seon-help', done ? '' : t(s.you < 0 || mine >= 0 ? 'ask.seon.wait' : 'ask.seon.help')), grid, quit,
   ]);
   $('ask').setAttribute('aria-live', 'polite');

@@ -260,6 +260,6 @@ function paintFriends() {
       if (cut.dataset.sure) { act('drop', p.code); return; }
       cut.dataset.sure = 1; cut.textContent = t('friend.cut.sure');
     }, 'link');
-    return person(p, `${state} · ${nyang(p.money)}`, ...go, cut);
+    return person(p, state, ...go, cut);
   }), ...(list.length ? [] : [el('li', { className: 'none', textContent: t('friend.none') })]));
 }

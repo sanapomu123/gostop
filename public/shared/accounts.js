@@ -176,13 +176,14 @@ export class Accounts {
   face(a) { return { no: a.no, code: a.code, name: a.name, avatar: a.avatar, money: a.money }; }
 
   me(a) {
+    const friend = (x) => ({ ...this.face(x), money: undefined }); // 친구의 보유 냥은 보내지 않는다
     const people = (codes) => codes.map((c) => this.byCode.get(c)).filter(Boolean);
     return {
       ...this.face(a), bio: a.bio ?? '', stats: cleanStats(a.stats),
-      asks: people(a.asks).map((x) => this.face(x)),
+      asks: people(a.asks).map(friend),
       friends: people(a.friends).map((x) => {
         const room = this.where(x);
-        return { ...this.face(x), online: !!room || Date.now() - (this.seen.get(x) ?? 0) < ONLINE_MS, room };
+        return { ...friend(x), online: !!room || Date.now() - (this.seen.get(x) ?? 0) < ONLINE_MS, room };
       }),
     };
   }
