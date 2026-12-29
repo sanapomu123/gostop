@@ -36,7 +36,7 @@ export const LAYOUT = {
   caps: ['먹은 패 크기', 100, 'range', [60, 180, '%']],
   gap: ['손패 간격', 6, 'range', [0, 20, 'px']],
   cardr: ['카드 모서리 둥글기', 8, 'range', [0, 20, '%']],
-  deck: ['더미 위치', 'right', 'select', { left: '왼쪽', right: '오른쪽' }],
+  deck: ['더미 위치', 'center', 'select', { center: '가운데', left: '왼쪽', right: '오른쪽' }],
   opps: ['상대 두 명 배치', 'row', 'select', { row: '나란히', col: '위아래로' }],
   maxw: ['게임판 최대 너비', 1100, 'range', [500, 1800, 'px']],
   homew: ['첫 화면·대기실 너비', 460, 'range', [320, 800, 'px']],

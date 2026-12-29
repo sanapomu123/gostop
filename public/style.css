@@ -1,4 +1,4 @@
-:root{color-scheme:light;--w:calc(clamp(44px,min(12.5cqw,8.2cqh),82px)*var(--hand-k));--s:calc(clamp(24px,min(6.4cqw,4.3cqh),42px)*var(--caps-k))}
+:root{color-scheme:light;--silver:#c2c8d0;--w:calc(clamp(44px,min(12.5cqw,8.2cqh),82px)*var(--hand-k));--s:calc(clamp(24px,min(6.4cqw,4.3cqh),42px)*var(--caps-k))}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -103,10 +103,16 @@ input,select{width:100%;padding:8px 12px;border:2px solid var(--line);background
 .slot.ppeok .card+.card{margin-left:calc(var(--w)*-.8)}
 #deck{flex:none;text-align:center;font-size:calc(var(--fs)*0.875);--push:calc(var(--w)*.3);translate:var(--push) 0}[data-deck=left] #deck{translate:calc(var(--push)*-1) 0}
 @container (max-aspect-ratio:19/10){.board{--w:calc(min(13cqw,18.4cqh,104px)*var(--floor-k));gap:8px}#deck{--push:9px}#floor{--rows:3;--cols:4}#floor:not(:has(.slot:nth-child(n+9):not(:empty))){--rows:2}}
+/* 더미가 가운데일 때: 바닥을 반으로 갈라 가운데 칸을 비우고 그 자리에 더미를 얹는다 */
+[data-deck=center] #floor{--c:clamp(var(--w)*1.4,(100cqw - var(--w) - 44px)/var(--cols),var(--w)*1.55);grid-template-columns:repeat(calc(var(--cols)/2),var(--c)) calc(var(--w) + 14px) repeat(calc(var(--cols)/2),var(--c))}
+[data-deck=center] #deck{position:absolute;top:50%;left:50%;translate:calc(-50% - 2px) -50%}
+[data-deck=center] .slot:nth-child(6n+4){grid-column:5}
+@container (max-aspect-ratio:19/10){[data-deck=center] .slot:nth-child(n){grid-column:auto}[data-deck=center] .slot:nth-child(4n+3){grid-column:4}}
 #deck .card{box-shadow:2px 2px 0 color-mix(in srgb,var(--back),#000 40%),4px 4px 0 color-mix(in srgb,var(--back),#000 20%),6px 6px 5px #0006;margin-bottom:8px}
 #hand{display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:var(--gap);min-height:calc(var(--w)*1.562);padding-top:8px}
 #hand .card{transition:translate .12s}
-[data-hint=true] #hand.on .card.hit{translate:0 -6px;box-shadow:0 0 0 3px var(--yellow),0 4px 6px #0006}
+#hand .card.sure{translate:0 -6px;box-shadow:0 0 0 2.5px var(--silver),0 4px 6px #0006}
+[data-hint=true] #hand.on .card.hit:not(.sure){translate:0 -6px;box-shadow:0 0 0 2.5px var(--yellow),0 4px 6px #0006}
 #hand:not(.on) .card{cursor:default}
 @media(hover:hover){#hand.on .card:hover{translate:0 -10px}}
 .flip-btn{position:relative;width:var(--w);aspect-ratio:114/178;min-height:0;border:0;padding:0;background:none;border-radius:calc(var(--w)*var(--cardr));box-shadow:0 2px 4px #0006}.flip-btn:disabled{opacity:1;cursor:default}
@@ -213,9 +219,9 @@ td.num{text-align:right;white-space:nowrap;font-weight:700}
 @keyframes rainbow{to{background-position:-200px 0}}
 @keyframes alarm{from{scale:.7;opacity:0}}
 
-/* 굳은자 · 관전 */
+/* 흔들기 · 폭탄 띠, 관전 */
 /* 글자 위치가 1px 단위로 반올림돼 기기마다 치우치므로, 네 배로 그려서 줄인다 */
-#hand .card[data-sure]::after{content:attr(data-sure);position:absolute;left:-.5px;bottom:-.5px;width:calc(400% + 4px);transform:scale(.25);transform-origin:0 100%;box-sizing:border-box;padding:.288em 0 .132em;background:var(--yellow);color:#211;font-size:calc(clamp(10px,calc(var(--w)*.2),14px)*4);line-height:1;font-weight:700;text-align:center;white-space:nowrap;--r:calc(var(--w)*var(--cardr)*4);border-radius:0 0 var(--r) var(--r)}
+#hand .card[data-tag]::after{content:attr(data-tag);position:absolute;left:-.5px;bottom:-.5px;width:calc(400% + 4px);transform:scale(.25);transform-origin:0 100%;box-sizing:border-box;padding:.288em 0 .132em;background:var(--yellow);color:#211;font-size:calc(clamp(10px,calc(var(--w)*.2),14px)*4);line-height:1;font-weight:700;text-align:center;white-space:nowrap;--r:calc(var(--w)*var(--cardr)*4);border-radius:0 0 var(--r) var(--r)}
 #hand .card[data-shake]::after{background:#fff1a6;box-shadow:0 -4px 0 #dcc05a}
 .watch-note{align-self:center;margin:0}
 .watching #chat-btn,.watching #start{display:none}

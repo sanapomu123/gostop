@@ -356,10 +356,12 @@ function render({ ev, state: s }) {
     return c;
   });
   for (const [id, c] of nodes) {
-    // 흔들거나 폭탄을 낼 수 있는 패는 굳은자보다 먼저 알린다. 흔들고 나면 사라진다
-    const opt = s.hand.includes(id) && s.options[CARDS[id].m];
+    // 굳은자는 은색 테두리, 낼 수 있는 패는 노란 테두리(.hit). 둘 다면 은색이 먼저다. 흔들기와 폭탄은 글자 띠로 알린다
+    const mine = s.hand.includes(id), opt = mine && s.options[CARDS[id].m], safe = mine && sure.has(id);
+    c.classList.toggle('sure', safe);
+    if (safe) c.setAttribute('aria-description', t('game.sure')); else c.removeAttribute('aria-description');
     c.toggleAttribute('data-shake', opt === 'shake');
-    if (opt) c.dataset.sure = t(`game.${opt}`); else if (sure.has(id)) c.dataset.sure = t('game.sure'); else delete c.dataset.sure;
+    if (opt) c.dataset.tag = t(`game.${opt}`); else delete c.dataset.tag;
   }
   if (s.passes[s.you] > 0) {
     const b = button('flip-btn', '', () => act({ type: 'pass' }));
