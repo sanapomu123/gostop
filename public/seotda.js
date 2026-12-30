@@ -11,7 +11,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 export const gwangSeat = (s) => s.open.findIndex((o, i) => o && s.picks[i]?.length === 2 && rank(s.picks[i]).name.endsWith('광땡'));
 
 /** 승부 화면의 차례와 시간: 다이한 사람은 한꺼번에, 남은 사람은 약한 패부터 한 명씩, 이긴 사람은 마지막에 연다. 여는 시간은 모두 같다 */
-const INTRO = 800, FIRST = 1400, DIED = 800, PEEK = 1350, STEP = 1400, HOLD = 1300; // 한 사람의 패를 오래 쪼다가 확 연 뒤 다음 사람으로 넘어간다
+const INTRO = 800, FIRST = 1400, DIED = 800, PEEK = 1600, STEP = 1650, HOLD = 1300; // 한 사람의 패를 오래 쪼다가 확 연 뒤 다음 사람으로 넘어간다
 export function showdown(s) {
   const live = s.open.flatMap((o, i) => (o ? [{ seat: i, cards: s.picks[i] }] : []));
   const winner = s.result?.winner ?? judge(live).winner ?? -1;
