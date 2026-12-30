@@ -58,6 +58,9 @@ test('짝 맞추기: 1만 냥보다 적을 때만, 뒤집은 패만 알려 준�
   const a = b.open(newKey());
   const flip = (i) => b.run(a, { op: 'flip', i });
   assert.equal(b.run(a, { op: 'match', start: true }).error, 'rich');
+  assert.equal(b.run(a, { op: 'match', start: true, admin: true }).error, 'rich'); // 화면이 우겨도 안 된다
+  const boss = b.open(newKey());
+  assert.ok(b.run(boss, { op: 'match', start: true }, true).game); // 서버가 확인한 관리자는 된다
   assert.equal(flip(0).error, 'nomatch');
   a.money = 9999;
   assert.equal(b.run(a, { op: 'match' }).game, null);

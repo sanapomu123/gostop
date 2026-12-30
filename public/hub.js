@@ -44,17 +44,17 @@ export async function loadHub(h) {
   $('friend-form').onsubmit = (e) => { e.preventDefault(); act('ask', $('friend-code').value); };
 }
 
-async function call(m) {
+async function call(m, pw) {
   if (bank) return structuredClone(bank.run(bank.open(key), m));
   try {
-    const r = await fetch('api', { method: 'POST', body: JSON.stringify({ ...m, key, pass: hooks.saved.get('pass') || '' }) });
+    const r = await fetch('api', { method: 'POST', headers: pw ? { 'x-password': encodeURIComponent(pw) } : {}, body: JSON.stringify({ ...m, key, pass: hooks.saved.get('pass') || '' }) });
     return r.ok ? await r.json() : { error: 'noserver' };
   } catch { return { error: 'noserver' }; }
 }
 
 /** 실패하면 안내하고 null. 입장 비밀번호가 필요하면 묻고 다시 한다. */
-async function ask(m, again) {
-  const r = await call(m);
+async function ask(m, again, pw) {
+  const r = await call(m, pw);
   if (!r.error) return r;
   if (r.error === 'pass') hooks.askPass(again); else if (r.error === 'login') hooks.signedOut(true); else hooks.toast(t(`msg.${r.error}`));
   return null;
@@ -164,7 +164,7 @@ async function resumeMatch() {
 async function startMatch() {
   if (game.busy) return;
   game.busy = true;
-  const r = await ask({ op: 'match', start: true }, openMatch);
+  const r = await ask({ op: 'match', start: true }, openMatch, hooks.password());
   game.busy = false;
   if (r) lay(r);
 }
@@ -209,7 +209,7 @@ function turn(i, card) {
   b.setAttribute('aria-label', up ? t('shop.open', { n: i + 1, card: cardName(card) }) : t('shop.card', { n: i + 1 }));
 }
 function paintShop() {
-  const g = game.now, rich = info.money >= DRAW_BELOW, idle = !g || game.over;
+  const g = game.now, rich = info.money >= DRAW_BELOW && !hooks.password(), idle = !g || game.over;
   $('match-felt').hidden = !g;
   $('match-intro').hidden = !!g;
   $('match-box').classList.toggle('earn', !g);

@@ -139,7 +139,8 @@ async function api(req, res) {
     done(r);
     return;
   }
-  const out = accounts.run(a, m);
+  const admin = m.op === 'match' && m.start && !!req.headers['x-password'] && !refuse(req); // 시험해 볼 수 있게. 비밀번호는 서버가 확인한다
+  const out = accounts.run(a, m, admin);
   if (out.hit || out.paid) seats.get(a)?.room.sync();
   done(out);
 }
