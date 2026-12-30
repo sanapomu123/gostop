@@ -11,7 +11,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 export const gwangSeat = (s) => s.open.findIndex((o, i) => o && s.picks[i]?.length === 2 && rank(s.picks[i]).name.endsWith('광땡'));
 
 /** 승부 화면의 차례와 시간: 다이한 사람은 한꺼번에, 남은 사람은 약한 패부터 한 명씩, 이긴 사람은 마지막에 천천히 연다 */
-const INTRO = 1100, FIRST = 1900, DIED = 900, PEEK = 1700, STEP = 1750, LAST = 2700, HOLD = 1400; // 한 사람의 패를 오래 쪼다가 확 연 뒤 다음 사람으로 넘어간다
+const INTRO = 800, FIRST = 1400, DIED = 800, PEEK = 1350, STEP = 1400, LAST = 2200, HOLD = 1300; // 한 사람의 패를 오래 쪼다가 확 연 뒤 다음 사람으로 넘어간다
 export function showdown(s) {
   const live = s.open.flatMap((o, i) => (o ? [{ seat: i, cards: s.picks[i] }] : []));
   const winner = s.result?.winner ?? judge(live).winner ?? -1;
@@ -21,10 +21,10 @@ export function showdown(s) {
     return { i, cards, die: s.out[i], won: i === winner, name: cards.length > 1 ? rank(cards).name : '' };
   });
   const fold = !live.length, first = fold ? 1000 : FIRST; // 모두 다이한 판은 '승부!'를 크게 띄우지 않는다
-  let at = first + 500;
+  let at = first + 400;
   if (!fold && rows.some((r) => r.die)) at += DIED - 100; // 다이한 사람의 패부터 열고 시작한다
   for (const r of rows) {
-    Object.assign(r, r.die || fold ? { at: first + 500, ms: DIED } : { at, ms: r.won ? LAST : PEEK });
+    Object.assign(r, r.die || fold ? { at: first + 400, ms: DIED } : { at, ms: r.won ? LAST : PEEK });
     if (!r.die && live.length) at += STEP;
   }
   const end = Math.max(...rows.map((r) => r.at + r.ms)), gwang = gwangSeat(s) >= 0;
@@ -193,7 +193,7 @@ export function createSeotda(hooks) {
     box.style.setProperty('--first', `${plan.first}ms`);
     list.append(...plan.rows.map((r, n) => {
       const row = el('div', `row${r.die ? ' die' : ''}${r.won ? ' won' : ''}`), who = el('div', 'who-is'), cards = el('div', 'cards'), kind = el('div', 'kind', r.name);
-      row.style.setProperty('--in', `${(plan.fold ? 300 : INTRO) + n * 130}ms`);
+      row.style.setProperty('--in', `${(plan.fold ? 300 : INTRO) + n * 90}ms`);
       row.style.setProperty('--at', `${r.at}ms`);
       row.style.setProperty('--ms', `${r.ms}ms`);
       who.append(avatarImg(hooks.room().players[r.i]?.avatar), el('b', '', name(r.i)));
