@@ -11,7 +11,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 export const gwangSeat = (s) => s.open.findIndex((o, i) => o && s.picks[i]?.length === 2 && rank(s.picks[i]).name.endsWith('광땡'));
 
 /** 승부 화면의 차례와 시간: 다이한 사람은 한꺼번에, 남은 사람은 약한 패부터 한 명씩, 이긴 사람은 마지막에 천천히 연다 */
-const INTRO = 1100, FIRST = 1900, PEEK = 1150, STEP = 850, LAST = 1700, HOLD = 1300; // 앞사람 패가 거의 열릴 때 다음 사람이 이어서 연다
+const INTRO = 1100, FIRST = 1900, DIED = 900, PEEK = 1700, STEP = 1750, LAST = 2700, HOLD = 1400; // 한 사람의 패를 오래 쪼다가 확 연 뒤 다음 사람으로 넘어간다
 export function showdown(s) {
   const live = s.open.flatMap((o, i) => (o ? [{ seat: i, cards: s.picks[i] }] : []));
   const winner = s.result?.winner ?? judge(live).winner ?? -1;
@@ -22,8 +22,9 @@ export function showdown(s) {
   });
   const fold = !live.length, first = fold ? 1000 : FIRST; // 모두 다이한 판은 '승부!'를 크게 띄우지 않는다
   let at = first + 500;
+  if (!fold && rows.some((r) => r.die)) at += DIED - 100; // 다이한 사람의 패부터 열고 시작한다
   for (const r of rows) {
-    Object.assign(r, { at, ms: r.won && live.length ? LAST : PEEK });
+    Object.assign(r, r.die || fold ? { at: first + 500, ms: DIED } : { at, ms: r.won ? LAST : PEEK });
     if (!r.die && live.length) at += STEP;
   }
   const end = Math.max(...rows.map((r) => r.at + r.ms)), gwang = gwangSeat(s) >= 0;

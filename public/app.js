@@ -147,7 +147,8 @@ async function run(e) {
     if (f.ev) {
       const plan = isSeotda() && ['open', 'show'].includes(f.ev.type) ? showdown(f.state) : null;
       if (plan) { // 한 명씩 패를 쪼는 소리
-        for (const at of new Set(plan.rows.map((x) => x.at + x.ms * 0.55))) setTimeout(() => { if (e === epoch) sound('flip'); }, at);
+        for (const at of new Set(plan.rows.map((x) => x.at + x.ms * (x.die || plan.fold ? 0.5 : 0.76)))) setTimeout(() => { if (e === epoch) sound('flip'); }, at);
+        for (const x of plan.rows) if (!x.die && !plan.fold) for (const k of x.won ? [0, 0.24, 0.48] : [0, 0.36]) setTimeout(() => { if (e === epoch) sound('beat'); }, x.at + x.ms * k); // 쪼는 동안 두근두근
         if (plan.gwang) setTimeout(() => { if (e === epoch) sound('gwang'); }, plan.end - 300);
       } else sound(f.ev.type);
       await new Promise((r) => setTimeout(r, plan?.wait ?? (isSeotda() && ['deal', 'second'].includes(f.ev.type) ? dealTime(f.ev, f.state) : undefined) ?? (isCabo() ? CABO_WAIT : isSeotda() ? SEOTDA_WAIT : WAIT)[f.ev.type] ?? (isCabo() || isSeotda() ? 650 : 480)));
@@ -775,6 +776,7 @@ function sound(type) {
     s.buffer = buf; g.gain.value = vol; s.connect(g).connect(audio.destination); s.start();
   };
   if (['play', 'flip', 'second', 'call', 'bbing', 'double', 'half'].includes(type)) slap(0.5);
+  else if (type === 'beat') { tone(62, 0, 0.16, 'sine', 0.4); tone(52, 0.17, 0.2, 'sine', 0.3); }
   else if (type === 'allin') { slap(1); tone(520, 0, 0.15); tone(780, 0.12, 0.3); }
   else if (type === 'bomb') { slap(1); tone(70, 0, 0.4, 'sine', 0.5); }
   else if (type === 'special' || type === 'bonus' || type === 'shake' || type === 'again') { tone(660, 0, 0.15); tone(880, 0.1, 0.2); }
