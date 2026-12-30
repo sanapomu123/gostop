@@ -91,7 +91,7 @@ function flushLeft(e) {
 export function showCard(p, action) {
   const d = $('profile');
   const kids = [
-    el('div', { className: 'p-head' }, avatarImg(p.avatar, 'avatar big-avatar'), el('div', {}, el('h2', { textContent: p.name }), ...(p.no ? [el('small', { className: 'no', textContent: t('user.no', { n: p.no }) })] : []), el('p', { textContent: p.bot ? t('profile.bot') : p.bio || '' }))),
+    el('div', { className: 'p-head' }, avatarImg(p.avatar, 'avatar big-avatar'), el('div', {}, el('div', { className: 'who-row' }, el('h2', { textContent: p.name }), ...(p.no ? [el('small', { className: 'no', textContent: t('user.no', { n: p.no }) })] : [])), el('p', { textContent: p.bot ? t('profile.bot') : p.bio || '' }))),
   ];
   if (!p.bot && p.exp !== undefined) kids.push(levelBox(p.exp));
   if (!p.bot) kids.push(statsTable(p.stats, p.total));
