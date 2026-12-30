@@ -137,7 +137,7 @@ export const TEXT = {
   'give.find': '유저 찾기', 'give.see': '{name} (ID: {no}) · 지금 {now} → {after}', 'give.go': '{n} 주기', 'give.done': '{name}님에게 {n}을 줬어요.', 'give.nobody': '그런 유저가 없어요. 이름이나 고유번호를 확인해 주세요.', 'give.fail': '처리됐는지 확인하지 못했어요. 유저를 다시 찾아서 보유 냥을 먼저 확인해 주세요.',
   'admin.hello': '관리자로 로그인했어요. 오른쪽 위 ⋯ 안에 관리자 메뉴가 있어요.', 'admin.wrong': '비밀번호가 달라요.', 'admin.unsaved': '저장하지 않은 디자인이 있어요. 꾸미기에서 ‘저장’을 눌러야 모두에게 보여요.', 'admin.lost': '서버가 다시 켜지면서 디자인이 지워졌어요. 이 브라우저에 남은 것을 불러왔으니 꾸미기에서 ‘저장’을 눌러 주세요.', 'admin.many': '너무 여러 번 틀렸어요. 1분 뒤 다시 해 주세요.',
   'game.quit.booked': '예약됨', 'game.leaving': '이번 판이 끝나면 나가요', 'quit.booked': '이번 판이 끝나면 나가요. 취소하려면 다시 누르세요.', 'quit.unbooked': '나가기 예약을 취소했어요.', 'quit.bye': '예약한 대로 방에서 나왔어요.',
-  'quit.solo': '이번 판은 저장되지 않아요.', 'quit.watch': '관전을 그만둬요.', 'quit.online': '지금 나가면 남은 판은 봇이 이어서 쳐요.',
+  'quit.solo': '이번 판은 저장되지 않아요.', 'quit.watch': '관전을 그만둬요.', 'quit.online': '지금 나가면 남은 판은 봇이 이어서 쳐요.', 'quit.fine': '지금 나가면 경험치 {n}이 깎이고, 남은 판은 봇이 이어서 쳐요.', 'quit.fined': '경험치 {n}이 깎였어요.',
   'msg.again': '다시 연결됐어요.', 'msg.noserver': '서버에 연결하지 못했어요.', 'msg.retry': '연결이 끊겨 다시 잇는 중이에요…',
   'msg.kicked': '방장이 자리를 비웠어요. 다른 방에 들어가 주세요.', 'msg.replaced': '다른 창에서 이 자리로 들어왔어요.',
   'msg.name': '이름을 먼저 적어 주세요.', 'msg.code': '방 코드 네 글자를 적어 주세요.', 'msg.copied': '초대 링크를 복사했어요.', 'msg.copyfail': '아래 링크를 길게 눌러 복사해 주세요.',

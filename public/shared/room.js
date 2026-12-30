@@ -111,6 +111,12 @@ export class Room {
     return true;
   }
 
+  /** 지금 스스로 나가면 깎이는 경험치. 다른 사람과 함께 치는 판이 한창일 때만 깎는다 */
+  fine(p) {
+    if (this.local || !p?.acct || p.bot || !this.players.includes(p) || !this.playing || this.game instanceof Seon || this.online.length < 2) return 0;
+    return Math.min(EXP.quit, p.acct.exp ?? 0);
+  }
+
   leave(token) {
     if (this.unwatch(token)) return;
     const i = this.players.findIndex((p) => !p.bot && p.token === token);
@@ -150,7 +156,12 @@ export class Room {
 
   handle(token, msg) {
     const p = this.find(token);
-    if (msg?.t === 'leave') { this.leave(token); return; }
+    if (msg?.t === 'leave') {
+      const fine = this.fine(p);
+      if (fine) { p.acct.exp -= fine; this.onPaid([p.acct]); }
+      this.leave(token);
+      return;
+    }
     if (!p || !msg || typeof msg !== 'object') return;
     const isHost = token === this.host;
     switch (msg.t) {
@@ -298,6 +309,7 @@ export class Room {
       code: this.code, game: this.kind, max: this.max, unit: this.unit, round: this.round, local: this.local, need: this.need, watchers: this.watchers.map((w) => w.name),
       host: this.players.findIndex((x) => x.token && x.token === this.host),
       you: this.players.indexOf(p),
+      fine: this.fine(p),
       left: this.deadline ? this.deadline - Date.now() : 0,
       players: this.players.map((x) => ({ name: x.name, bot: x.bot, on: x.bot || !!x.send, leaving: !!x.leaving, total: x.acct.money, bio: x.bio, avatar: x.avatar, stats: x.acct.stats ?? x.stats, exp: x.acct.exp, no: x.acct.no })),
     };

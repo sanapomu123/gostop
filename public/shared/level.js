@@ -1,6 +1,7 @@
-// 경험치와 레벨. 경험치는 줄지 않으므로 냥을 써도 레벨과 랭킹은 그대로다.
-// 친구와 한 판을 끝까지 치면 play, 이기면 win 을 더. 섯다는 판이 짧아 적게 준다. day 는 출석체크
-export const EXP = { gostop: { play: 10, win: 20 }, seotda: { play: 2, win: 4 }, day: 20 };
+// 경험치와 레벨. 냥을 써도 레벨과 랭킹은 그대로다.
+// 친구와 한 판을 끝까지 치면 play, 이기면 win 을 더. 섯다는 판이 짧아 적게 준다. day 는 출석체크.
+// quit 은 친구와 치던 판을 도중에 나갈 때 깎는 값
+export const EXP = { gostop: { play: 10, win: 20 }, seotda: { play: 2, win: 4 }, day: 20, quit: 20 };
 /** lv 레벨에서 다음 레벨까지 필요한 경험치 */
 export const need = (lv) => 50 + 50 * lv;
 /** 모은 경험치로 본 레벨. have / next 는 지금 레벨에서 채운 만큼과 채울 만큼 */

@@ -11,7 +11,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 export const gwangSeat = (s) => s.open.findIndex((o, i) => o && s.picks[i]?.length === 2 && rank(s.picks[i]).name.endsWith('광땡'));
 
 /** 승부 화면의 차례와 시간: 다이한 사람은 한꺼번에, 남은 사람은 약한 패부터 한 명씩, 이긴 사람은 마지막에 천천히 연다 */
-const FIRST = 500, PEEK = 1150, STEP = 850, LAST = 1700, HOLD = 1300; // 앞사람 패가 거의 열릴 때 다음 사람이 이어서 연다
+const INTRO = 1100, FIRST = 1900, PEEK = 1150, STEP = 850, LAST = 1700, HOLD = 1300; // 앞사람 패가 거의 열릴 때 다음 사람이 이어서 연다
 export function showdown(s) {
   const live = s.open.flatMap((o, i) => (o ? [{ seat: i, cards: s.picks[i] }] : []));
   const winner = s.result?.winner ?? judge(live).winner ?? -1;
@@ -20,14 +20,20 @@ export function showdown(s) {
     const cards = s.picks[i] ?? (s.hands[i].length > 1 ? bestPair(s.hands[i]) : s.hands[i]);
     return { i, cards, die: s.out[i], won: i === winner, name: cards.length > 1 ? rank(cards).name : '' };
   });
-  let at = FIRST + 400;
+  const fold = !live.length, first = fold ? 1000 : FIRST; // 모두 다이한 판은 '승부!'를 크게 띄우지 않는다
+  let at = first + 500;
   for (const r of rows) {
     Object.assign(r, { at, ms: r.won && live.length ? LAST : PEEK });
     if (!r.die && live.length) at += STEP;
   }
   const end = Math.max(...rows.map((r) => r.at + r.ms)), gwang = gwangSeat(s) >= 0;
-  return { rows, end, gwang, wait: gwang ? end + 4000 : end + (live.length ? HOLD : 900) };
+  return { rows, end, gwang, fold, first, wait: gwang ? end + 4000 : end + (live.length ? HOLD : 900) };
 }
+
+/** 패를 나눠 주는 시간: 한 사람씩 날아가고, 둘째 장은 내 것만 천천히 열어 본다 */
+const FLY = 700, NEXT = 220, OPEN = 1200;
+const soft = 'cubic-bezier(.3,.7,.2,1)', still = matchMedia('(prefers-reduced-motion: reduce)');
+export const dealTime = (ev, s) => FLY + NEXT * (s.hands.filter((h) => h.length).length - 1) + (ev.type === 'second' && s.you >= 0 && !s.out[s.you] ? OPEN + 300 : 200);
 
 /** hooks: { room(), act, face(i), panels, button, ask, closeAll, overButtons(out), have(n), won(n), paid(n), botNote(out, n), level(out, r) } */
 export function createSeotda(hooks) {
@@ -42,6 +48,7 @@ export function createSeotda(hooks) {
 
   function card(id, k) {
     const c = el('div', `card${id === null ? ' back' : ''}${fresh && k === fresh - 1 ? ' fly' : ''}`);
+    c.dataset.k = k;
     c.innerHTML = id === null ? backSVG : cardFace(id);
     if (id !== null) { c.setAttribute('role', 'img'); c.setAttribute('aria-label', cardName(id)); }
     return c;
@@ -143,6 +150,35 @@ export function createSeotda(hooks) {
     $('sd-middle').append(box);
   }
 
+  const spots = () => new Map(hooks.panels.flatMap((p, i) => [...(p?.querySelectorAll('.sd-cards .card') ?? [])].map((c) => [`${i}-${c.dataset.k}`, c.getBoundingClientRect()])));
+  /** 새 패는 판돈 자리에서 한 사람씩 날아오고, 먼저 받은 패는 제자리로 미끄러진다. 내 둘째 장은 덮인 채 와서 천천히 열린다 */
+  function hand(ev, before, tall) {
+    if (still.matches) return;
+    const m = $('sd-middle').getBoundingClientRect(), base = Math.max(0, s.you), mineBox = hooks.panels[base];
+    let at = 0;
+    for (let n = 1; n <= s.n; n++) {
+      const i = (base + n) % s.n;
+      for (const c of hooks.panels[i].querySelectorAll('.sd-cards .card')) {
+        const r = c.getBoundingClientRect(), old = before.get(`${i}-${c.dataset.k}`);
+        if (!c.classList.contains('fly')) {
+          if (old) c.animate([{ transform: `translate(${old.left - r.left}px,${old.top - r.top}px) scale(${old.width / r.width})`, transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], { duration: 500, easing: soft });
+          continue;
+        }
+        c.animate([{ transform: `translate(${m.left + m.width / 2 - r.left - r.width / 2}px,${m.top + m.height / 2 - r.top - r.height / 2}px) scale(.6)`, opacity: 0 }, { opacity: 1, offset: 0.25 }, { transform: 'none', opacity: 1 }], { duration: FLY, delay: at, easing: soft, fill: 'backwards' });
+        if (ev.type === 'second' && i === s.you) {
+          const cov = el('i', 'cov deal');
+          cov.innerHTML = backSVG;
+          cov.style.setProperty('--at', `${at + FLY}ms`);
+          cov.style.setProperty('--ms', `${OPEN}ms`);
+          c.append(cov);
+          for (const x of mineBox.querySelectorAll('.steps,.says')) x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, delay: at + FLY + OPEN - 250, easing: 'ease-out', fill: 'backwards' });
+        }
+        at += NEXT;
+      }
+    }
+    if (tall && ev.type === 'second') mineBox.animate([{ height: `${tall}px`, overflow: 'visible' }, { height: `${mineBox.offsetHeight}px`, overflow: 'visible' }], { duration: 500, easing: soft });
+  }
+
   const opening = (ev) => ev?.type === 'open' || ev?.type === 'show';
   /** 모두의 패를 한 화면에 모아 둘째 장을 쪼며 공개한다 */
   function reveal(ev) {
@@ -151,16 +187,18 @@ export function createSeotda(hooks) {
     if (!opening(ev)) return;
     const plan = showdown(s), box = el('div', 'sd-show'), list = el('div', 'rows');
     box.setAttribute('role', 'status');
+    if (plan.fold) box.classList.add('fold');
     box.style.setProperty('--end', `${plan.end}ms`);
-    list.append(...plan.rows.map((r) => {
+    box.style.setProperty('--first', `${plan.first}ms`);
+    list.append(...plan.rows.map((r, n) => {
       const row = el('div', `row${r.die ? ' die' : ''}${r.won ? ' won' : ''}`), who = el('div', 'who-is'), cards = el('div', 'cards'), kind = el('div', 'kind', r.name);
+      row.style.setProperty('--in', `${(plan.fold ? 300 : INTRO) + n * 130}ms`);
       row.style.setProperty('--at', `${r.at}ms`);
       row.style.setProperty('--ms', `${r.ms}ms`);
       who.append(avatarImg(hooks.room().players[r.i]?.avatar), el('b', '', name(r.i)));
       cards.append(...r.cards.map((id, k) => {
-        const c = card(id), cov = el('i', `cov${k ? ' peek' : ''}`);
+        const c = card(id, -1), cov = el('i', `cov${k ? ' peek' : ''}`);
         cov.innerHTML = backSVG;
-        c.classList.remove('fly');
         c.append(cov);
         return c;
       }));
@@ -213,12 +251,13 @@ export function createSeotda(hooks) {
       if (ev?.type === 'deal') hooks.closeAll();
       s = state;
       if (!ev) $('seotda').classList.remove('showing');
-      const dealt = ev?.type === 'deal' || ev?.type === 'second';
+      const dealt = ev?.type === 'deal' || ev?.type === 'second', before = dealt ? spots() : null, tall = dealt ? $('sd-mine').firstElementChild?.offsetHeight : 0;
       fresh = dealt && Math.max(...s.hands.map((h) => h.length));
       if (!picking()) picked = [];
       else if (!picked.length) picked = bestPair(s.hands[s.you]);
       if (opening(ev)) $('sd-actions').querySelectorAll('button').forEach((b) => { b.disabled = true; }); // 상 위의 패는 승부 화면이 덮은 뒤에 바뀐다
       else draw();
+      if (dealt) hand(ev, before, tall);
       again(ev);
       gwang(null);
       reveal(ev);

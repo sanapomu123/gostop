@@ -2,7 +2,7 @@ import { CARDS, GUKJIN, alarms, made, bakOf, score } from './shared/engine.js';
 import { Room } from './shared/room.js';
 import { SeotdaRoom } from './shared/seotda-room.js';
 import { createCabo } from './cabo.js';
-import { createSeotda, showdown } from './seotda.js';
+import { createSeotda, showdown, dealTime } from './seotda.js';
 import { cardFace, backSVG, cardName } from './cards.js';
 import { t, term, get, setTheme, collectText, applyTheme } from './theme.js';
 import { openEditor } from './editor.js';
@@ -137,7 +137,7 @@ function receive(m) {
 }
 
 const WAIT = { pick: 700, seon: 2600, deal: 700, special: 600, bomb: 700, shake: 2200, go: 800, win: 1400, nagari: 1000, bonus: 600, take: 420, steal: 650 };
-const SEOTDA_WAIT = { deal: 600, second: 600, again: 2200, win: 900 };
+const SEOTDA_WAIT = { again: 2200, win: 900 };
 const CABO_WAIT = { cabo: 1300, fail: 2400, reveal: 3000, trade: 1100, deal: 500 };
 async function run(e) {
   running = true;
@@ -150,7 +150,7 @@ async function run(e) {
         for (const at of new Set(plan.rows.map((x) => x.at + x.ms * 0.55))) setTimeout(() => { if (e === epoch) sound('flip'); }, at);
         if (plan.gwang) setTimeout(() => { if (e === epoch) sound('gwang'); }, plan.end - 300);
       } else sound(f.ev.type);
-      await new Promise((r) => setTimeout(r, plan?.wait ?? (isCabo() ? CABO_WAIT : isSeotda() ? SEOTDA_WAIT : WAIT)[f.ev.type] ?? (isCabo() || isSeotda() ? 650 : 480)));
+      await new Promise((r) => setTimeout(r, plan?.wait ?? (isSeotda() && ['deal', 'second'].includes(f.ev.type) ? dealTime(f.ev, f.state) : undefined) ?? (isCabo() ? CABO_WAIT : isSeotda() ? SEOTDA_WAIT : WAIT)[f.ev.type] ?? (isCabo() || isSeotda() ? 650 : 480)));
     }
   }
   if (e === epoch) running = false;
@@ -682,7 +682,12 @@ function showResult(s) {
 }
 
 function signOut() { link?.send({ t: 'leave' }); if (room?.code) { tab.del(`t:${room.code}`); if (!watching()) saved.del(`t:${room.code}`); } }
-function leave() { signOut(); goHome(); }
+function leave() {
+  const fine = room?.fine;
+  signOut();
+  goHome(fine ? t('quit.fined', { n: fine }) : undefined);
+  if (fine) setTimeout(refreshHub, 700); // 서버가 깎은 뒤의 레벨을 다시 받아 온다
+}
 
 // 나가기 예약: 판이 끝나면 자리는 바로 비우고, 결과는 마저 보여 준 뒤 처음 화면으로 간다
 let leaving = false, departed = false, ended = false;
@@ -902,7 +907,7 @@ document.querySelectorAll('[data-open]').forEach((b) => {
   b.onclick = () => {
     if (b.dataset.open === 'quit' && leaving) { book(false); return; }
     if (b.dataset.open === 'quit') $('quit-book').hidden = watching();
-    if (b.dataset.open === 'quit') $('quit-text').textContent = t(watching() ? 'quit.watch' : room?.local ? 'quit.solo' : 'quit.online');
+    if (b.dataset.open === 'quit') $('quit-text').textContent = t(watching() ? 'quit.watch' : room?.local ? 'quit.solo' : room?.fine ? 'quit.fine' : 'quit.online', { n: room?.fine });
     const rules = isCabo() ? 'cabo-rules' : isSeotda() || (!room && channel === 'seotda') ? 'seotda-rules' : 'rules';
     openDialog($(b.dataset.open === 'rules' ? rules : b.dataset.open));
   };

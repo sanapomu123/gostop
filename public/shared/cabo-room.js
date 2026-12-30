@@ -7,6 +7,7 @@ export class CaboRoom extends Room {
   get kind() { return 'cabo'; }
   get max() { return 4; }
   get need() { return 0; }
+  fine() { return 0; } // 경험치를 주지 않으니 깎지도 않는다
   bot(g) { return caboBot(g); }
   view(f, seat) { return Cabo.view(f, seat); }
 

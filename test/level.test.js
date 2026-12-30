@@ -46,3 +46,27 @@ test('랭킹은 경험치 순이고 냥을 써도 그대로다', () => {
   assert.deepEqual(top(), [['가', 180, 1], ['나', 20, 2]]);
   assert.equal(b.open(newKey()).exp, 0);
 });
+
+test('친구와 치던 판을 도중에 나가면 경험치 20을 깎는다', () => {
+  const start = (exp, { bots = 0, away = false } = {}) => {
+    const saved = [], r = new SeotdaRoom('ABCD', { onPaid: (list) => saved.push(...list) });
+    const accts = [{ money: 10000, exp }, { money: 10000, exp: 50 }];
+    const seats = accts.slice(0, 2 - bots).map((a, i) => r.join({ name: `${i}` }, () => {}, a).player);
+    if (bots) r.handle(seats[0].token, { t: 'addBot' });
+    r.handle(seats[0].token, { t: 'start' });
+    if (away) r.disconnect(seats[1].token, seats[1].send);
+    return { r, seats, accts, saved, done: () => r.close() };
+  };
+  let g = start(110);
+  assert.ok(g.r.playing);
+  assert.equal(g.r.info(g.seats[0]).fine, 20);
+  g.r.handle(g.seats[0].token, { t: 'leave' });
+  assert.deepEqual([g.accts[0].exp, g.accts[1].exp, g.saved.includes(g.accts[0])], [90, 50, true]);
+  g.r.handle(g.seats[1].token, { t: 'leave' }); // 혼자 남은 사람은 깎이지 않는다
+  assert.equal(g.accts[1].exp, 50); g.done();
+  g = start(5); g.r.handle(g.seats[0].token, { t: 'leave' }); assert.equal(g.accts[0].exp, 0); g.done();
+  g = start(110, { bots: 1 }); assert.ok(g.r.playing); g.r.handle(g.seats[0].token, { t: 'leave' }); assert.equal(g.accts[0].exp, 110); g.done();
+  g = start(110, { away: true }); g.r.handle(g.seats[0].token, { t: 'leave' }); assert.equal(g.accts[0].exp, 110); g.done();
+  g = start(110); g.r.game.phase = 'over'; g.r.handle(g.seats[0].token, { t: 'leave' }); assert.equal(g.accts[0].exp, 110); g.done();
+  g = start(110); g.r.disconnect(g.seats[0].token, g.seats[0].send); assert.equal(g.accts[0].exp, 110); g.done();
+});
