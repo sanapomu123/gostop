@@ -708,10 +708,11 @@ function showResult(s) {
   ask(`over${room.round}${room.host}${room.players.map((p) => p.name + p.total)}`, out);
 }
 
-function signOut() { link?.send({ t: 'leave' }); if (room?.code) { tab.del(`t:${room.code}`); if (!watching()) saved.del(`t:${room.code}`); } }
-function leave() {
-  const fine = room?.fine;
-  signOut();
+function signOut(early) { link?.send({ t: 'leave', early }); if (room?.code) { tab.del(`t:${room.code}`); if (!watching()) saved.del(`t:${room.code}`); } }
+/** early: 입장 중 화면에서 나간다. 이때는 경험치를 깎지 않는다 */
+function leave(early) {
+  const free = early === true, fine = free ? 0 : room?.fine;
+  signOut(free);
   goHome(fine ? t('quit.fined', { n: fine }) : undefined);
   if (fine) setTimeout(refreshHub, 700); // 서버가 깎은 뒤의 레벨을 다시 받아 온다
 }
@@ -721,7 +722,7 @@ let leaving = false, departed = false, ended = false;
 function depart() { leaving = false; departed = true; signOut(); link.close(); paintQuit(); }
 function book(on) { if (on && ended) { depart(); return; } leaving = on; link?.send({ t: 'book', on }); paintQuit(); toast(t(on ? 'quit.booked' : 'quit.unbooked')); }
 function paintQuit() { $('quit-btn').lastElementChild.textContent = t(leaving ? 'game.quit.booked' : 'game.quit'); $('quit-btn').lastElementChild.classList.toggle('sr', !leaving); $('quit-btn').classList.toggle('booked', leaving); }
-$('arrive-quit').onclick = () => { if (room?.local || watching()) leave(); else $('quit-btn').click(); };
+$('arrive-quit').onclick = () => leave(true);
 $('quit-book').onclick = () => { $('quit').close(); book(true); };
 
 /** 알림이 선택 창과 겹치면 창 위쪽으로 비켜 준다 */

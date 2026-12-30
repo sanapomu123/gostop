@@ -111,6 +111,7 @@ export class Room {
     return true;
   }
 
+  get grace() { return 0; } // 첫 판을 시작하고 이만큼은 '입장 중' 화면에서 나가도 깎지 않는다
   /** 지금 스스로 나가면 깎이는 경험치. 다른 사람과 함께 치는 판이 한창일 때만 깎는다 */
   fine(p) {
     if (this.local || !p?.acct || p.bot || !this.players.includes(p) || !this.playing || this.game instanceof Seon || this.online.length < 2) return 0;
@@ -157,7 +158,8 @@ export class Room {
   handle(token, msg) {
     const p = this.find(token);
     if (msg?.t === 'leave') {
-      const fine = this.fine(p);
+      const early = msg.early === true && this.round === 1 && Date.now() - this.began < this.grace;
+      const fine = early ? 0 : this.fine(p);
       if (fine) { p.acct.exp -= fine; this.onPaid([p.acct]); }
       this.leave(token);
       return;
@@ -225,6 +227,7 @@ export class Room {
     if (poor) { this.all({ t: 'poor', name: poor.name, need: this.need }); return; }
     const n = this.players.length;
     this.round++;
+    this.began = Date.now();
     // 첫 판은 패를 골라 선을 정하고, 다음 판부터는 이긴 사람이 선
     if (!this.game && this.seon) this.game = new Seon(n);
     else {

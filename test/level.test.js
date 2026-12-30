@@ -69,4 +69,8 @@ test('친구와 치던 판을 도중에 나가면 경험치 20을 깎는다', ()
   g = start(110, { away: true }); g.r.handle(g.seats[0].token, { t: 'leave' }); assert.equal(g.accts[0].exp, 110); g.done();
   g = start(110); g.r.game.phase = 'over'; g.r.handle(g.seats[0].token, { t: 'leave' }); assert.equal(g.accts[0].exp, 110); g.done();
   g = start(110); g.r.disconnect(g.seats[0].token, g.seats[0].send); assert.equal(g.accts[0].exp, 110); g.done();
+  // 입장 중 화면에서 나가면 깎지 않는다. 시간이 지났거나 다음 판이면 그렇게 말해도 깎는다
+  g = start(110); g.r.handle(g.seats[0].token, { t: 'leave', early: true }); assert.equal(g.accts[0].exp, 110); g.done();
+  g = start(110); g.r.began -= 9000; g.r.handle(g.seats[0].token, { t: 'leave', early: true }); assert.equal(g.accts[0].exp, 90); g.done();
+  g = start(110); g.r.round = 2; g.r.handle(g.seats[0].token, { t: 'leave', early: true }); assert.equal(g.accts[0].exp, 90); g.done();
 });
