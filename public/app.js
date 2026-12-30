@@ -1094,4 +1094,7 @@ if (!HAS_SERVER) {
   askAdmin();
   addEventListener('hashchange', askAdmin);
   loadDraft();
+  // 업데이트 노트: 첫 화면으로 들어왔을 때만. 초대 링크나 하던 방으로 들어오면 띄우지 않는다
+  if (!location.hash && !link && saved.get('news') !== $('news').dataset.note && !document.querySelector('dialog[open]')) openDialog($('news'));
 }
+$('news-never').onclick = () => { saved.set('news', $('news').dataset.note); $('news').close(); };
