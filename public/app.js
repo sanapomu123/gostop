@@ -129,11 +129,36 @@ function receive(m) {
   document.body.classList.toggle('watching', watching());
   if (!m.frames.length) { epoch++; queue = []; running = false; view = null; if (leaving) leave(); else showLobby(); return; }
   show(isCabo() ? 'cabo' : isSeotda() ? 'seotda' : 'table');
+  if (isSeotda() && !view && room.round === 1 && !document.hidden && m.frames[0].ev?.type === 'deal') { welcome(m.frames); return; }
   queue.push(...m.frames);
   if (isSeotda() && m.frames.some((f) => f.ev?.type === 'open' || f.ev?.type === 'show')) $('seotda').classList.add('showing'); // 패가 다 공개될 때까지 바뀐 보유 냥을 가린다
   // 창이 가려져 밀렸으면 최신 상태로 건너뛴다
   if (document.hidden || queue.length > 40) queue = queue.slice(-1);
   if (!running) run(epoch);
+}
+
+/** 섯다에 처음 들어갈 때 함께 칠 사람이 한 명씩 들어온다. 그동안 온 장면은 모아 두었다가 이어서 보여 준다 */
+const JOIN = { first: 400, step: 430, rest: 750 };
+async function welcome(frames) {
+  const e = epoch, n = room.players.length, base = Math.max(0, room.you);
+  running = true;
+  queue.push(...frames);
+  $('arrive-who').replaceChildren(...room.players.map((_, k) => {
+    const p = room.players[(base + k) % n], box = el('div');
+    box.style.setProperty('--at', `${JOIN.first + JOIN.step * k}ms`);
+    box.append(avatarImg(p.avatar), el('b', '', p.name));
+    return box;
+  }));
+  $('arrive').classList.remove('bye');
+  $('arrive').hidden = false;
+  for (let k = 0; k <= n; k++) {
+    $('arrive-n').textContent = t('sd.enter.n', { a: k, n });
+    await new Promise((r) => setTimeout(r, k === n ? JOIN.rest : k ? JOIN.step : JOIN.first));
+    if (e !== epoch) return;
+  }
+  $('arrive').classList.add('bye');
+  setTimeout(() => { if (e === epoch) $('arrive').hidden = true; }, 400);
+  run(e);
 }
 
 const WAIT = { pick: 700, seon: 2600, deal: 700, special: 600, bomb: 700, shake: 2200, go: 800, win: 1400, nagari: 1000, bonus: 600, take: 420, steal: 650 };
@@ -159,6 +184,7 @@ async function run(e) {
 
 // ---------- 화면 전환 ----------
 function show(id) {
+  if (id !== 'seotda') $('arrive').hidden = true;
   for (const s of ['home', 'lobby', 'table', 'cabo', 'seotda']) $(s).hidden = s !== id;
   if (['table', 'cabo', 'seotda'].includes(id) && $('menu').parentElement !== $(id)) $(id).prepend($('menu')); // 메뉴 줄은 함께 쓴다
 }
@@ -695,6 +721,7 @@ let leaving = false, departed = false, ended = false;
 function depart() { leaving = false; departed = true; signOut(); link.close(); paintQuit(); }
 function book(on) { if (on && ended) { depart(); return; } leaving = on; link?.send({ t: 'book', on }); paintQuit(); toast(t(on ? 'quit.booked' : 'quit.unbooked')); }
 function paintQuit() { $('quit-btn').lastElementChild.textContent = t(leaving ? 'game.quit.booked' : 'game.quit'); $('quit-btn').lastElementChild.classList.toggle('sr', !leaving); $('quit-btn').classList.toggle('booked', leaving); }
+$('arrive-quit').onclick = () => { if (room?.local || watching()) leave(); else $('quit-btn').click(); };
 $('quit-book').onclick = () => { $('quit').close(); book(true); };
 
 /** 알림이 선택 창과 겹치면 창 위쪽으로 비켜 준다 */
@@ -744,7 +771,7 @@ function warn(now, quiet) {
 
 function bubble(seat, text) {
   const box = seatPanels[seat];
-  if (!inGame() || !box?.isConnected) { toast(`${room?.players[seat]?.name}: ${text}`); return; }
+  if (!inGame() || !view || !box?.isConnected) { toast(`${room?.players[seat]?.name}: ${text}`); return; }
   // 좌석은 장면마다 다시 그려지므로 body 에 띄운다
   document.querySelectorAll(`.bubble[data-s="${seat}"]`).forEach((x) => x.remove());
   const emoji = /^\p{Extended_Pictographic}[\p{Extended_Pictographic}\uFE0F]*$/u.test(text) && [...text].length <= 3;
