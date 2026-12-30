@@ -2,7 +2,7 @@
 import { t } from './theme.js';
 import { cardFace, cardName, backSVG } from './cards.js';
 import { avatarImg } from './profile.js';
-import { rank, bestPair, judge, explain } from './shared/seotda.js';
+import { rank, bestPair, judge, explain, ORDER } from './shared/seotda.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -40,6 +40,7 @@ export const dealTime = (ev, s) => FLY + NEXT * (s.hands.filter((h) => h.length)
 export function createSeotda(hooks) {
   let s = null; // 지금 보이는 상태
   let picked = []; // 세 장 섯다에서 고른 두 장
+  let all = false; // 전체 족보를 펼쳐 두었나
   let fresh = false; // 방금 나눈 패는 날아 들어온다
   const name = (i) => hooks.room().players[i]?.name ?? '';
   const mine = () => s.turn === s.you && s.phase !== 'anim';
@@ -63,10 +64,50 @@ export function createSeotda(hooks) {
     return two.length === 2 ? rank(two).name : '';
   }
 
+  /** 전체 족보를 접고 편다. 상을 다시 그려도 펼친 채로 남는다 */
+  function unfold(on) {
+    if (all === on) return;
+    all = on;
+    const more = $('sd-mine').querySelector('.sd-more'), old = $('sd-mine').querySelector('.sd-all');
+    more?.setAttribute('aria-expanded', on);
+    if (!on) { old?.remove(); return; }
+    const box = more && ladder(Number(more.dataset.place), more.dataset.name);
+    if (!box) { all = false; return; }
+    box.classList.add('in');
+    $('sd-mine').firstElementChild.append(box);
+  }
+  const arrow = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  /** 센 순서로 늘어놓은 족보 전체와 그 안의 내 패. 앞의 수는 몇 위인지 */
+  function ladder(place, name) {
+    const box = el('div', 'sd-all'), list = el('ol');
+    for (let k = 0, to; k < ORDER.length; k = to + 1) {
+      const kind = ORDER[k].match(/^\d(땡|끗)$/)?.[1]; // 9땡~1땡, 8끗~1끗은 한 줄로 묶는다
+      to = k;
+      while (kind && ORDER[to + 1]?.match(/^\d(땡|끗)$/)?.[1] === kind) to++;
+      const mine = place >= k && place <= to, li = el('li', mine ? 'hit' : '');
+      li.append(el('i', '', mine || k === to ? (mine ? place : k) + 1 : `${k + 1}~${to + 1}`), el('b', '', mine ? name : k === to ? ORDER[k] : `${ORDER[k]}~${ORDER[to]}`));
+      if (mine) li.setAttribute('aria-current', 'true');
+      list.append(li);
+    }
+    const shut = hooks.button('', '', () => unfold(false));
+    shut.setAttribute('aria-label', t('sd.all.close'));
+    shut.innerHTML = arrow('M5 9l7 7 7-7');
+    box.append(list, shut);
+    return box;
+  }
+  document.addEventListener('click', (e) => { if (all && !e.target.closest?.('.sd-all,.sd-more')) unfold(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') unfold(false); });
+
   /** 내 족보가 어디쯤인지와, 무엇을 이기고 무엇에 지는지 */
   function about(two) {
     const x = explain(two), steps = el('div', 'steps'), says = el('dl', 'says');
     steps.append(...x.list.map((n, k) => el('span', k === x.me ? 'now' : Math.abs(k - x.me) > 1 ? 'far' : '', n)));
+    const more = hooks.button('sd-more', '', () => unfold(!all));
+    more.innerHTML = arrow('M5 15l7-7 7 7');
+    more.setAttribute('aria-label', t('sd.all'));
+    more.setAttribute('aria-expanded', all);
+    Object.assign(more.dataset, { place: x.place, name: x.list[x.me] });
+    steps.append(more);
     for (const k of ['redo', 'win', 'lose']) if (x[k]) says.append(el('dt', k, t(`sd.${k}`)), el('dd', '', x[k]));
     return [steps, says];
   }
@@ -103,6 +144,7 @@ export function createSeotda(hooks) {
       const two = i === s.you && !s.out[i] && s.phase !== 'over' && s.hands[i].length > 1 ? (s.picks[i] ?? (picking() ? picked : bestPair(s.hands[i]))) : [];
       if (two.length === 2) row.append(cards, ...about(two)); else row.append(cards, kind);
       box.append(who, row);
+      if (all && two.length === 2) { const { place, list, me } = explain(two); box.append(ladder(place, list[me])); } else all = false;
     } else {
       const foot = el('div', 'sd-foot');
       foot.append(s.open[i] ? kind : tag);
@@ -186,13 +228,14 @@ export function createSeotda(hooks) {
     const old = $('seotda').querySelector('.sd-show:not(.bye)');
     if (old) { old.classList.add('bye'); setTimeout(() => old.remove(), 300); }
     if (!opening(ev)) return;
+    unfold(false);
     const plan = showdown(s), box = el('div', 'sd-show'), list = el('div', 'rows');
     box.setAttribute('role', 'status');
     if (plan.fold) box.classList.add('fold');
     box.style.setProperty('--end', `${plan.end}ms`);
     box.style.setProperty('--first', `${plan.first}ms`);
     list.append(...plan.rows.map((r, n) => {
-      const row = el('div', `row${r.die ? ' die' : ''}${r.won ? ' won' : ''}`), who = el('div', 'who-is'), cards = el('div', 'cards'), kind = el('div', 'kind', r.name);
+      const row = el('div', `row${r.die ? ' die' : ''}${r.won ? ' won' : ''}`), who = el('div', 'who-is'), cards = el('div', 'cards'), kind = el('div', `kind${r.name.length > 5 ? ' long' : ''}`, r.name);
       row.style.setProperty('--in', `${(plan.fold ? 300 : INTRO) + n * 90}ms`);
       row.style.setProperty('--at', `${r.at}ms`);
       row.style.setProperty('--ms', `${r.ms}ms`);
@@ -249,7 +292,7 @@ export function createSeotda(hooks) {
   return {
     /** 한 장면을 그린다 */
     render({ ev, state }) {
-      if (ev?.type === 'deal') hooks.closeAll();
+      if (ev?.type === 'deal') { hooks.closeAll(); unfold(false); }
       s = state;
       if (!ev) $('seotda').classList.remove('showing');
       const dealt = ev?.type === 'deal' || ev?.type === 'second', before = dealt ? spots() : null, tall = dealt ? $('sd-mine').firstElementChild?.offsetHeight : 0;

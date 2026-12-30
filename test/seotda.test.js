@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Seotda, DECK, rank, judge, bestPair, explain, seotdaBot, seotdaIdle } from '../public/shared/seotda.js';
+import { Seotda, DECK, rank, judge, bestPair, explain, ORDER, seotdaBot, seotdaIdle } from '../public/shared/seotda.js';
 import { SeotdaRoom } from '../public/shared/seotda-room.js';
 import { CARDS } from '../public/shared/engine.js';
 
@@ -244,11 +244,12 @@ test('섯다: 승부가 나면 다이한 사람의 패도 보이고, 다시 나�
 });
 
 test('섯다: 패 설명은 내 족보가 어디쯤인지와 이기고 지는 패를 알려 준다', () => {
-  assert.deepEqual(explain(hand(4, [4, 1])), { list: ['6땡', '5땡', '4땡', '3땡', '2땡'], me: 2, win: '3땡 이하', lose: '5땡 이상, 땡잡이', redo: undefined });
+  assert.deepEqual(explain(hand(4, [4, 1])), { list: ['6땡', '5땡', '4땡', '3땡', '2땡'], me: 2, place: 8, win: '3땡 이하', lose: '5땡 이상, 땡잡이', redo: undefined });
   assert.equal(explain(hand(4, 7)).win, '13광땡, 18광땡, 망통');
   for (const a of DECK) for (const b of DECK) if (a < b) {
     const x = explain([a, b]);
     assert.deepEqual([x.list.length, x.list[x.me]], [5, rank([a, b]).name]);
     assert.ok(x.win || x.lose);
+    assert.equal(x.place - x.me, ORDER.indexOf(x.list.find((n, k) => k !== x.me && ORDER.includes(n))) - x.list.findIndex((n, k) => k !== x.me && ORDER.includes(n)));
   }
 });
