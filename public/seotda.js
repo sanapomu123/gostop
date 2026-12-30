@@ -11,7 +11,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 export const gwangSeat = (s) => s.open.findIndex((o, i) => o && s.picks[i]?.length === 2 && rank(s.picks[i]).name.endsWith('광땡'));
 
 /** 승부 화면의 차례와 시간: 다이한 사람은 한꺼번에, 남은 사람은 약한 패부터 한 명씩, 이긴 사람은 마지막에 천천히 연다 */
-const FIRST = 500, STEP = 850, LAST = 1300, HOLD = 1300;
+const FIRST = 500, PEEK = 1150, STEP = 850, LAST = 1700, HOLD = 1300; // 앞사람 패가 거의 열릴 때 다음 사람이 이어서 연다
 export function showdown(s) {
   const live = s.open.flatMap((o, i) => (o ? [{ seat: i, cards: s.picks[i] }] : []));
   const winner = s.result?.winner ?? judge(live).winner ?? -1;
@@ -22,8 +22,8 @@ export function showdown(s) {
   });
   let at = FIRST + 400;
   for (const r of rows) {
-    Object.assign(r, { at, ms: r.won && live.length ? LAST : 700 });
-    if (!r.die && live.length) at += r.ms + STEP - 700;
+    Object.assign(r, { at, ms: r.won && live.length ? LAST : PEEK });
+    if (!r.die && live.length) at += STEP;
   }
   const end = Math.max(...rows.map((r) => r.at + r.ms)), gwang = gwangSeat(s) >= 0;
   return { rows, end, gwang, wait: gwang ? end + 4000 : end + (live.length ? HOLD : 900) };
@@ -143,10 +143,12 @@ export function createSeotda(hooks) {
     $('sd-middle').append(box);
   }
 
+  const opening = (ev) => ev?.type === 'open' || ev?.type === 'show';
   /** 모두의 패를 한 화면에 모아 둘째 장을 쪼며 공개한다 */
   function reveal(ev) {
-    $('seotda').querySelector('.sd-show')?.remove();
-    if (ev?.type !== 'open' && ev?.type !== 'show') return;
+    const old = $('seotda').querySelector('.sd-show:not(.bye)');
+    if (old) { old.classList.add('bye'); setTimeout(() => old.remove(), 300); }
+    if (!opening(ev)) return;
     const plan = showdown(s), box = el('div', 'sd-show'), list = el('div', 'rows');
     box.setAttribute('role', 'status');
     box.style.setProperty('--end', `${plan.end}ms`);
@@ -215,7 +217,8 @@ export function createSeotda(hooks) {
       fresh = dealt && Math.max(...s.hands.map((h) => h.length));
       if (!picking()) picked = [];
       else if (!picked.length) picked = bestPair(s.hands[s.you]);
-      draw();
+      if (opening(ev)) $('sd-actions').querySelectorAll('button').forEach((b) => { b.disabled = true; }); // 상 위의 패는 승부 화면이 덮은 뒤에 바뀐다
+      else draw();
       again(ev);
       gwang(null);
       reveal(ev);
