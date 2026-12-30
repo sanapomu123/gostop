@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, readFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { Accounts, newKey, KEY, NO, MATCH } from '../public/shared/accounts.js';
+import { Accounts, newKey, KEY, NO, MATCH, DAY } from '../public/shared/accounts.js';
 import { Room } from '../public/shared/room.js';
 import { CARDS, Game, GUKJIN, botAction, score } from '../public/shared/engine.js';
 import { openStore } from '../store.js';
@@ -26,6 +26,30 @@ test('친구 목록에 친구의 보유 냥을 보내지 않는다', () => {
   assert.ok(!JSON.stringify(b.run(x, { op: 'me' })).includes('77777'));
   const me = JSON.parse(JSON.stringify(b.run(x, { op: 'accept', code: y.code })));
   assert.deepEqual([me.friends.length, 'money' in me.friends[0], me.money], [1, false, 10000]);
+});
+
+test('출석체크: 24시간에 한 번 1만 냥', (c) => {
+  c.mock.timers.enable({ apis: ['Date'], now: 1_800_000_000_000 });
+  let saves = 0;
+  const b = new Accounts([], { save: () => saves++ }), a = b.open(newKey());
+  assert.equal(b.run(a, { op: 'me' }).wait, 0);
+  saves = 0;
+  let r = b.run(a, { op: 'day' });
+  assert.deepEqual([r.paid, r.money, r.wait, saves], [true, 20000, DAY.ms, 1]);
+  r = b.run(a, { op: 'day' });
+  assert.deepEqual([r.paid, r.money, saves], [false, 20000, 1]);
+  c.mock.timers.tick(DAY.ms - 1);
+  assert.equal(b.run(a, { op: 'day' }).paid, false);
+  assert.equal(b.run(a, { op: 'me' }).wait, 1);
+  const again = new Accounts([JSON.parse(JSON.stringify(a))]), a2 = [...again.byCode.values()][0]; // 서버를 다시 켜도 남는다
+  assert.equal(again.run(a2, { op: 'day' }).paid, false);
+  c.mock.timers.tick(1);
+  assert.deepEqual([again.run(a2, { op: 'day' }).paid, a2.money], [true, 30000]);
+  const old = b.open(newKey()); // 기기를 합쳐도 두 번 받지 못한다
+  old.day = Date.now();
+  a.pw = 'x';
+  b.absorb(a, old, {});
+  assert.equal(b.run(a, { op: 'day' }).paid, false);
 });
 
 test('짝 맞추기: 1만 냥보다 적을 때만, 뒤집은 패만 알려 준다', () => {

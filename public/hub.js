@@ -1,6 +1,6 @@
 // 상점(냥 획득하기·기프티콘), 랭킹, 친구, 계정. 냥은 서버가 관리하고 연습판에서는 브라우저가 관리한다.
 import { t } from './theme.js';
-import { Accounts, KEY, newKey, DRAW_BELOW, MATCH } from './shared/accounts.js';
+import { Accounts, KEY, newKey, DRAW_BELOW, MATCH, DAY } from './shared/accounts.js';
 import { createGifts } from './gifts.js';
 import { CARDS } from './shared/engine.js';
 import { avatarImg } from './profile.js';
@@ -10,6 +10,7 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const btn = (text, onclick, className = 'plain') => el('button', { type: 'button', textContent: text, onclick, className });
 const nyang = (n) => t('game.money', { n: n.toLocaleString('ko-KR') });
+const man = (n) => (n % 10000 ? nyang(n) : t('game.man', { n: n / 10000 })); // 20000 → 2만 냥
 
 let hooks; // { saved, toast, openDialog, hasServer, card, askPass, enter(code, watch) }
 let key = '';
@@ -34,6 +35,8 @@ export async function loadHub(h) {
   refresh();
   if (h.hasServer) setInterval(() => { if (!document.hidden) refresh(); }, 20000);
   $('match-go').onclick = startMatch;
+  $('day-go').onclick = attend;
+  setInterval(() => { if ($('shop').open && info) paintDay(); }, 1000);
   $('match-intro').firstElementChild.innerHTML = [0, 1].map((id) => `<span>${cardFace(id)}</span>`).join('');
   for (const b of $('shop').querySelectorAll('[data-tab]')) b.onclick = () => showTab(b.dataset.tab);
   gifts = createGifts({ ask: bank ? null : ask, again: () => openShop(tab), nyang, money: (n) => { if (n !== undefined) { info.money = n; paint(); } return info?.money ?? 0; }, toast: h.toast, openDialog: h.openDialog, password: h.password });
@@ -71,7 +74,8 @@ export async function refresh() {
   if (r.error === 'login') { info = null; paint(); hooks.signedOut(false); }
   if (!r.error) got(r);
 }
-function got(r) { info = r; hooks.synced(r, !bank); paint(); }
+let dayEnd = 0; // 다시 출석할 수 있는 때. 남은 시간은 서버가 재어 보낸다
+function got(r) { info = r; dayEnd = Date.now() + r.wait; hooks.synced(r, !bank); paint(); }
 
 /** 판이 끝나 바뀐 내 냥을 바로 보여준다 */
 export const myMoney = () => info?.money;
@@ -125,6 +129,19 @@ function showTab(to) {
   for (const b of $('shop').querySelectorAll('[data-tab]')) { b.classList.toggle('on', b.dataset.tab === to); b.setAttribute('aria-pressed', b.dataset.tab === to); }
   for (const x of ['gifts', 'mine', 'match']) $(`tab-${x}`).hidden = x !== to;
   if (to === 'match') resumeMatch(); else gifts.open();
+}
+/** 출석체크 */
+async function attend() {
+  $('day-go').disabled = true;
+  const r = await ask({ op: 'day' }, openMatch);
+  if (!r) { paintDay(); return; }
+  got(r);
+  hooks.toast(r.paid ? t('day.paid', { n: man(DAY.money) }) : t('day.early'));
+}
+function paintDay() {
+  const s = Math.ceil((dayEnd - Date.now()) / 1000), two = (n) => String(Math.floor(n)).padStart(2, '0');
+  $('day-go').disabled = s > 0;
+  $('day-go').textContent = s > 0 ? t('day.wait', { t: `${two(s / 3600)}:${two(s / 60 % 60)}:${two(s % 60)}` }) : t('day.go', { n: man(DAY.money) });
 }
 async function resumeMatch() {
   if (game.busy) return;
@@ -181,11 +198,11 @@ function paintShop() {
   const g = game.now, rich = info.money >= DRAW_BELOW, idle = !g || game.over;
   $('match-felt').hidden = !g;
   $('match-intro').hidden = !!g;
-  if (!g) {
-    const rule = (value, note) => el('div', {}, el('dd', { textContent: value }), el('dt', { textContent: note }));
-    $('match-rules').replaceChildren(rule(t('shop.sec', { n: MATCH.ms / 1000 }), t('shop.sec.help')), rule(t('shop.tries', { n: MATCH.tries }), t('shop.tries.help')),
-      rule(`+${nyang(MATCH.pay)}`, t('shop.pay.help')), rule(`+${nyang(MATCH.bonus)}`, t('shop.bonus.help')));
-  }
+  $('match-box').classList.toggle('earn', !g);
+  $('day').hidden = !!g; // 짝을 맞추는 동안에는 판만 보인다
+  $('day-help').textContent = t('day.help', { n: man(DAY.money) });
+  paintDay();
+  $('match-brief').textContent = t('shop.brief', { s: MATCH.ms / 1000, n: man(MATCH.pairs * MATCH.pay + MATCH.bonus) });
   $('match-help').hidden = !(idle && rich);
   $('match-help').textContent = t('shop.rich', { n: nyang(DRAW_BELOW) });
   $('match-go').hidden = !idle || (!!g && rich);

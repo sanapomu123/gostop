@@ -140,7 +140,7 @@ async function api(req, res) {
     return;
   }
   const out = accounts.run(a, m);
-  if (out.hit) seats.get(a)?.room.sync();
+  if (out.hit || out.paid) seats.get(a)?.room.sync();
   done(out);
 }
 

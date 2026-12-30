@@ -6,6 +6,7 @@ export const START_MONEY = 10000;
 export const MAX_GIVE = 100_000_000; // 관리자가 한 번에 줄 수 있는 냥
 export const DRAW_BELOW = 10000; // 이보다 적을 때만 짝 맞추기를 시작할 수 있다
 export const MATCH = { pairs: 12, tries: 25, ms: 30000, pay: 1000, bonus: 8000 }; // 짝 맞추기: 쌍, 기회, 제한 시간, 한 쌍의 냥, 모두 맞히면 더 주는 냥
+export const DAY = { money: 10000, ms: 24 * 60 * 60 * 1000 }; // 출석체크: 받는 냥, 다시 받을 수 있을 때까지의 시간
 export const KEY = /^[a-z2-9]{20}$/; // 브라우저마다 하나씩 간직하는 열쇠. 한 계정에 여러 기기의 열쇠가 붙는다
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MAX_KEYS = 20, MAX_ACCOUNTS = 5000, MAX_FRIENDS = 100, NEW_PER_MIN = 60, ONLINE_MS = 45000;
@@ -120,6 +121,7 @@ export class Accounts {
     const [x, y] = [cleanStats(a.stats), cleanStats(old.stats ?? m.stats)];
     a.stats = { g: x.g + y.g, w: x.w + y.w, d: x.d + y.d, net: x.net + y.net, run: x.run, best: Math.max(x.best, y.best), maxrun: Math.max(x.maxrun, y.maxrun) };
     a.money = Math.max(a.money, old.money); // 더하면 새 계정을 만들 때마다 냥이 늘어난다
+    if (old.day) a.day = Math.max(a.day ?? 0, old.day);
     for (const o of this.byCode.values()) {
       if (o === a || o === old) continue;
       let touched = false;
@@ -192,11 +194,14 @@ export class Accounts {
     return true;
   }
 
+  /** 다음 출석까지 남은 시간(ms). 지금 받을 수 있으면 0 */
+  wait(a) { return Math.max(0, (a.day ?? 0) + DAY.ms - Date.now()); }
+
   me(a) {
     const friend = (x) => ({ ...this.face(x), money: undefined }); // 친구의 보유 냥은 보내지 않는다
     const people = (codes) => codes.map((c) => this.byCode.get(c)).filter(Boolean);
     return {
-      ...this.face(a), bio: a.bio ?? '', stats: cleanStats(a.stats),
+      ...this.face(a), bio: a.bio ?? '', stats: cleanStats(a.stats), wait: this.wait(a),
       asks: people(a.asks).map(friend),
       friends: people(a.friends).map((x) => {
         const room = this.where(x);
@@ -225,6 +230,11 @@ export class Accounts {
       case 'dress': { const free = this.dress(a, m); return { ...this.me(a), taken: !free }; }
       case 'rank': return this.rank(a);
       case 'reset': a.stats = cleanStats(); this.save(a); return this.me(a); // 전적 지우기
+      case 'day': { // 출석체크. 받은 때(a.day)부터 24시간이 지나야 다시 받는다
+        const paid = !this.wait(a);
+        if (paid) { a.day = Date.now(); a.money += DAY.money; this.save(a); }
+        return { ...this.me(a), paid };
+      }
       case 'match': { // 하던 짝 맞추기를 이어 하거나 새로 시작한다
         if (m.start && !this.playing(a)) {
           if (a.money >= DRAW_BELOW) return { error: 'rich' };

@@ -199,10 +199,11 @@
   <section id="tab-gifts"><button type="button" id="gift-admin" class="plain wide" data-t="gift.manage">기프티콘 등록·수정</button><div id="shelf"></div><div id="pager" hidden><button type="button" class="plain" aria-label="이전 기프티콘">‹</button><span role="status"></span><button type="button" class="plain" aria-label="다음 기프티콘">›</button></div></section>
   <section id="tab-mine"><div id="my-gifts"></div></section>
   <section id="tab-match">
-    <div id="match-intro"><div class="pair" aria-hidden="true"></div><h3 data-t="shop.intro">같은 달끼리 짝을 맞춰 보세요</h3><dl id="match-rules"></dl></div>
+    <div id="day" class="earn"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#f2b92f" stroke="#8a5d0a" stroke-width="1.5"/><rect x="7" y="7" width="6" height="6" fill="#8a5d0a"/></svg><h3 data-t="day.title">출석체크</h3><p id="day-help"></p><button type="button" id="day-go" class="main"></button></div>
+    <div id="match-box"><div id="match-intro"><div class="pair" aria-hidden="true"></div><h3 data-t="shop.match">짝 맞추기</h3><p id="match-brief"></p></div>
     <div id="match-felt" hidden><div id="match-bar"><p><small data-t="shop.found">맞힌 쌍</small><b id="match-pairs"></b></p><div id="match-time"></div><p><small data-t="shop.earned">얻은 냥</small><b id="match-won"></b></p></div>
       <div id="match"></div><p id="match-left"></p><div id="match-out" role="status" hidden><b></b><strong></strong><span></span></div></div>
-    <p id="match-help"></p><button type="button" id="match-go" class="main"></button></section>
+    <p id="match-help"></p><button type="button" id="match-go" class="second wide"></button></div></section>
   <button type="button" class="second wide" data-close data-t="shop.close">닫기</button></dialog>
 <dialog id="gift-info"><h2></h2><span class="gift-pic"></span><dl><div><dt data-t="gift.place">사용처</dt><dd></dd></div><div><dt data-t="gift.until">유효 기간</dt><dd></dd></div></dl><button type="button" class="plain wide" data-close data-t="gift.close">닫기</button></dialog>
 <dialog id="gift-got"><h2></h2><div class="ticket"><img alt=""><b></b><small></small></div><a class="button main" id="gift-save" data-t="gift.save">이미지 저장</a><button type="button" class="plain wide" data-close data-t="gift.close">닫기</button><p class="tip" data-t="gift.tip">‘내 기프티콘’에서 언제든 다시 볼 수 있어요.</p></dialog>
