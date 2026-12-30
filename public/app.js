@@ -148,7 +148,7 @@ async function run(e) {
       const plan = isSeotda() && ['open', 'show'].includes(f.ev.type) ? showdown(f.state) : null;
       if (plan) { // 한 명씩 패를 쪼는 소리
         for (const at of new Set(plan.rows.map((x) => x.at + x.ms * (x.die || plan.fold ? 0.5 : 0.76)))) setTimeout(() => { if (e === epoch) sound('flip'); }, at);
-        for (const x of plan.rows) if (!x.die && !plan.fold) for (const k of x.won ? [0, 0.24, 0.48] : [0, 0.36]) setTimeout(() => { if (e === epoch) sound('beat'); }, x.at + x.ms * k); // 쪼는 동안 두근두근
+        for (const x of plan.rows) if (!x.die && !plan.fold) for (const k of [0, 0.36]) setTimeout(() => { if (e === epoch) sound('beat'); }, x.at + x.ms * k); // 쪼는 동안 두근두근
         if (plan.gwang) setTimeout(() => { if (e === epoch) sound('gwang'); }, plan.end - 300);
       } else sound(f.ev.type);
       await new Promise((r) => setTimeout(r, plan?.wait ?? (isSeotda() && ['deal', 'second'].includes(f.ev.type) ? dealTime(f.ev, f.state) : undefined) ?? (isCabo() ? CABO_WAIT : isSeotda() ? SEOTDA_WAIT : WAIT)[f.ev.type] ?? (isCabo() || isSeotda() ? 650 : 480)));
