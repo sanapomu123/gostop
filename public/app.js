@@ -129,7 +129,7 @@ function receive(m) {
   document.body.classList.toggle('watching', watching());
   if (!m.frames.length) { epoch++; queue = []; running = false; view = null; if (leaving) leave(); else showLobby(); return; }
   show(isCabo() ? 'cabo' : isSeotda() ? 'seotda' : 'table');
-  if (isSeotda() && !view && room.round === 1 && !document.hidden && m.frames[0].ev?.type === 'deal') { welcome(m.frames); return; }
+  if (!running && !view && !isCabo() && room.round === 1 && !document.hidden && !document.body.classList.contains('editing') && opens(m.frames[0])) { welcome(m.frames); return; }
   queue.push(...m.frames);
   if (isSeotda() && m.frames.some((f) => f.ev?.type === 'open' || f.ev?.type === 'show')) $('seotda').classList.add('showing'); // 패가 다 공개될 때까지 바뀐 보유 냥을 가린다
   // 창이 가려져 밀렸으면 최신 상태로 건너뛴다
@@ -137,7 +137,9 @@ function receive(m) {
   if (!running) run(epoch);
 }
 
-/** 섯다에 처음 들어갈 때 함께 칠 사람이 한 명씩 들어온다. 그동안 온 장면은 모아 두었다가 이어서 보여 준다 */
+/** 첫 판이 막 시작된 장면인가: 패를 나누거나(섯다), 아직 아무도 고르지 않은 선 정하기(고스톱) */
+const opens = ({ ev, state }) => ev?.type === 'deal' || (state.phase === 'seon' && state.by.every((x) => x === -1));
+/** 방에 처음 들어갈 때 함께 칠 사람이 한 명씩 들어온다. 그동안 온 장면은 모아 두었다가 이어서 보여 준다 */
 const JOIN = { first: 400, step: 430, rest: 750 };
 async function welcome(frames) {
   const e = epoch, n = room.players.length, base = Math.max(0, room.you);

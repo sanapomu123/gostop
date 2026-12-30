@@ -111,7 +111,7 @@ export class Room {
     return true;
   }
 
-  get grace() { return 0; } // 첫 판을 시작하고 이만큼은 '입장 중' 화면에서 나가도 깎지 않는다
+  get grace() { return 8000; } // 첫 판을 시작하고 이만큼은 '입장 중' 화면에서 나가도 깎지 않는다. 화면은 3초쯤이고 나머지는 느린 연결의 몫
   /** 지금 스스로 나가면 깎이는 경험치. 다른 사람과 함께 치는 판이 한창일 때만 깎는다 */
   fine(p) {
     if (this.local || !p?.acct || p.bot || !this.players.includes(p) || !this.playing || this.game instanceof Seon || this.online.length < 2) return 0;

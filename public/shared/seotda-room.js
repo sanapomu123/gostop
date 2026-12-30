@@ -12,7 +12,6 @@ export class SeotdaRoom extends Room {
   get max() { return 4; }
   get counts() { return false; } // 전적은 고스톱만 센다
   get gain() { return EXP.seotda; }
-  get grace() { return 8000; } // 입장 중 화면은 3초쯤이고, 나머지는 느린 연결의 몫
   view(f, seat) { return Seotda.view(f, seat); }
   newGame(n, first) { return new Seotda(n, { first, cards: this.cards, unit: this.unit, stacks: this.players.map((p) => p.acct.money) }); }
 
