@@ -28,7 +28,7 @@ test('친구 목록에 친구의 보유 냥을 보내지 않는다', () => {
   assert.deepEqual([me.friends.length, 'money' in me.friends[0], me.money], [1, false, 10000]);
 });
 
-test('출석체크: 12시간에 한 번 1만 냥', (c) => {
+test('출석체크: 8시간에 한 번 1만 냥', (c) => {
   c.mock.timers.enable({ apis: ['Date'], now: 1_800_000_000_000 });
   let saves = 0;
   const b = new Accounts([], { save: () => saves++ }), a = b.open(newKey());

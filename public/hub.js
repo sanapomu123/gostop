@@ -194,7 +194,7 @@ function tick() {
   const ms = game.over ? 0 : Math.max(0, game.end - performance.now()), s = Math.ceil(ms / 1000);
   if (!game.over) {
     $('match-time').textContent = s;
-    $('match-bar').classList.toggle('hurry', s <= 10);
+    $('match-bar').classList.toggle('hurry', s <= 5);
     $('match-bar').style.setProperty('--left', ms / MATCH.ms);
   }
   if (ms || game.busy) return;

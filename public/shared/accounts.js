@@ -6,8 +6,8 @@ import { EXP, fromStats } from './level.js';
 export const START_MONEY = 10000;
 export const MAX_GIVE = 100_000_000; // 관리자가 한 번에 줄 수 있는 냥
 export const DRAW_BELOW = 10000; // 이보다 적을 때만 짝 맞추기를 시작할 수 있다
-export const MATCH = { pairs: 8, tries: 25, ms: 45000, pay: 2000, bonus: 4000 }; // 짝 맞추기: 쌍, 기회, 제한 시간, 한 쌍의 냥, 모두 맞히면 더 주는 냥
-export const DAY = { money: 10000, ms: 12 * 60 * 60 * 1000 }; // 출석체크: 받는 냥, 다시 받을 수 있을 때까지의 시간
+export const MATCH = { pairs: 8, tries: 25, ms: 20000, pay: 2000, bonus: 4000 }; // 짝 맞추기: 쌍, 기회, 제한 시간, 한 쌍의 냥, 모두 맞히면 더 주는 냥
+export const DAY = { money: 10000, ms: 8 * 60 * 60 * 1000 }; // 출석체크: 받는 냥, 다시 받을 수 있을 때까지의 시간
 export const KEY = /^[a-z2-9]{20}$/; // 브라우저마다 하나씩 간직하는 열쇠. 한 계정에 여러 기기의 열쇠가 붙는다
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const MAX_KEYS = 20, MAX_ACCOUNTS = 5000, MAX_FRIENDS = 100, NEW_PER_MIN = 60, ONLINE_MS = 45000;
