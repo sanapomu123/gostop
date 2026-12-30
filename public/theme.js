@@ -103,7 +103,7 @@ export const TEXT = {
   'cabo.say.take': '{name}, 버린 카드를 가져감', 'cabo.say.draw': '{name}, 카드를 뽑음', 'cabo.say.discard': '{name}, 버림', 'cabo.say.swap': '{name}, {n}장 바꿈', 'cabo.say.begin': '시작!', 'cabo.say.reveal': '카드 공개!',
   'cabo.win': '이번 판은 {name} 승리', 'cabo.champ': '최종 우승 {name}!', 'cabo.moon': '{name} 12·12·13·13 완성! 나머지는 모두 50점이에요.', 'cabo.missed': '{name} 카보 실패로 10점이 더해졌어요.',
   'cabo.col.name': '이름', 'cabo.col.cards': '카드', 'cabo.col.score': '이번 판', 'cabo.col.total': '합계', 'cabo.next': '다음 판', 'cabo.newgame': '0점부터 다시',
-  'shop.rich': '보유 냥이 {n}보다 적을 때 할 수 있어요.', 'shop.brief': '{s}초 안에 같은 달끼리 맞춰 최대 {n}', 'day.help': '24시간에 한 번 {n}', 'day.go': '{n} 받기', 'day.wait': '{t} 뒤에 다시', 'day.paid': '출석했어요. {n}을 받았어요!', 'day.early': '아직 24시간이 지나지 않았어요.', 'game.man': '{n}만 냥',
+  'shop.rich': '보유 냥이 {n}보다 적을 때 할 수 있어요.', 'shop.brief': '{s}초 안에 같은 달끼리 맞춰 최대 {n}', 'day.help': '{h}시간에 한 번 {n}', 'day.go': '{n} 받기', 'day.wait': '{t} 뒤에 다시', 'day.paid': '출석했어요. {n}을 받았어요!', 'day.early': '아직 {h}시간이 지나지 않았어요.', 'game.man': '{n}만 냥',
   'shop.start': '시작하기', 'shop.retry': '한 판 더', 'shop.left': '남은 기회 {n}번', 'shop.pairs': '{n}/{all}', 'shop.card': '{n}번째 패', 'shop.open': '{n}번째 패, {card}',
   'shop.clear': '모두 맞혔어요!', 'shop.done': '기회를 다 썼어요', 'shop.timeup': '시간이 다 됐어요', 'shop.got': '{n}쌍 성공',
   'gift.get': '획득하기', 'gift.sure': '한 번 더 누르면 획득', 'gift.short': '냥 부족', 'gift.sold': '매진', 'gift.soldout': '판매 완료', 'gift.late': '기간 만료', 'gift.got': '🎁 획득했어요!', 'gift.look': '보기',

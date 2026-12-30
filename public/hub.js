@@ -136,7 +136,7 @@ async function attend() {
   const r = await ask({ op: 'day' }, openMatch);
   if (!r) { paintDay(); return; }
   got(r);
-  hooks.toast(r.paid ? t('day.paid', { n: man(DAY.money) }) : t('day.early'));
+  hooks.toast(r.paid ? t('day.paid', { n: man(DAY.money) }) : t('day.early', { h: DAY.ms / 3600000 }));
 }
 function paintDay() {
   const s = Math.ceil((dayEnd - Date.now()) / 1000), two = (n) => String(Math.floor(n)).padStart(2, '0');
@@ -200,7 +200,7 @@ function paintShop() {
   $('match-intro').hidden = !!g;
   $('match-box').classList.toggle('earn', !g);
   $('day').hidden = !!g; // 짝을 맞추는 동안에는 판만 보인다
-  $('day-help').textContent = t('day.help', { n: man(DAY.money) });
+  $('day-help').textContent = t('day.help', { h: DAY.ms / 3600000, n: man(DAY.money) });
   paintDay();
   $('match-brief').textContent = t('shop.brief', { s: MATCH.ms / 1000, n: man(MATCH.pairs * MATCH.pay + MATCH.bonus) });
   $('match-help').hidden = !(idle && rich);
