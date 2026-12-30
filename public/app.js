@@ -2,7 +2,7 @@ import { CARDS, GUKJIN, alarms, made, bakOf, score } from './shared/engine.js';
 import { Room } from './shared/room.js';
 import { SeotdaRoom } from './shared/seotda-room.js';
 import { createCabo } from './cabo.js';
-import { createSeotda, gwangSeat } from './seotda.js';
+import { createSeotda, showdown } from './seotda.js';
 import { cardFace, backSVG, cardName } from './cards.js';
 import { t, term, get, setTheme, collectText, applyTheme } from './theme.js';
 import { openEditor } from './editor.js';
@@ -130,13 +130,14 @@ function receive(m) {
   if (!m.frames.length) { epoch++; queue = []; running = false; view = null; if (leaving) leave(); else showLobby(); return; }
   show(isCabo() ? 'cabo' : isSeotda() ? 'seotda' : 'table');
   queue.push(...m.frames);
+  if (isSeotda() && m.frames.some((f) => f.ev?.type === 'open' || f.ev?.type === 'show')) $('seotda').classList.add('showing'); // 패가 다 공개될 때까지 바뀐 보유 냥을 가린다
   // 창이 가려져 밀렸으면 최신 상태로 건너뛴다
   if (document.hidden || queue.length > 40) queue = queue.slice(-1);
   if (!running) run(epoch);
 }
 
 const WAIT = { pick: 700, seon: 2600, deal: 700, special: 600, bomb: 700, shake: 2200, go: 800, win: 1400, nagari: 1000, bonus: 600, take: 420, steal: 650 };
-const SEOTDA_WAIT = { deal: 600, second: 600, open: 2600, gwang: 4000, again: 2200, win: 900 };
+const SEOTDA_WAIT = { deal: 600, second: 600, again: 2200, win: 900 };
 const CABO_WAIT = { cabo: 1300, fail: 2400, reveal: 3000, trade: 1100, deal: 500 };
 async function run(e) {
   running = true;
@@ -144,9 +145,12 @@ async function run(e) {
     const f = queue.shift();
     render(f);
     if (f.ev) {
-      const gwang = isSeotda() && f.ev.type === 'open' && gwangSeat(f.state) >= 0;
-      sound(gwang ? 'gwang' : f.ev.type);
-      await new Promise((r) => setTimeout(r, (isCabo() ? CABO_WAIT : isSeotda() ? SEOTDA_WAIT : WAIT)[gwang ? 'gwang' : f.ev.type] ?? (isCabo() || isSeotda() ? 650 : 480)));
+      const plan = isSeotda() && ['open', 'show'].includes(f.ev.type) ? showdown(f.state) : null;
+      if (plan) { // 한 명씩 패를 쪼는 소리
+        for (const at of new Set(plan.rows.map((x) => x.at + x.ms - 250))) setTimeout(() => { if (e === epoch) sound('flip'); }, at);
+        if (plan.gwang) setTimeout(() => { if (e === epoch) sound('gwang'); }, plan.end - 300);
+      } else sound(f.ev.type);
+      await new Promise((r) => setTimeout(r, plan?.wait ?? (isCabo() ? CABO_WAIT : isSeotda() ? SEOTDA_WAIT : WAIT)[f.ev.type] ?? (isCabo() || isSeotda() ? 650 : 480)));
     }
   }
   if (e === epoch) running = false;

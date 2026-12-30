@@ -1,13 +1,33 @@
 // 섯다 화면. 규칙은 shared/seotda.js, 자리와 냥은 고스톱과 같은 방을 쓴다.
 import { t } from './theme.js';
 import { cardFace, cardName, backSVG } from './cards.js';
-import { rank, bestPair } from './shared/seotda.js';
+import { avatarImg } from './profile.js';
+import { rank, bestPair, judge, explain } from './shared/seotda.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
 /** 공개된 패 가운데 광땡을 쥔 자리. 없으면 -1 (1·3·8월 광은 한 장씩이라 한 판에 하나뿐이다) */
 export const gwangSeat = (s) => s.open.findIndex((o, i) => o && s.picks[i]?.length === 2 && rank(s.picks[i]).name.endsWith('광땡'));
+
+/** 승부 화면의 차례와 시간: 다이한 사람은 한꺼번에, 남은 사람은 약한 패부터 한 명씩, 이긴 사람은 마지막에 천천히 연다 */
+const FIRST = 500, STEP = 850, LAST = 1300, HOLD = 1300;
+export function showdown(s) {
+  const live = s.open.flatMap((o, i) => (o ? [{ seat: i, cards: s.picks[i] }] : []));
+  const winner = s.result?.winner ?? judge(live).winner ?? -1;
+  const worth = (i) => (i === winner ? Infinity : s.open[i] ? rank(s.picks[i]).v : -1);
+  const rows = s.hands.flatMap((h, i) => (h.length ? [i] : [])).sort((a, b) => worth(a) - worth(b)).map((i) => {
+    const cards = s.picks[i] ?? (s.hands[i].length > 1 ? bestPair(s.hands[i]) : s.hands[i]);
+    return { i, cards, die: s.out[i], won: i === winner, name: cards.length > 1 ? rank(cards).name : '' };
+  });
+  let at = FIRST + 400;
+  for (const r of rows) {
+    Object.assign(r, { at, ms: r.won && live.length ? LAST : 700 });
+    if (!r.die && live.length) at += r.ms + STEP - 700;
+  }
+  const end = Math.max(...rows.map((r) => r.at + r.ms)), gwang = gwangSeat(s) >= 0;
+  return { rows, end, gwang, wait: gwang ? end + 4000 : end + (live.length ? HOLD : 900) };
+}
 
 /** hooks: { room(), act, face(i), panels, button, ask, closeAll, overButtons(out), have(n), won(n), paid(n), botNote(out, n), level(out, r) } */
 export function createSeotda(hooks) {
@@ -33,6 +53,14 @@ export function createSeotda(hooks) {
     if (i !== s.you || s.hands[i].length < 2) return '';
     const two = s.picks[i] ?? (picking() ? picked : bestPair(s.hands[i]));
     return two.length === 2 ? rank(two).name : '';
+  }
+
+  /** 내 족보가 어디쯤인지와, 무엇을 이기고 무엇에 지는지 */
+  function about(two) {
+    const x = explain(two), steps = el('div', 'steps'), says = el('dl', 'says');
+    steps.append(...x.list.map((n, k) => el('span', k === x.me ? 'now' : Math.abs(k - x.me) > 1 ? 'far' : '', n)));
+    for (const k of ['redo', 'win', 'lose']) if (x[k]) says.append(el('dt', k, t(`sd.${k}`)), el('dd', '', x[k]));
+    return [steps, says];
   }
 
   function panel(i, big) {
@@ -64,7 +92,8 @@ export function createSeotda(hooks) {
     if (big) {
       who.append(tag, bet);
       const row = el('div', 'sd-hand');
-      row.append(cards, kind);
+      const two = i === s.you && !s.out[i] && s.phase !== 'over' && s.hands[i].length > 1 ? (s.picks[i] ?? (picking() ? picked : bestPair(s.hands[i]))) : [];
+      if (two.length === 2) row.append(cards, ...about(two)); else row.append(cards, kind);
       box.append(who, row);
     } else {
       const foot = el('div', 'sd-foot');
@@ -114,11 +143,39 @@ export function createSeotda(hooks) {
     $('sd-middle').append(box);
   }
 
+  /** 모두의 패를 한 화면에 모아 둘째 장을 쪼며 공개한다 */
+  function reveal(ev) {
+    $('seotda').querySelector('.sd-show')?.remove();
+    if (ev?.type !== 'open' && ev?.type !== 'show') return;
+    const plan = showdown(s), box = el('div', 'sd-show'), list = el('div', 'rows');
+    box.setAttribute('role', 'status');
+    box.style.setProperty('--end', `${plan.end}ms`);
+    list.append(...plan.rows.map((r) => {
+      const row = el('div', `row${r.die ? ' die' : ''}${r.won ? ' won' : ''}`), who = el('div', 'who-is'), cards = el('div', 'cards'), kind = el('div', 'kind', r.name);
+      row.style.setProperty('--at', `${r.at}ms`);
+      row.style.setProperty('--ms', `${r.ms}ms`);
+      who.append(avatarImg(hooks.room().players[r.i]?.avatar), el('b', '', name(r.i)));
+      cards.append(...r.cards.map((id, k) => {
+        const c = card(id), cov = el('i', `cov${k ? ' peek' : ''}`);
+        cov.innerHTML = backSVG;
+        c.classList.remove('fly');
+        c.append(cov);
+        return c;
+      }));
+      if (r.die) kind.append(el('small', '', t('sd.die')));
+      row.append(who, cards, kind);
+      return row;
+    }));
+    box.append(el('p', 'title', t('sd.show')), list);
+    $('seotda').append(box);
+    if (plan.gwang) setTimeout(() => { if (box.isConnected) gwang(ev); }, plan.end - 300);
+  }
+
   /** 광땡이 공개되면 패를 잠깐 보여 준 뒤 빛과 함께 크게 띄운다 */
   function gwang(ev) {
     $('seotda').querySelector('.sd-gwang')?.remove();
-    const i = ev?.type === 'open' ? gwangSeat(s) : -1;
-    if (i < 0) return;
+    if (ev?.type !== 'open') return;
+    const i = gwangSeat(s);
     const kind = rank(s.picks[i]).name, box = el('div', `sd-gwang${kind === '38광땡' ? ' top' : ''}`), cards = el('div', 'cards');
     box.setAttribute('role', 'status');
     cards.append(...s.picks[i].map((id) => card(id)));
@@ -136,7 +193,8 @@ export function createSeotda(hooks) {
     const pots = el('div', 'pots');
     room.players.forEach((p, i) => {
       const row = el('div', `pot${i === r.winner ? ' won' : ''}`), nm = el('span', 'nm', p.name), sums = el('span', 'sums');
-      nm.append(el('small', '', r.names[i] || (s.out[i] ? t('sd.die') : '')));
+      const had = s.picks[i] ?? (s.hands[i].length > 1 ? bestPair(s.hands[i]) : null), kind = had?.length === 2 ? rank(had).name : '';
+      nm.append(el('small', '', [kind, s.out[i] && t('sd.die')].filter(Boolean).join(' · ')));
       sums.append(el('b', sign(r.money[i]), hooks.won(r.money[i])), el('small', '', t('game.have', { n: hooks.have(p.total) })));
       row.append(hooks.face(i), nm, sums);
       pots.append(row);
@@ -152,13 +210,15 @@ export function createSeotda(hooks) {
     render({ ev, state }) {
       if (ev?.type === 'deal') hooks.closeAll();
       s = state;
+      if (!ev) $('seotda').classList.remove('showing');
       const dealt = ev?.type === 'deal' || ev?.type === 'second';
       fresh = dealt && Math.max(...s.hands.map((h) => h.length));
       if (!picking()) picked = [];
       else if (!picked.length) picked = bestPair(s.hands[s.you]);
       draw();
       again(ev);
-      gwang(ev);
+      gwang(null);
+      reveal(ev);
       if (s.phase === 'over') showOver();
     },
     status() {

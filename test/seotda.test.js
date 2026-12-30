@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Seotda, DECK, rank, judge, bestPair, seotdaBot, seotdaIdle } from '../public/shared/seotda.js';
+import { Seotda, DECK, rank, judge, bestPair, explain, seotdaBot, seotdaIdle } from '../public/shared/seotda.js';
 import { SeotdaRoom } from '../public/shared/seotda-room.js';
 import { CARDS } from '../public/shared/engine.js';
 
@@ -96,13 +96,14 @@ test('섯다: 비긴 사람보다 더 건 냥은 먼저 정산한다', () => {
   assert.deepEqual([...g.result.pay.slice(0, 2)].sort((x, y) => x - y), [-1000, 3000]);
 });
 
-test('섯다: 모두 다이하면 남은 사람이 패를 보이지 않고 가져간다', () => {
+test('섯다: 모두 다이하면 남은 사람이 가져가고, 끝난 뒤에 모두의 패를 보인다', () => {
   const g = new Seotda(3);
   g.act(0, { type: 'half' }); g.act(1, { type: 'die' }); g.act(2, { type: 'die' });
   assert.equal(g.phase, 'over');
   assert.deepEqual(g.result.pay, [200, -100, -100]);
   const seen = Seotda.view(g.drain().at(-1), 1).state;
-  assert.deepEqual(seen.hands[0], [null]);
+  assert.deepEqual([seen.shown, seen.hands], [true, g.hands]);
+  assert.deepEqual([seen.open[0], g.result.names[0]], [false, '']);
 });
 
 test('섯다: 봇끼리 끝까지 치고, 냥이 맞고, 남의 패는 보이지 않는다', () => {
@@ -227,5 +228,27 @@ test('섯다 방: 사람끼리는 준 만큼 받고, 냥이 새로 생기지 않
     const total = real.reduce((a, b) => a + b, 0);
     assert.ok(total <= 0 && total > -n, `${total}`); // 끝자리만 버린다
     res.money.forEach((v, i) => assert.ok(Math.abs(v) <= Math.abs(pay[i]) && v * pay[i] >= 0));
+  }
+});
+
+test('섯다: 승부가 나면 다이한 사람의 패도 보이고, 다시 나누면 도로 가린다', () => {
+  const g = new Seotda(3);
+  g.act(0, { type: 'half' }); g.act(1, { type: 'die' }); g.act(2, { type: 'call' });
+  g.hands = [hand(4, [4, 1]), hand(5), hand(1, 2)];
+  g.act(0, { type: 'check' }); g.act(2, { type: 'check' });
+  const open = g.drain().find((f) => f.ev?.type === 'open');
+  assert.ok(open);
+  assert.deepEqual(Seotda.view(open, 2).state.hands[1], hand(5));
+  g.deal();
+  assert.equal(g.shown, false);
+});
+
+test('섯다: 패 설명은 내 족보가 어디쯤인지와 이기고 지는 패를 알려 준다', () => {
+  assert.deepEqual(explain(hand(4, [4, 1])), { list: ['6땡', '5땡', '4땡', '3땡', '2땡'], me: 2, win: '3땡 이하', lose: '5땡 이상, 땡잡이', redo: undefined });
+  assert.equal(explain(hand(4, 7)).win, '13광땡, 18광땡, 망통');
+  for (const a of DECK) for (const b of DECK) if (a < b) {
+    const x = explain([a, b]);
+    assert.deepEqual([x.list.length, x.list[x.me]], [5, rank([a, b]).name]);
+    assert.ok(x.win || x.lose);
   }
 });

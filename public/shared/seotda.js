@@ -45,6 +45,24 @@ export function judge(list) {
   return won.length > 1 ? { again: won, why: '비김' } : { winner: won[0] };
 }
 
+/** 센 순서로 늘어놓은 족보. 13광땡과 18광땡은 함께 나올 수 없다 */
+const ORDER = ['38광땡', '13·18광땡', '장땡', ...[9, 8, 7, 6, 5, 4, 3, 2, 1].map((n) => `${n}땡`), '알리', '독사', '구삥', '장삥', '장사', '세륙', '갑오', ...[8, 7, 6, 5, 4, 3, 2, 1].map((n) => `${n}끗`), '망통'];
+const SPECIAL = { // 특수 패: 세기 순서에서 놓일 자리와, 이기고 지고 다시 치는 때
+  '38광땡': { win: '모든 패' }, '13·18광땡': { win: '암행어사 말고 모두', lose: '암행어사' }, 장땡: { win: '9땡 이하', lose: '광땡' },
+  '9땡': { win: '8땡 이하', lose: '장땡 이상, 땡잡이' }, 망통: { lose: '1끗 이상' }, '1끗': { win: '망통', lose: '2끗 이상' },
+  암행어사: { at: '1끗', win: '13광땡, 18광땡, 망통', lose: '38광땡, 땡, 2끗 이상' }, 땡잡이: { at: '망통', win: '1땡부터 9땡까지', lose: '장땡, 광땡, 1끗 이상' },
+  구사: { at: '3끗', redo: '모두 알리 이하일 때', lose: '1땡 이상' }, '멍텅구리 구사': { at: '3끗', redo: '모두 9땡 이하일 때', lose: '장땡 이상' },
+};
+/** 내 패 설명: { list: 내 위아래 족보 다섯, me: 그 안의 내 자리, win, lose, redo } */
+export function explain(cards) {
+  const { name } = rank(cards), own = name.endsWith('광땡') && name !== '38광땡' ? '13·18광땡' : name, s = SPECIAL[own];
+  const k = ORDER.indexOf(s?.at ?? own), from = Math.min(Math.max(0, k - 2), ORDER.length - 5);
+  const list = ORDER.slice(from, from + 5);
+  list[k - from] = name;
+  const about = s ?? { win: `${ORDER[k + 1]} 이하`, lose: `${ORDER[k - 1]} 이상${own.endsWith('땡') ? ', 땡잡이' : ''}` };
+  return { list, me: k - from, win: about.win, lose: about.lose, redo: about.redo };
+}
+
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 export class Seotda {
   /** stacks: 저마다 가진 냥. unit: 기본 판돈 */
@@ -65,6 +83,7 @@ export class Seotda {
     this.hands = this.out.map((o) => (o ? [] : this.deck.splice(-(this.cards - 1))));
     this.picks = Array(this.n).fill(null);
     this.open = Array(this.n).fill(false);
+    this.shown = false; // 승부가 나면 다이한 사람의 패도 모두에게 보인다
     this.round = 1;
     this.betting('deal');
   }
@@ -160,6 +179,7 @@ export class Seotda {
   showdown() {
     const list = this.alive.map((seat) => ({ seat, cards: this.picks[seat] ?? this.hands[seat] }));
     for (const { seat, cards } of list) { this.open[seat] = true; this.picks[seat] = cards; }
+    this.shown = true;
     this.snap({ type: 'open' });
     const r = judge(list);
     if (r.winner !== undefined) { this.win(r.winner, false); return; }
@@ -200,6 +220,7 @@ export class Seotda {
     this.turn = winner;
     this.share(this.commit, this.alive, winner);
     this.result = { winner, fold, pay: this.gain, names: this.picks.map((p, i) => (this.open[i] ? rank(p).name : '')) };
+    if (fold) { this.shown = true; this.snap({ type: 'show' }); }
     this.snap({ type: 'win', seat: winner });
   }
 
@@ -208,7 +229,7 @@ export class Seotda {
   capture(phase = this.phase) {
     return structuredClone({
       n: this.n, cards: this.cards, phase, turn: this.turn, round: this.round, commit: this.commit, high: this.high, pot: this.pot,
-      out: this.out, said: this.said, hands: this.hands, picks: this.picks, open: this.open, result: this.result,
+      out: this.out, said: this.said, hands: this.hands, picks: this.picks, open: this.open, shown: this.shown, result: this.result,
       bets: phase === 'bet' ? this.bets() : null,
     });
   }
@@ -221,7 +242,7 @@ export class Seotda {
 
   /** seat 자리에서 보이는 것만 남긴다 */
   static view({ ev, state: s }, seat) {
-    const hide = (a, i) => i === seat || s.open[i];
+    const hide = (a, i) => i === seat || s.shown;
     return { ev, state: {
       ...s, you: seat,
       hands: s.hands.map((h, i) => (hide(h, i) ? h : h.map(() => null))),
