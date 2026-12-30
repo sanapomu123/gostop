@@ -63,23 +63,24 @@ test('짝 맞추기: 1만 냥보다 적을 때만, 뒤집은 패만 알려 준�
   assert.equal(b.run(a, { op: 'match' }).game, null);
   const { ms, ...first } = b.run(a, { op: 'match', start: true }).game;
   assert.deepEqual(first, { open: [], up: null, left: MATCH.tries, won: 0, pairs: 0 });
-  assert.ok(ms > 29000 && ms <= 30000);
+  assert.ok(ms > MATCH.ms - 1000 && ms <= MATCH.ms);
   const { cards } = b.games.get(a);
-  assert.equal(new Set(cards).size, 24);
+  assert.equal(new Set(cards).size, MATCH.pairs * 2);
   const months = cards.map((id) => CARDS[id].m);
-  for (let m = 1; m <= 12; m++) assert.equal(months.filter((x) => x === m).length, 2);
+  assert.equal(new Set(months).size, MATCH.pairs);
+  for (const m of months) assert.equal(months.filter((x) => x === m).length, 2);
   const mate = (i) => months.findIndex((m, j) => j !== i && m === months[i]);
   const wrong = months.findIndex((m) => m !== months[0]);
   const one = flip(0);
   assert.deepEqual([one.card, one.hit, one.game.open, one.game.up, one.game.left, one.money], [cards[0], undefined, [[0, cards[0]]], 0, 25, 9999]);
-  for (const i of [0, -1, 24, 1.5, '1', undefined]) assert.equal(flip(i).error, 'bad');
+  for (const i of [0, -1, MATCH.pairs * 2, 1.5, '1', undefined]) assert.equal(flip(i).error, 'bad');
   assert.deepEqual(b.run(a, { op: 'match', start: true }).game.open, [[0, cards[0]]]); // 새로 시작해도 하던 판 그대로
   const miss = flip(wrong);
   assert.deepEqual([miss.card, miss.hit, miss.over, miss.money, miss.game.open, miss.game.left], [cards[wrong], false, false, 9999, [], 24]);
   let last;
   saves = 0;
-  for (let i = 0; i < 24; i++) if (i < mate(i)) { flip(i); last = flip(mate(i)); if (i === 0) assert.deepEqual([last.hit, last.money, flip(0).error], [true, 10999, 'bad']); }
-  assert.deepEqual([last.over, last.game.won, last.game.pairs, last.money, a.money, saves], [true, 20000, 12, 29999, 29999, 12]);
+  for (let i = 0; i < cards.length; i++) if (i < mate(i)) { flip(i); last = flip(mate(i)); if (i === 0) assert.deepEqual([last.hit, last.money, flip(0).error], [true, 9999 + MATCH.pay, 'bad']); }
+  assert.deepEqual([last.over, last.game.won, last.game.pairs, last.money, a.money, saves], [true, 20000, MATCH.pairs, 29999, 29999, MATCH.pairs]);
   assert.equal(flip(1).error, 'nomatch');
   assert.equal(b.run(a, { op: 'match', start: true }).error, 'rich');
 });
@@ -95,7 +96,7 @@ test('짝 맞추기: 기회나 시간을 다 쓰면 끝나고 다시 시작할 �
   assert.deepEqual([r.over, r.game.left, a.money, b.run(a, { op: 'match' }).game], [true, 0, 0, null]);
   assert.equal(b.run(a, { op: 'match', start: true }).game.left, MATCH.tries);
   b.run(a, { op: 'flip', i: 0 });
-  b.games.get(a).end = Date.now(); // 30초가 지났다
+  b.games.get(a).end = Date.now(); // 시간이 다 됐다
   assert.equal(b.run(a, { op: 'flip', i: 1 }).error, 'nomatch');
   assert.deepEqual([b.run(a, { op: 'match' }).game, a.money], [null, 0]);
   assert.deepEqual(b.run(a, { op: 'match', start: true }).game.open, []);

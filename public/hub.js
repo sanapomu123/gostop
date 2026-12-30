@@ -176,6 +176,7 @@ function lay(r) {
   }
   info.money = r.money;
   paint();
+  if (r.game) $('match-felt').scrollIntoView({ block: 'center' }); // 작은 화면에서도 패가 한눈에 들어오게
 }
 /** 남은 시간을 보여 주고, 다 되면 판을 끝낸다. 시간은 서버도 따로 잰다. */
 function tick() {

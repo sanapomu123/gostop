@@ -6,7 +6,7 @@ import { EXP, fromStats } from './level.js';
 export const START_MONEY = 10000;
 export const MAX_GIVE = 100_000_000; // 관리자가 한 번에 줄 수 있는 냥
 export const DRAW_BELOW = 10000; // 이보다 적을 때만 짝 맞추기를 시작할 수 있다
-export const MATCH = { pairs: 12, tries: 25, ms: 30000, pay: 1000, bonus: 8000 }; // 짝 맞추기: 쌍, 기회, 제한 시간, 한 쌍의 냥, 모두 맞히면 더 주는 냥
+export const MATCH = { pairs: 8, tries: 25, ms: 45000, pay: 2000, bonus: 4000 }; // 짝 맞추기: 쌍, 기회, 제한 시간, 한 쌍의 냥, 모두 맞히면 더 주는 냥
 export const DAY = { money: 10000, ms: 12 * 60 * 60 * 1000 }; // 출석체크: 받는 냥, 다시 받을 수 있을 때까지의 시간
 export const KEY = /^[a-z2-9]{20}$/; // 브라우저마다 하나씩 간직하는 열쇠. 한 계정에 여러 기기의 열쇠가 붙는다
 const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -34,10 +34,10 @@ function convertNo(code) {
 
 export const newKey = () => Array.from(globalThis.crypto.getRandomValues(new Uint8Array(20)), (b) => 'abcdefghijklmnopqrstuvwxyz234567'[b % 32]).join('');
 
-/** 짝 맞추기 한 판. 달마다 두 장씩 24장. 어디에 무슨 패가 있는지는 뒤집은 것만 알려 준다. */
+/** 짝 맞추기 한 판. 열두 달에서 MATCH.pairs 달을 골라 두 장씩 깐다. 어디에 무슨 패가 있는지는 뒤집은 것만 알려 준다. */
 function newMatch(rng) {
   const cards = [];
-  for (let m = 1; m <= MATCH.pairs; m++) cards.push(...shuffle(CARDS.filter((c) => c.m === m).map((c) => c.id), rng).slice(0, 2));
+  for (const m of shuffle(Array.from({ length: 12 }, (_, i) => i + 1), rng).slice(0, MATCH.pairs)) cards.push(...shuffle(CARDS.filter((c) => c.m === m).map((c) => c.id), rng).slice(0, 2));
   return { cards: shuffle(cards, rng), got: [], up: null, left: MATCH.tries, won: 0, end: Date.now() + MATCH.ms };
 }
 
