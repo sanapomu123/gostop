@@ -1,4 +1,5 @@
 // 방: 자리, 방장, 판 진행, 자동 진행. 통신 방식은 모른다 (send 함수만 받는다).
+import { EXP } from './level.js';
 import { Game, botAction } from './engine.js';
 import { Seon } from './seon.js';
 import { cleanText as clean, cleanProfile, addGame } from './profile.js';
@@ -32,6 +33,7 @@ export class Room {
   get kind() { return 'gostop'; }
   get max() { return 3; }
   get counts() { return true; } // 전적에 남기는 게임인가
+  get gain() { return EXP.gostop; } // 한 판에 주는 경험치
   bot(g) { return g instanceof Seon ? g.bot() : botAction(g); }
   view(f, seat) { return (f.state.phase === 'seon' ? Seon : Game).view(f, seat); }
   newGame(n, first) { return new Game(n, { first, mult: this.mult }); }
@@ -258,9 +260,14 @@ export class Room {
   /** r.money 를 저마다의 냥에 더하고 저장한다 */
   credit(r) {
     // 사람이 둘 이상인 판만 전적에 남긴다(봇이 끼어도 센다). 도중에 나가 봇이 대신 친 자리는 나간 사람의 판이다.
-    const counts = this.counts && !this.local && this.players.filter((p) => !p.acct.play).length >= 2;
-    const paid = this.players.map(({ acct }, i) => {
+    const friends = !this.local && this.players.filter((p) => !p.acct.play).length >= 2, counts = this.counts && friends;
+    r.exp = this.players.map(() => 0); // 이 판에서 얻은 경험치. 도중에 나간 사람은 받지 못한다
+    const paid = this.players.map(({ acct, bot }, i) => {
       acct.money += r.money[i];
+      if (friends && !acct.play && !bot) {
+        r.exp[i] = this.gain.play + (r.winner === i ? this.gain.win : 0);
+        acct.exp = (acct.exp ?? 0) + r.exp[i];
+      }
       if (counts && !acct.play) {
         const won = r.winner === i;
         acct.stats = addGame(acct.stats, { outcome: r.winner < 0 ? 'draw' : won ? 'win' : 'lose', money: r.money[i], points: won ? Math.max(0, ...(r.losers ?? []).map((l) => l.points)) : 0 });
@@ -292,7 +299,7 @@ export class Room {
       host: this.players.findIndex((x) => x.token && x.token === this.host),
       you: this.players.indexOf(p),
       left: this.deadline ? this.deadline - Date.now() : 0,
-      players: this.players.map((x) => ({ name: x.name, bot: x.bot, on: x.bot || !!x.send, leaving: !!x.leaving, total: x.acct.money, bio: x.bio, avatar: x.avatar, stats: x.acct.stats ?? x.stats, no: x.acct.no })),
+      players: this.players.map((x) => ({ name: x.name, bot: x.bot, on: x.bot || !!x.send, leaving: !!x.leaving, total: x.acct.money, bio: x.bio, avatar: x.avatar, stats: x.acct.stats ?? x.stats, exp: x.acct.exp, no: x.acct.no })),
     };
   }
 

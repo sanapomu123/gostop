@@ -6,10 +6,10 @@ import { createSeotda, gwangSeat } from './seotda.js';
 import { cardFace, backSVG, cardName } from './cards.js';
 import { t, term, get, setTheme, collectText, applyTheme } from './theme.js';
 import { openEditor } from './editor.js';
-import { me, loadProfile, save, card, avatarImg, showCard, openProfile, synced } from './profile.js';
+import { me, loadProfile, save, card, avatarImg, showCard, levelBox, openProfile, synced } from './profile.js';
 import { BOT_AVATARS } from './avatars.js';
 import { START_MONEY, DRAW_BELOW } from './shared/accounts.js';
-import { loadHub, openHub, myKey, bankAccount, keepBank, resetStats, push, setMoney, myMoney, login, logout as signOff, setPassword, refresh as refreshHub } from './hub.js';
+import { loadHub, openHub, myKey, bankAccount, keepBank, resetStats, push, setMoney, myMoney, myExp, login, logout as signOff, setPassword, refresh as refreshHub } from './hub.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -326,7 +326,7 @@ const cabo = createCabo({
 });
 const seotda = createSeotda({
   room: () => room, act, face, panels: seatPanels, button, closeAll: () => { if (askKey) closeAll(); $('profile').close(); },
-  ask: (key, out) => ask(key, out), overButtons, have, won, paid: setMoney, botNote,
+  ask: (key, out) => ask(key, out), overButtons, have, won, paid: (n) => setMoney(n, room.players[room.you].exp), level: levelNote, botNote,
 });
 function render({ ev, state: s }) {
   if (isSeotda()) {
@@ -614,7 +614,7 @@ function prompt(s) {
         button('second', t('ask.stop'), () => { closeAll(); act({ type: 'stop' }); })));
     ask(`gostop${s.go[s.you]}`, [box]);
   } else if (s.phase === 'over') {
-    if (!room.local && s.you >= 0) setMoney(room.players[s.you].total);
+    if (!room.local && s.you >= 0) setMoney(room.players[s.you].total, room.players[s.you].exp);
     showResult(s);
   } else if (askKey && s.phase !== 'anim' && !(askKey.startsWith('opt') && s.phase === 'play' && s.turn === s.you)) {
     closeAll();
@@ -623,6 +623,9 @@ function prompt(s) {
 
 /** 봇과 주고받아 냥에 넣지 않은 몫(n)을 결과 창에 알린다 */
 function botNote(out, n = 0) { if (n) out.push(el('p', 'bot-note', t(n > 0 ? 'result.bots' : 'result.bots.lost', { n: have(Math.abs(n)) }))); }
+
+/** 이 판에서 경험치를 얻었으면 결과 창에 레벨을 보여 준다 */
+function levelNote(out, r) { const gain = r.exp?.[room.you]; if (gain) out.push(levelBox(room.players[room.you].exp, gain)); }
 
 function overButtons(out, again = 'result.again') {
   if (departed) {
@@ -665,6 +668,7 @@ function showResult(s) {
     pots.append(row);
   });
   out.push(pots);
+  levelNote(out, r);
   if (r.short && r.money.some((v) => v)) out.push(el('p', '', t('result.short')));
   const low = !watching() && room.players[room.you].total < DRAW_BELOW;
   if (HAS_SERVER && room.local) out.push(el('p', '', t('result.practice')));
@@ -1072,7 +1076,7 @@ collectText();
 paintAdmin();
 const theme = draft() ?? await siteTheme();
 setTheme(theme);
-loadProfile({ saved, toast, openDialog, onChange: profileChanged, inGame, reset: resetStats, account: accountTools, money: () => (room?.players[room.you] ? room.players[room.you].total : myMoney()) });
+loadProfile({ saved, toast, openDialog, onChange: profileChanged, inGame, reset: resetStats, account: accountTools, money: () => (room?.players[room.you] ? room.players[room.you].total : myMoney()), exp: () => room?.players[room.you]?.exp ?? myExp() });
 paintMe();
 await loadHub({ saved, toast, openDialog, hasServer: HAS_SERVER, askPass, signedOut, password: () => adminPw, synced: (r, server) => { synced(r, server); if (server) signIn(true); }, enter: (code, watch) => as(() => joinRoom(code, watch)) });
 refresh();

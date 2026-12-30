@@ -1,4 +1,5 @@
 // 섯다 방: 자리·방장·관전·봇·냥은 고스톱 방과 같고 규칙만 다르다.
+import { EXP } from './level.js';
 import { Room } from './room.js';
 import { Seotda, seotdaBot, seotdaIdle } from './seotda.js';
 
@@ -10,6 +11,7 @@ export class SeotdaRoom extends Room {
   get kind() { return 'seotda'; }
   get max() { return 4; }
   get counts() { return false; } // 전적은 고스톱만 센다
+  get gain() { return EXP.seotda; }
   view(f, seat) { return Seotda.view(f, seat); }
   newGame(n, first) { return new Seotda(n, { first, cards: this.cards, unit: this.unit, stacks: this.players.map((p) => p.acct.money) }); }
 

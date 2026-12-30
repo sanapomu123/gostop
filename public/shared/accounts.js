@@ -1,6 +1,7 @@
 // 계정: 고유번호, 보유 냥, 전적, 친구, 짝 맞추기, 랭킹. 서버가 들고 있고, 연습판에서는 브라우저가 들고 있다.
 import { CARDS, cryptoRandom, shuffle } from './engine.js';
 import { cleanText, cleanStats, AVATAR } from './profile.js';
+import { EXP, fromStats } from './level.js';
 
 export const START_MONEY = 10000;
 export const MAX_GIVE = 100_000_000; // 관리자가 한 번에 줄 수 있는 냥
@@ -78,6 +79,7 @@ export class Accounts {
     if (a.no && !NO.test(a.no)) a.no = convertNo(a.code);
     a.keys ??= [a.key];
     delete a.key;
+    a.exp ??= fromStats(a.stats);
     this.byCode.set(a.code, a);
     for (const k of a.keys) this.byKey.set(k, a);
   }
@@ -120,6 +122,7 @@ export class Accounts {
   absorb(a, old, m) {
     const [x, y] = [cleanStats(a.stats), cleanStats(old.stats ?? m.stats)];
     a.stats = { g: x.g + y.g, w: x.w + y.w, d: x.d + y.d, net: x.net + y.net, run: x.run, best: Math.max(x.best, y.best), maxrun: Math.max(x.maxrun, y.maxrun) };
+    a.exp += old.exp;
     a.money = Math.max(a.money, old.money); // 더하면 새 계정을 만들 때마다 냥이 늘어난다
     if (old.day) a.day = Math.max(a.day ?? 0, old.day);
     for (const o of this.byCode.values()) {
@@ -201,7 +204,7 @@ export class Accounts {
     const friend = (x) => ({ ...this.face(x), money: undefined }); // 친구의 보유 냥은 보내지 않는다
     const people = (codes) => codes.map((c) => this.byCode.get(c)).filter(Boolean);
     return {
-      ...this.face(a), bio: a.bio ?? '', stats: cleanStats(a.stats), wait: this.wait(a),
+      ...this.face(a), bio: a.bio ?? '', stats: cleanStats(a.stats), exp: a.exp, wait: this.wait(a),
       asks: people(a.asks).map(friend),
       friends: people(a.friends).map((x) => {
         const room = this.where(x);
@@ -213,10 +216,10 @@ export class Accounts {
   seen = new WeakMap(); // 마지막으로 본 시각. 저장하지 않는다
 
   rank(a) {
-    const all = [...this.byCode.values()].filter((x) => x.no).sort((x, y) => y.money - x.money);
-    // 냥이 같으면 순위도 같다
-    const place = (x) => all.findIndex((y) => y.money === x.money) + 1;
-    return { count: all.length, top: all.slice(0, 100).map((x) => ({ ...this.face(x), code: undefined, place: place(x), me: x === a })), mine: a.no ? place(a) : 0 };
+    const all = [...this.byCode.values()].filter((x) => x.no).sort((x, y) => y.exp - x.exp);
+    // 경험치가 같으면 순위도 같다
+    const place = (x) => all.findIndex((y) => y.exp === x.exp) + 1;
+    return { count: all.length, top: all.slice(0, 100).map((x) => ({ ...this.face(x), code: undefined, money: undefined, exp: x.exp, place: place(x), me: x === a })), mine: a.no ? place(a) : 0 };
   }
 
   /** 화면의 요청 하나를 처리한다. 실패하면 { error } */
@@ -232,7 +235,7 @@ export class Accounts {
       case 'reset': a.stats = cleanStats(); this.save(a); return this.me(a); // 전적 지우기
       case 'day': { // 출석체크. 받은 때(a.day)부터 DAY.ms 가 지나야 다시 받는다
         const paid = !this.wait(a);
-        if (paid) { a.day = Date.now(); a.money += DAY.money; this.save(a); }
+        if (paid) { a.day = Date.now(); a.money += DAY.money; a.exp += EXP.day; this.save(a); }
         return { ...this.me(a), paid };
       }
       case 'match': { // 하던 짝 맞추기를 이어 하거나 새로 시작한다

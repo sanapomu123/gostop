@@ -9,7 +9,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 /** 공개된 패 가운데 광땡을 쥔 자리. 없으면 -1 (1·3·8월 광은 한 장씩이라 한 판에 하나뿐이다) */
 export const gwangSeat = (s) => s.open.findIndex((o, i) => o && s.picks[i]?.length === 2 && rank(s.picks[i]).name.endsWith('광땡'));
 
-/** hooks: { room(), act, face(i), panels, button, ask, closeAll, overButtons(out), have(n), won(n), paid(n), botNote(out, n) } */
+/** hooks: { room(), act, face(i), panels, button, ask, closeAll, overButtons(out), have(n), won(n), paid(n), botNote(out, n), level(out, r) } */
 export function createSeotda(hooks) {
   let s = null; // 지금 보이는 상태
   let picked = []; // 세 장 섯다에서 고른 두 장
@@ -142,6 +142,7 @@ export function createSeotda(hooks) {
       pots.append(row);
     });
     out.push(pots);
+    hooks.level(out, r);
     hooks.overButtons(out);
     hooks.ask(`over-sd${room.round}${room.host}${room.players.map((p) => p.name + p.total)}`, out);
   }

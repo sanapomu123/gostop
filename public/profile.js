@@ -2,6 +2,8 @@
 import { BOT_ART } from './bot-art.js';
 import { t } from './theme.js';
 import { cleanText, cleanProfile, cleanStats, AVATAR, EMPTY_STATS } from './shared/profile.js';
+import { levelOf, gradeOf } from './shared/level.js';
+import { GRADE_ART } from './grades.js';
 import { SIZE, PALETTE, PRESETS, avatarURL, encode, decode } from './avatars.js';
 
 const $ = (id) => document.getElementById(id);
@@ -10,7 +12,7 @@ const btn = (text, onclick, className = 'plain') => el('button', { type: 'button
 const MAX_DRAWINGS = 8;
 
 export const me = { name: '', bio: '', avatar: PRESETS[0], drawings: [], online: { ...EMPTY_STATS }, no: 0 };
-let hooks; // { saved, toast, openDialog, onChange, inGame, reset, account, money() }
+let hooks; // { saved, toast, openDialog, onChange, inGame, reset, account, money(), exp() }
 
 export function loadProfile(h) {
   hooks = h;
@@ -45,6 +47,22 @@ export function avatarImg(code, cls = 'avatar') {
 }
 
 const num = (n) => n.toLocaleString('ko-KR');
+/** 레벨에 맞는 등급 그림 */
+export function gradeIcon(lv) {
+  const e = el('span', { className: 'grade' });
+  e.innerHTML = GRADE_ART[gradeOf(lv).key];
+  return e;
+}
+/** 등급 그림, 레벨, 경험치 막대. gain 은 방금 끝난 판에서 얻은 경험치 */
+export function levelBox(exp, gain) {
+  const { lv, have, next } = levelOf(exp), up = gain && levelOf(exp - gain).lv < lv;
+  const fill = el('i');
+  fill.style.width = `${have / next * 100}%`;
+  return el('div', { className: 'level' }, gradeIcon(lv), el('div', {},
+    el('p', {}, el('b', { textContent: gain ? t('level.n', { n: lv }) : t('level.grade', { n: lv, g: t(`level.${gradeOf(lv).key}`) }) }), ...(up ? [el('strong', { textContent: t('level.up') })] : []),
+      el('small', { textContent: gain ? t('level.gain', { n: gain }) : t('level.exp', { a: num(have), b: num(next) }) })),
+    el('div', { className: 'exp' }, fill)));
+}
 /** 전적(s)과 보유 냥(money, 알 때만) */
 function statsTable(s, money) {
   const rows = [
@@ -75,6 +93,7 @@ export function showCard(p, action) {
   const kids = [
     el('div', { className: 'p-head' }, avatarImg(p.avatar, 'avatar big-avatar'), el('div', {}, el('h2', { textContent: p.name }), ...(p.no ? [el('small', { className: 'no', textContent: t('user.no', { n: p.no }) })] : []), el('p', { textContent: p.bot ? t('profile.bot') : p.bio || '' }))),
   ];
+  if (!p.bot && p.exp !== undefined) kids.push(levelBox(p.exp));
   if (!p.bot) kids.push(statsTable(p.stats, p.total));
   d.replaceChildren(...kids, el('div', { className: 'row' }, ...(action ? [action] : []), btn(t('profile.close'), () => d.close(), 'second')));
   if (p.bot) d.querySelectorAll('.p-head h2,.p-head p').forEach(flushLeft);
@@ -85,9 +104,9 @@ export function showCard(p, action) {
 /** 먼저 보기만 하고, '수정하기'를 눌러야 고칠 수 있다. 게임 중에는 고칠 수 없다. */
 export function openProfile(edit = false) {
   if (hooks.inGame() || !edit) {
-    const name = me.name || t('game.guest'), total = hooks.money();
-    if (hooks.inGame()) showCard({ name, no: me.no, avatar: me.avatar, stats: me.online, total });
-    else showCard({ name, no: me.no, bio: me.bio, avatar: me.avatar, stats: me.online, total }, btn(t('profile.modify'), () => openProfile(true)));
+    const name = me.name || t('game.guest'), total = hooks.money(), exp = hooks.exp();
+    if (hooks.inGame()) showCard({ name, no: me.no, avatar: me.avatar, stats: me.online, total, exp });
+    else showCard({ name, no: me.no, bio: me.bio, avatar: me.avatar, stats: me.online, total, exp }, btn(t('profile.modify'), () => openProfile(true)));
     return;
   }
   const d = $('profile');

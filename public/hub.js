@@ -3,7 +3,8 @@ import { t } from './theme.js';
 import { Accounts, KEY, newKey, DRAW_BELOW, MATCH, DAY } from './shared/accounts.js';
 import { createGifts } from './gifts.js';
 import { CARDS } from './shared/engine.js';
-import { avatarImg } from './profile.js';
+import { avatarImg, gradeIcon } from './profile.js';
+import { EXP, levelOf } from './shared/level.js';
 import { backSVG, cardFace, cardName } from './cards.js';
 
 const $ = (id) => document.getElementById(id);
@@ -79,7 +80,8 @@ function got(r) { info = r; dayEnd = Date.now() + r.wait; hooks.synced(r, !bank)
 
 /** 판이 끝나 바뀐 내 냥을 바로 보여준다 */
 export const myMoney = () => info?.money;
-export function setMoney(n) { if (info && !bank) { info.money = n; paint(); } }
+export const myExp = () => info?.exp;
+export function setMoney(n, exp = info?.exp) { if (info && !bank) { info.money = n; info.exp = exp; paint(); } }
 
 /** 이 기기에서 고친 프로필을 계정에 적는다 */
 export async function push(card) {
@@ -136,7 +138,7 @@ async function attend() {
   const r = await ask({ op: 'day' }, openMatch);
   if (!r) { paintDay(); return; }
   got(r);
-  hooks.toast(r.paid ? t('day.paid', { n: man(DAY.money) }) : t('day.early', { h: DAY.ms / 3600000 }));
+  hooks.toast(r.paid ? t('day.paid', { n: man(DAY.money), e: EXP.day }) : t('day.early', { h: DAY.ms / 3600000 }));
 }
 function paintDay() {
   const s = Math.ceil((dayEnd - Date.now()) / 1000), two = (n) => String(Math.floor(n)).padStart(2, '0');
@@ -249,9 +251,9 @@ async function openRank() {
   if (!await load('rank')) return;
   const r = await ask({ op: 'rank' }, () => openHub('rank'));
   if (!r) return;
-  $('rank-mine').textContent = r.mine ? t('rank.mine', { n: r.mine, all: r.count, money: nyang(info.money) }) : t('rank.noname');
+  $('rank-mine').textContent = r.mine ? t('rank.mine', { n: r.mine, all: r.count, lv: levelOf(info.exp).lv }) : t('rank.noname');
   $('rank-list').replaceChildren(...r.top.map((p) => el('li', { className: p.me ? 'me-row' : '' },
-    el('b', { className: 'place', textContent: p.place }), avatarImg(p.avatar), el('div', {}, el('span', { textContent: p.name }), el('small', { textContent: t('user.no', { n: p.no }) })), el('b', { textContent: nyang(p.money) }))));
+    el('b', { className: 'place', textContent: p.place }), avatarImg(p.avatar), el('div', {}, el('span', { textContent: p.name }), el('small', { textContent: t('user.no', { n: p.no }) })), gradeIcon(levelOf(p.exp).lv), el('b', { className: 'lv', textContent: t('level.n', { n: levelOf(p.exp).lv }) }))));
 }
 
 // ---------- 친구 ----------

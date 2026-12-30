@@ -116,11 +116,11 @@ test('친구: 요청, 수락, 끊기', () => {
   assert.deepEqual([x.friends, y.friends], [[], []]);
 });
 
-test('랭킹은 보유 냥 순서', () => {
+test('랭킹은 경험치 순서', () => {
   const b = new Accounts();
-  const [x, y, z] = [1, 2, 3].map((i) => { const a = b.register(newKey(), { name: `사람${i}` }, 'pw'); a.money = i * 100; return a; });
-  b.open(newKey()).money = 99999; // 가입하지 않은 계정은 오르지 않는다
-  y.money = z.money;
+  const [x, y, z] = [1, 2, 3].map((i) => { const a = b.register(newKey(), { name: `사람${i}` }, 'pw'); a.exp = i * 100; return a; });
+  b.open(newKey()).exp = 99999; // 가입하지 않은 계정은 오르지 않는다
+  y.exp = z.exp;
   const r = b.run(x, { op: 'rank' });
   assert.deepEqual(r.top.map((p) => p.place), [1, 1, 3]);
   assert.equal(r.mine, 3);
