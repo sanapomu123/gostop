@@ -4,7 +4,7 @@ import { Accounts, KEY, newKey, DRAW_BELOW, MATCH, DAY } from './shared/accounts
 import { createGifts } from './gifts.js';
 import { CARDS } from './shared/engine.js';
 import { avatarImg, gradeIcon } from './profile.js';
-import { EXP, levelOf } from './shared/level.js';
+import { EXP, gradeOf, levelOf } from './shared/level.js';
 import { backSVG, cardFace, cardName } from './cards.js';
 
 const $ = (id) => document.getElementById(id);
@@ -66,9 +66,20 @@ function paint() {
     e.hidden = !info;
     e.lastElementChild.textContent = info ? t('game.have', { n: nyang(info.money) }) : '';
   });
+  paintLevel();
   $('asks-n').textContent = info?.asks.length || '';
   if ($('shop').open) paintShop();
   if ($('friends').open) paintFriends();
+}
+/** 첫 화면 왼쪽 위의 내 등급 그림. 테두리는 다음 레벨까지 찬 만큼 */
+function paintLevel() {
+  const b = $('my-level');
+  b.hidden = !info;
+  if (!info) return;
+  const { lv, have, next } = levelOf(info.exp);
+  b.replaceChildren(gradeIcon(lv));
+  b.style.setProperty('--full', have / next);
+  b.ariaLabel = `${t('level.grade', { n: lv, g: t(`level.${gradeOf(lv).key}`) })}, ${t('level.exp', { a: have, b: next })}`;
 }
 export async function refresh() {
   const r = await call({ op: 'me' });

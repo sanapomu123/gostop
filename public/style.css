@@ -271,6 +271,7 @@ body:not(.sd) [data-open=seotda-ranks]{display:none!important}
 .coin{display:flex;align-items:center;gap:7px;flex:none;width:max-content;height:34px;padding:0 13px 0 6px;border:2px solid var(--yellow);border-radius:99px;background:var(--menubar);color:var(--onmenubar);font-size:calc(var(--fs)*.9375);line-height:1;white-space:nowrap}.coin[hidden]{display:none}
 .coin svg{width:20px;height:20px;flex:none}
 :is(#home,#lobby)>.more{position:absolute;top:8px;right:12px;z-index:5}:is(#home,#lobby)>.more-list{top:56px;right:12px}
+#my-level{position:absolute;top:8px;left:12px;z-index:5;background:radial-gradient(closest-side,var(--plain) 84%,#0000 86%),conic-gradient(var(--yellow) calc(var(--full,0)*360deg),#0006 0)}#my-level[hidden]{display:none}#my-level .grade{width:24px;height:24px}
 .home-coin{position:absolute;top:8px;left:50%;translate:-50%;z-index:5}body:not(:has(#home:not([hidden]))) .home-coin{display:none}#home{padding-top:54px}
 /* 보유 냥은 가운데. 왼쪽 버튼이 하나 더 많은 만큼 오른쪽을 비워 두고, 자리가 모자라면 줄인다 */
 .menu-coin{margin-inline:auto}#menu::after{content:"";order:1;flex:0 1 40px}#quit-btn{order:2}.sd #menu::after{display:none}#menu:has(.booked)::after{flex-basis:0}#ranks-btn{order:2;padding-top:2px;font-size:calc(var(--fs)*.8125)}@container app (max-width:440px){.sd #menu{gap:4px}}.home-coin,#menu .coin{height:40px}@container app (max-width:400px){.booked .ic{display:none}}#menu .more-list{right:auto;left:0}#home .fan{margin-bottom:24px}
